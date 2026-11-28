@@ -29,7 +29,7 @@ Sources, filed in `docs/reference/`:
 | Pension 9 % compagnon / 4,5 % apprenti on wage + indemnity | CC 27.05 2) | ✅ (apprentice minimum 0,80 $/h not coded; never binding at current rates) |
 | Employer avantages sociaux 8,875 $/h compagnon, **7,955 $/h apprentis** | ACQ (8) | ✅ per level since V2.4.101 |
 | Taxable benefit 3,377 $/h | CCQ-AI, code 220, C3 | ✅ confirmed |
-| Safety equipment 0,80 $/h | CC 25.05 3), ACQ (13) | ✅ confirmed |
+| Safety equipment 0,80 $/h | CC 25.05 3), ACQ (13) | ✅ confirmed. **Worked hours only (engine 2.11.0 / V2.4.347, owner decision 2026-11-28)**: return time paid without social benefits gets no safety equipment (it used to be added to the hours) |
 | Prélèvement CCQ 0,75 % employee, on wage + CCQ team-leader premium + 13 % | ACQ (10): employer **also** pays 0,75 % of « salaire brut »; owner decision 2026-10-13 for the premium | ✅ the old « 1,5 % » = both shares; the non-CCQ premium stays out |
 | CNT 0,06 %, max 103 000 $ | TP-1015.G §7 | ✅ confirmed |
 | CNESST maximum assurable 103 000 $ per year per employee | ACQ note (16) | ⚠️ not coded: `calculateCnesst` assesses all pay. The Q3 report shows an « excédent » even for modest annual pay; hypothesis to verify against weekly stubs: a per-pay cap of 103 000 $ / 52 = 1 980,77 $ |

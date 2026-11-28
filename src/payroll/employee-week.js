@@ -189,7 +189,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const pensionRate = employeePensionRateFor(status, payWeekDate);
   const ccqAmounts = computeCcqBenefits({
     hours: totalHours,
-    safetyEquipmentHours: totalHours + returnNbHours, // équipement de sécurité on return time too
+    safetyEquipmentHours: totalHours, // worked hours only: return time without social benefits gets no safety equipment (owner decision 2026-11-28)
     hourlyWage: base,
     overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
     employeePensionRate: pensionRate,
