@@ -5,7 +5,7 @@
 // The pay, employer and DAS figures come from computeEmployeeWeekTalon — the same calculation
 // as Talons and DAS — so the printed week agrees with those screens. ⚠️ Draft rule set: every
 // amount is an estimate that requires payroll review, never a filing.
-import { calculatePayrollEntries, overtimeOptionsFromProfile } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { DEFAULT_EMPLOYER } from "@/payroll/employee-week";
 import { payrollWeekCost } from "@/lib/employer-cost";
 import { payTotals } from "@/lib/payroll-closing";
@@ -114,7 +114,7 @@ export function buildWeeklyReport({
     const rounding = roundingFor(profile.id);
     // A subcontractor is billed, not paid by the app: its return time stays apart from the regular time (the Messier
     // method would fold it into the regular hours, as it does for the CCQ pay).
-    const entries = calculatePayrollEntries(ujobs, { ...overtimeOptionsFromProfile(profile), messierMethod: messierMethod && !isSubcontractorRole(profile.role), holidayDates, rounding });
+    const entries = calculatePayrollEntriesFor(ujobs, profile, { messierMethod: messierMethod && !isSubcontractorRole(profile.role), holidayDates, rounding });
     const rows = jobRows(ujobs, entries);
     const nonCcq = isNonCcqRole(profile.role);
     // Supper is a CCQ allowance (PeriodSummary/Coûts count it for CCQ employees only).

@@ -4,7 +4,7 @@ import { hoursBetween } from "@/lib/time";
 import { isOffOn } from "@/lib/timeoff";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
-import { dailyRegularMinutesFor, dayFirstTripUnpaidMinutes, getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
+import { dailyRegularMinutesFor, dayFirstTripUnpaidMinutes, getKilometreBreakdown, minutesBetween, profileOn } from "@/lib/payroll-calculations";
 import { liveRoster, notStartedOn, weekCellSummary } from "@/lib/live-crew";
 import { overtimeLineJobIds, proofPerJob } from "@/lib/overtime-proof-rules";
 
@@ -27,7 +27,7 @@ function foremanDayTopUp(date, jobCount, hours, holidays) {
 // [profiles, jobs, time off, rounding counters] of the Sunday → Saturday week.
 export function loadWeekData(weekStart, weekEnd) {
   return Promise.all([
-      supabase.from("profiles").select("id, full_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, first_trip_unpaid").order("full_name"),
+      supabase.from("profiles").select("id, full_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
       // A week holds more than 1000 jobs: one request would silently drop the rest (hours missing on some days), so read it by pages.
       fetchAllRows(() => supabase.from("jobs").select("id, user_id, status, depart, arrivee, fin, job_date, km_total, km_aller, km_retour, overtime_evidence_captured").gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
       supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", weekEnd).or(`end_date.gte.${weekStart},end_date.is.null`),
@@ -68,7 +68,7 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
         return {
           date, hours, km, off, proofMissing, holiday: holidays.has(date),
           // Foreman: a weekday (Mon–Fri, not a holiday) is paid 8 h at least (engine 2.8.0): shown next to the worked hours.
-          foremanTopUp: employee.role === "foreman" && foremanDayTopUp(date, dayJobs.length, hours, holidays),
+          foremanTopUp: profileOn(employee, date)?.role === "foreman" && foremanDayTopUp(date, dayJobs.length, hours, holidays),
           // Days before the first day of work: nothing was expected (never « Rien d'entré »).
           notStarted: notStartedOn(employee, date),
           firstDay: employee.start_date === date,

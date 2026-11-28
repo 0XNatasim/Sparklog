@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { Card, CardContent } from "@/components/ui/card";
-import { calculateDailyTotals, overtimeOptionsFromProfile } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor, dailyTotalsFromEntries } from "@/lib/payroll-calculations";
 import { weekEndingSaturdayD, weekStartSundayD, ccqWeekNumber } from "@/lib/ccq-week";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/use-t";
@@ -45,7 +45,7 @@ export default function WeekViewTab() {
       try {
         const since = dayjs().subtract(16, "week").format("YYYY-MM-DD");
         const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, rounding] = await Promise.all([
-          supabase.from("profiles").select("id, full_name, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days").order("full_name", { ascending: true }),
+          supabase.from("profiles").select("id, full_name, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
           fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", since).order("id")),
           loadDayRounding(),
         ]);
@@ -85,7 +85,7 @@ export default function WeekViewTab() {
       const jobs = (jobsByEmp.get(profile.id) || []).filter((j) => ccqWeekOf(j.job_date).key === week.key);
       if (!jobs.length) continue;
       const rounding = roundingFor(roundingByEmp, profile.id);
-      const daily = calculateDailyTotals(jobs, { ...overtimeOptionsFromProfile(profile), holidayDates, rounding });
+      const daily = dailyTotalsFromEntries(calculatePayrollEntriesFor(jobs, profile, { holidayDates, rounding }));
       const days = [...daily.entries()].map(([dayKey, d]) => ({
         dayKey,
         date: dayjs(dayKey),

@@ -14,7 +14,7 @@ import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
 import { printedPayLines } from "./earnings.js";
 import { engineYtdFromOpening } from "./ytd.js";
-import { calculatePayrollEntries, overtimeOptionsFromProfile, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
 import { fixedWeeklyHours } from "@/lib/fixed-pay";
 
@@ -88,7 +88,7 @@ export function snapshotFromRow(row) {
 // cent. Fixed weekly pay and non-CCQ roles have no indemnity (the callers skip them).
 export function weekCongesIndemnity({ profile, jobs, messierMethod = false, holidayDates = [], rounding = null }) {
   const base = Number(profile?.hourly_rate) || 0;
-  const entries = calculatePayrollEntries(jobs || [], { ...overtimeOptionsFromProfile(profile), messierMethod, holidayDates, rounding });
+  const entries = calculatePayrollEntriesFor(jobs || [], profile, { messierMethod, holidayDates, rounding });
   let regMin = 0, ot50 = 0, ot100 = 0;
   for (const e of entries.values()) {
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
@@ -148,7 +148,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const union = UNION_CODE_TO_KEY[profile?.union_association] || "ftq_fipoe";
 
   // Hours split — honours the employee's OT policies (first-hour-double, return-no-benefit).
-  const entries = calculatePayrollEntries(jobs || [], { ...overtimeOptionsFromProfile(profile), messierMethod, holidayDates, rounding });
+  const entries = calculatePayrollEntriesFor(jobs || [], profile, { messierMethod, holidayDates, rounding });
   let regMin = 0, ot50 = 0, ot100 = 0, retNb = 0, totalKm = 0;
   for (const e of entries.values()) {
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;

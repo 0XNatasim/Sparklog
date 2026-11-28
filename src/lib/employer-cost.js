@@ -2,7 +2,7 @@
 // (computeEmployeeWeekTalon: the same hours, gross, 13 %, statutory employer contributions and CCQ
 // employer benefits as Talons and DAS). Coûts, Rapports › Semaine / Mois and the printed weekly
 // summary all read it, so their totals agree with the talons. ⚠️ Draft rule set: an estimate.
-import { calculatePayrollEntries, overtimeOptionsFromProfile } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { computeEmployeeWeekTalon, DEFAULT_EMPLOYER, snapshotFromRow } from "@/payroll/employee-week";
 import { isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
@@ -177,7 +177,7 @@ export function weeklyCosts({
     const taxProfile = taxProfiles.get(c.userId) || null;
     const fixed = isFixedPayWeek(taxProfile, c.weekEnd) && fixedWeeklyHours(taxProfile) > 0;
     const rounding = roundingFor(c.userId);
-    const entries = calculatePayrollEntries(c.jobs, { ...overtimeOptionsFromProfile(profile), messierMethod: true, holidayDates, rounding });
+    const entries = calculatePayrollEntriesFor(c.jobs, profile, { messierMethod: true, holidayDates, rounding });
     let regularMinutes = 0, ot50Minutes = 0, ot100Minutes = 0, returnNoBenefitMinutes = 0, workedMinutes = 0, otJobs = 0;
     for (const e of entries.values()) {
       regularMinutes += e.regularWorkMinutes + e.returnRegularMinutes;

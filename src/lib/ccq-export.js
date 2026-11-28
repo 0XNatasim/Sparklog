@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { calculatePayrollEntries, overtimeOptionsFromProfile, roundHours } from "./payroll-calculations";
+import { calculatePayrollEntriesFor, roundHours } from "./payroll-calculations";
 
 const COMMERCIAL_SECTOR_CODE = "C";
 const ELECTRICIAN_TRADE_CODE = "220";
@@ -34,8 +34,8 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
   }
   const payrollEntries = new Map();
   for (const [userId, userJobs] of jobsByUser) {
-    const options = { ...overtimeOptionsFromProfile(profilesById.get(userId)), messierMethod, holidayDates, rounding: roundingByUser?.get(userId) || null };
-    for (const [jobId, entry] of calculatePayrollEntries(userJobs, options)) {
+    const options = { messierMethod, holidayDates, rounding: roundingByUser?.get(userId) || null };
+    for (const [jobId, entry] of calculatePayrollEntriesFor(userJobs, profilesById.get(userId), options)) {
       payrollEntries.set(jobId, entry);
     }
   }
