@@ -7,7 +7,7 @@
 // snapshot (M5) will record. Manager-only.
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { computeWeek, ENGINE_VERSION, overtimeOptionsFromProfile } from "../_shared/payroll_engine.js";
+import { computeWeek, ENGINE_VERSION } from "../_shared/payroll_engine.js";
 import { isAal2 } from "../_shared/mfa.js";
 
 const corsHeaders = {
@@ -72,12 +72,12 @@ serve(async (req) => {
     // Per-employee overtime policy: some employers pay the first overtime hour at
     // double time (no 1.5x tier). Read the target employee's flag for the split.
     const { data: targetProfile } = await admin
-      .from("profiles").select("role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days").eq("id", employeeId).maybeSingle();
+      .from("profiles").select("role, foreman_from, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days").eq("id", employeeId).maybeSingle();
     // Statutory holidays: work on those days is paid at 2× from the first hour (21.02 b).
     const { data: holidayRows, error: holidayErr } = await admin.from("company_holidays").select("holiday_date");
     if (holidayErr) return json({ ok: false, error: holidayErr.message }, 500);
     const holidayDates = (holidayRows || []).map((row) => String(row.holiday_date).slice(0, 10));
-    const result = computeWeek(jobs || [], { ...overtimeOptionsFromProfile(targetProfile), holidayDates });
+    const result = computeWeek(jobs || [], { profile: targetProfile, holidayDates });
     return json({
       ok: true,
       source: "authority",

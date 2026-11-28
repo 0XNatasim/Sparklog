@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.345 (2026-11-28).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.346 (2026-11-28).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.346 — « Foreman since » date.** A profile with the foreman role can now have the first day of the role (« Contremaître depuis le » on the employee card). The CCQ weeks before it are paid like an ordinary employee everywhere (payroll week, stubs, DAS, costs, reports, Google export); empty = foreman since always.
 - **V2.4.345 — Adjust hours before payroll.** In Payroll › Pay of the week the owner can add or remove hours for one employee and one week (simple rate, 1.5x or double), with a written reason, before « Comptabiliser ». The adjusted hours feed the calculation and the talon; a posted week can no longer be changed; every change is audited.
 - **V2.4.344 — « Who read » works again in Communications.** The list of readers was read in one request, which returns 1 000 rows at most; the table now holds more (one row per message and per person), so the newest messages looked unread by everybody. It is now read page by page. No migration. Also: the small explanatory text under the « Overtime for which OT? » box is removed (the box alone is enough).
 

@@ -4,7 +4,7 @@
 // in the browser (as a preview) and in the Supabase Edge Function (as the authority) —
 // one implementation, no client/server drift. Bump ENGINE_VERSION on any change that can
 // alter a classified value; approval snapshots record the version they were computed with.
-export const ENGINE_VERSION = "2.10.0";
+export const ENGINE_VERSION = "2.11.0";
 
 export function minutesBetween(depart, fin) {
   if (!depart || !fin) return 0;
@@ -48,6 +48,14 @@ export function payrollWeekKey(jobDate) {
   if (!d) return String(jobDate || "");
   d.setUTCDate(d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
+}
+
+// A foreman's role starts on a date (profiles.foreman_from, engine 2.11.0): the weeks before the CCQ week (Sunday → Saturday)
+// that contains it are paid like an ordinary employee. No date = a foreman since always. Returns the profile to use for a
+// work date: the same object, or a copy whose role is « employee ».
+export function profileOn(profile, jobDate) {
+  if (profile?.role !== "foreman" || !profile?.foreman_from) return profile;
+  return payrollWeekKey(jobDate) < payrollWeekKey(profile.foreman_from) ? { ...profile, role: "employee" } : profile;
 }
 
 // Minimum paid minutes of a foreman's weekday worked (8 h).
@@ -417,8 +425,26 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   return entries;
 }
 
+// calculatePayrollEntries for ONE employee's jobs with the options of their profile (overtimeOptionsFromProfile) — and, for a
+// foreman with a start date, the employee options for the weeks before it, so a week keeps the rules it was worked under.
+// `extra` (holidayDates, rounding, messierMethod…) is added to both; it wins over the profile options.
+export function calculatePayrollEntriesFor(jobs, profile, extra = {}) {
+  const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  const before = [];
+  const after = [];
+  for (const job of list) (profileOn(profile, job.job_date)?.role === profile?.role ? after : before).push(job);
+  if (!before.length) return calculatePayrollEntries(after, { ...overtimeOptionsFromProfile(profile), ...extra });
+  const entries = calculatePayrollEntries(before, { ...overtimeOptionsFromProfile({ ...profile, role: "employee" }), ...extra });
+  if (after.length) for (const [id, entry] of calculatePayrollEntries(after, { ...overtimeOptionsFromProfile(profile), ...extra })) entries.set(id, entry);
+  return entries;
+}
+
 export function calculateDailyTotals(jobs, options) {
-  const entries = calculatePayrollEntries(jobs, options);
+  return dailyTotalsFromEntries(calculatePayrollEntries(jobs, options));
+}
+
+// Day totals (Map date → totals) of already computed entries.
+export function dailyTotalsFromEntries(entries) {
   const days = new Map();
   for (const entry of entries.values()) {
     const date = entry.job.job_date;
@@ -511,7 +537,7 @@ export function calculateCongesIndemnity(weeklyWageDollars, rates = CONGES_INDEM
 // approval snapshot records.
 export function computeWeek(jobs, options) {
   const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
-  const entriesMap = calculatePayrollEntries(list, options);
+  const entriesMap = options?.profile ? calculatePayrollEntriesFor(list, options.profile, options) : calculatePayrollEntries(list, options);
   const perJob = [];
   const warnings = [];
   const weeks = new Map();

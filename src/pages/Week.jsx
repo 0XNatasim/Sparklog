@@ -12,7 +12,7 @@ import { cn, withTimeout } from "@/lib/utils";
 import { isManagerRole } from "@/lib/roles";
 import { useT } from "@/lib/use-t";
 import { Button } from "@/components/ui/button";
-import { calculateDailyTotals, dailyRegularMinutesFor, overtimeOptionsFromProfile } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor, dailyRegularMinutesFor, dailyTotalsFromEntries } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
 import { companyDate } from "@/lib/company-time";
@@ -60,7 +60,7 @@ async function fetchWeeks(userId) {
   );
   if (error) throw error;
   const { data: profile } = await supabase
-    .from("profiles").select("role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days").eq("id", userId).maybeSingle();
+    .from("profiles").select("role, foreman_from, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days").eq("id", userId).maybeSingle();
   const counters = await loadDayRounding({ userIds: [userId], profiles: [{ id: userId, first_trip_unpaid: Boolean(profile?.first_trip_unpaid) }] });
   return { jobs: data || [], profile, rounding: roundingFor(counters, userId) };
 }
@@ -81,6 +81,7 @@ export default function Week() {
   const holidayDates = useHolidayDates();
   const [firstTripUnpaid, setFirstTripUnpaid] = useState(false);
   const [dailyRegularMinutes, setDailyRegularMinutes] = useState(480); // 600 with « 4 jours de 10 h »
+  const [foremanFrom, setForemanFrom] = useState(null); // first day of the contremaître role (before it: paid as an employee)
   const [isForeman, setIsForeman] = useState(false); // contremaître : 8 h minimum payées chaque jour de semaine
   const [rounding, setRounding] = useState(null); // day-rounding counter (15 min)
   const [loading, setLoading] = useState(true);
@@ -95,6 +96,7 @@ export default function Week() {
     setFirstTripUnpaid(Boolean(prof?.first_trip_unpaid));
     setDailyRegularMinutes(dailyRegularMinutesFor(prof));
     setIsForeman(prof?.role === "foreman");
+    setForemanFrom(prof?.foreman_from || null);
     setRounding(nextRounding);
   }
   function failWeeks(e) {
@@ -134,11 +136,14 @@ export default function Week() {
   }, [effectiveUserId]);
 
   const { weekly, dailyByKey } = useMemo(() => {
-    const baseOptions = { firstOtHourDouble: otFirstHourDouble, returnWithBenefitsTo8h, firstTripUnpaid, dailyRegularMinutes, holidayDates, rounding };
-    // Contremaître : le même moteur que la paie (8 h minimum chaque jour de semaine, pas de retour à part).
-    const foremanOptions = isForeman ? overtimeOptionsFromProfile({ role: "foreman", overtime_first_hour_double: otFirstHourDouble }) : null;
-    const calculatedDays = calculateDailyTotals(jobs, { ...baseOptions, ...(foremanOptions || {}) });
-    const withoutTopUp = foremanOptions ? calculateDailyTotals(jobs, { ...baseOptions, ...foremanOptions, minDayMinutes: 0 }) : null;
+    // The same engine as the pay: a foreman is paid as one from `foremanFrom` on (8 h minimum, return time = work).
+    const payProfile = {
+      role: isForeman ? "foreman" : "employee", foreman_from: foremanFrom, overtime_first_hour_double: otFirstHourDouble,
+      return_with_benefits_to_8h: returnWithBenefitsTo8h, first_trip_unpaid: firstTripUnpaid, ten_hour_days: dailyRegularMinutes > 480,
+    };
+    const extra = { holidayDates, rounding };
+    const calculatedDays = dailyTotalsFromEntries(calculatePayrollEntriesFor(jobs, payProfile, extra));
+    const withoutTopUp = isForeman ? dailyTotalsFromEntries(calculatePayrollEntriesFor(jobs, payProfile, { ...extra, minDayMinutes: 0 })) : null;
     const dailyMap = new Map([...calculatedDays].map(([dayKey, totals]) => [dayKey, {
       ...totals,
       date: parseJobDate(dayKey),
@@ -192,7 +197,7 @@ export default function Week() {
 
     weeklyArr.sort((a, b) => (a.start.isAfter(b.start) ? -1 : 1));
     return { weekly: weeklyArr, dailyByKey: dailyMap };
-  }, [jobs, otFirstHourDouble, returnWithBenefitsTo8h, firstTripUnpaid, dailyRegularMinutes, isForeman, holidayDates, rounding]);
+  }, [jobs, otFirstHourDouble, returnWithBenefitsTo8h, firstTripUnpaid, dailyRegularMinutes, isForeman, foremanFrom, holidayDates, rounding]);
 
   function toggleWeek(weekKey) {
     setOpenWeekKey((prev) => (prev === weekKey ? null : weekKey));

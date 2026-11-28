@@ -5,7 +5,7 @@ import { supabase } from "../supabaseClient";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { calculateDailyTotals, overtimeOptionsFromProfile } from "@/lib/payroll-calculations";
+import { calculatePayrollEntriesFor, dailyTotalsFromEntries } from "@/lib/payroll-calculations";
 import { roundingByUser } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
 import { EMPLOYER } from "@/lib/paystub";
@@ -41,10 +41,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 // Insurable hours actually worked within [start, end] (inclusive), using the same engine
 // as the "Vue semaine" tab so the figures match what the employee sees.
-function insurableHoursInRange(jobs, start, end, otOptions) {
+function insurableHoursInRange(jobs, start, end, profile, otOptions) {
   const inRange = (jobs || []).filter((j) => j.job_date >= start && j.job_date <= end);
   if (!inRange.length) return 0;
-  const daily = calculateDailyTotals(inRange, otOptions);
+  const daily = dailyTotalsFromEntries(calculatePayrollEntriesFor(inRange, profile, otOptions));
   let minutes = 0;
   for (const d of daily.values()) {
     minutes += d.regularWorkMinutes + d.returnRegularMinutes + d.overtime50Minutes + d.overtime100Minutes + d.returnNoBenefitMinutes;
@@ -85,7 +85,7 @@ export default function RecordOfEmploymentTab() {
       try {
         const { data, error: e } = await supabase
           .from("profiles")
-          .select("id, full_name, employee_number, ccq_number, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, start_date, last_work_date, rehire_date")
+          .select("id, full_name, employee_number, ccq_number, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from, start_date, last_work_date, rehire_date")
           .eq("role", "employee")
           .order("full_name", { ascending: true });
         if (e) throw e;
@@ -155,7 +155,7 @@ export default function RecordOfEmploymentTab() {
     if (!employee || (ledger.length === 0 && history.length === 0)) return null;
     // Hours as paid: each day rounded to 15 minutes with the employee's counter.
     const rounding = roundingByUser(jobs, [employee]).get(employee.id) || null;
-    const otOptions = { ...overtimeOptionsFromProfile(employee), holidayDates, rounding };
+    const otOptions = { holidayDates, rounding };
     // Accounted SparkLog pay + imported prior-stub history, keyed by pay-period end (Saturday).
     const byEnd = new Map(ledger.map((r) => [r.period_end, r]));
     const histByEnd = new Map(history.map((r) => [r.period_end, r]));
@@ -185,7 +185,7 @@ export default function RecordOfEmploymentTab() {
       let hours = 0;
       if (row) {
         earnings = Number(row.insurable_income_ei || 0);
-        hours = insurableHoursInRange(jobs, startStr, endStr, otOptions);
+        hours = insurableHoursInRange(jobs, startStr, endStr, employee, otOptions);
       } else if (hist) {
         earnings = Number(hist.insurable_earnings || 0);
         hours = Number(hist.insurable_hours || 0);

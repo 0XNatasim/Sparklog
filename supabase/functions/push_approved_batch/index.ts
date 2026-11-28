@@ -6,7 +6,7 @@
 // for one ~3s round-trip regardless of batch size.
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { RETURN_WITH_BENEFITS } from "../_shared/payroll_engine.js";
+import { profileOn, RETURN_WITH_BENEFITS } from "../_shared/payroll_engine.js";
 import { isAal2 } from "../_shared/mfa.js";
 
 const corsHeaders = {
@@ -200,7 +200,7 @@ serve(async (req) => {
     const userIds = [...new Set(claimedJobs.map((j) => j.user_id))];
     const { data: profiles } = await admin
       .from("profiles")
-      .select("id, full_name, email, phone, role, hourly_rate, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid")
+      .select("id, full_name, email, phone, role, foreman_from, hourly_rate, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid")
       .in("id", userIds);
     const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
@@ -230,7 +230,7 @@ serve(async (req) => {
     };
 
     const rows = claimedJobs.map((j) => {
-      const prof = profileMap.get(j.user_id);
+      const prof = profileOn(profileMap.get(j.user_id), j.job_date); // foreman rules only from profiles.foreman_from
       const depart = j.depart ? String(j.depart).slice(0, 5) : "";
       const arrivee = j.arrivee ? String(j.arrivee).slice(0, 5) : "";
       const fin = j.fin ? String(j.fin).slice(0, 5) : "";

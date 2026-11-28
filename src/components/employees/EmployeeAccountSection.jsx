@@ -116,6 +116,20 @@ export function EmployeeRoleField({ profile: p, panel }) {
       ) : (
         <Input value={roleName(p.role, t)} readOnly className="h-9 bg-muted" />
       )}
+      {p.role === "foreman" && (
+        <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
+          {t("employees.foremanFrom")}
+          <Input
+            type="date"
+            className="h-9"
+            value={p.foreman_from || ""}
+            disabled={!privileged}
+            onChange={(e) => setLocal(p.id, "foreman_from", e.target.value)}
+            onBlur={(e) => saveField(p.id, "foreman_from", e.target.value)}
+          />
+          <span className="font-normal">{t("employees.foremanFromHint")}</span>
+        </label>
+      )}
     </Field>
   );
 }
