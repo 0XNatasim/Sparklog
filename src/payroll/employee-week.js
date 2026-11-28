@@ -136,7 +136,7 @@ export function congesOverWeeks({ profile, jobs, holidayDates = [], rounding = n
 // Fixed weekly pay (taxProfile.fixedWeeklyHours, src/lib/fixed-pay.js): the week pays those hours at
 // the base rate, whatever the jobs (their km are still reimbursed), with no CCQ benefits or levies —
 // `ccqAmounts` is null. taxProfile.eiExempt: no EI premium.
-export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null }) {
+export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null }) {
   // Pay-week date used to pick the dated union-dues rule. Explicit wins; else the
   // earliest job_date in the set (any day of a CCQ week resolves the same rule window).
   const payWeekDate = weekDate || (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null) || undefined;
@@ -153,6 +153,12 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   for (const e of entries.values()) {
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
     retNb += e.returnNoBenefitMinutes; totalKm += e.totalKm;
+  }
+  // Owner adjustment of the week (payroll_hour_adjustments): signed minutes added to / removed from each rate, never below 0.
+  if (hourAdjustment) {
+    regMin = Math.max(0, regMin + (Number(hourAdjustment.regularMinutes) || 0));
+    ot50 = Math.max(0, ot50 + (Number(hourAdjustment.ot15Minutes) || 0));
+    ot100 = Math.max(0, ot100 + (Number(hourAdjustment.ot20Minutes) || 0));
   }
   const fixedHours = fixedWeeklyHours(taxProfile);
   if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate });

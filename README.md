@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.344 (2026-11-27).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.345 (2026-11-28).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.345 — Adjust hours before payroll.** In Payroll › Pay of the week the owner can add or remove hours for one employee and one week (simple rate, 1.5x or double), with a written reason, before « Comptabiliser ». The adjusted hours feed the calculation and the talon; a posted week can no longer be changed; every change is audited.
 - **V2.4.344 — « Who read » works again in Communications.** The list of readers was read in one request, which returns 1 000 rows at most; the table now holds more (one row per message and per person), so the newest messages looked unread by everybody. It is now read page by page. No migration. Also: the small explanatory text under the « Overtime for which OT? » box is removed (the box alone is enough).
 
 - **V2.4.343 — « Week » tab for foremen.** A foreman's weekday minimum of 8 h (the pay top-up) is now counted in the « 1x » line, so the week shows what is actually paid (e.g. 40h00 regular + 2h15 overtime), with a « incl. 8 h minimum top-up » line. The « Return (no benefits) » label is now just « Return ».
