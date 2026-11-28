@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.343 (2026-11-27).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.344 (2026-11-27).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -52,6 +52,8 @@ Roles are stored lowercase in `profiles.role`:
   adjust these values per employee.
 
 ### Managers
+
+- **V2.4.344 — « Who read » works again in Communications.** The list of readers was read in one request, which returns 1 000 rows at most; the table now holds more (one row per message and per person), so the newest messages looked unread by everybody. It is now read page by page. No migration. Also: the small explanatory text under the « Overtime for which OT? » box is removed (the box alone is enough).
 
 - **V2.4.343 — « Week » tab for foremen.** A foreman's weekday minimum of 8 h (the pay top-up) is now counted in the « 1x » line, so the week shows what is actually paid (e.g. 40h00 regular + 2h15 overtime), with a « incl. 8 h minimum top-up » line. The « Return (no benefits) » label is now just « Return ».
 - **V2.4.341 — Overtime proof: the OT is asked first.** The Microsoft overtime form no longer asks for the work order (only « 2. Real overtime duration at the client » and « 3. Return duration »). Before the proof page, a single box asks « Overtime for which OT? » (3 to 8 digits); it is kept next to the proof and shown to the managers in the OCR tab. The two example pictures are replaced by the new form (question 2, question 3). An OT that the reader no longer finds on the picture no longer makes a proof « incomplete ». Needs migration 0166.

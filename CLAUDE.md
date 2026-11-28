@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-27, V2.4.343)
+## 6. À faire / à préciser (mis à jour 2026-11-27, V2.4.344)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.344 (technique).** « Qui a lu » disparu des communications (constat du 2026-11-27). Cause : `BroadcastManager.fetchBroadcastLog` lisait `broadcast_recipients` en une seule requête ; PostgREST renvoie 1 000 lignes au plus et abandonne le reste sans erreur, or la table compte une ligne par message et par personne (1 737 lignes, dont 1 570 lues, vérifié en base le 2026-11-27 : les lectures étaient bien là) : les messages récents apparaissaient lus par personne. Rien à voir avec la 0163 (la politique de lecture des destinataires y est équivalente à celle de la 0107, vérifiée). Correctif : `src/lib/broadcast-log.js` (`fetchBroadcastLog(client)`) lit les destinataires page par page (`fetchAllRows`, tri `broadcast_id` puis `employee_id` = la clé primaire, pour que les pages ne se chevauchent pas) ; le repli sans `scheduled_for` d'avant la 0163 est gardé. Les autres lectures de `broadcast_recipients` sont celles d'un seul employé (cloche, fenêtre) : pas concernées. Les messages eux-mêmes (63) restent lus en une requête : à paginer au-delà de 1 000. Aucune migration. Test : `broadcast-log.test.js` (table simulée qui répond 1 000 lignes au plus). **Même version :** `OvertimeOtAsk.jsx` n'affiche plus la ligne d'aide sous la case de l'OT (`form.evidence.askOtHint` supprimé, FR / EN) ; test dans `OvertimeEvidenceStep.test.jsx`.
 
 **V2.4.343 (technique).** Onglet « Semaine » (`src/pages/Week.jsx`) : pour `role = foreman`, `calculateDailyTotals` reçoit les options du moteur (`overtimeOptionsFromProfile` : `minDayMinutes` 480, `noReturn`), donc le « 1x » inclut les 8 h minimum comme la paie ; `topUp` (jour et semaine) = régulier avec minimum − régulier sans (`minDayMinutes: 0`), affiché « dont complété à 8 h » (`week.foremanTopUp`). `week.returnNoBenefit` devient « Retour » / « Return ». Affichage seulement : aucun calcul serveur, aucune migration, aucune fonction Edge. Test : `src/pages/Week.test.jsx`.
 
