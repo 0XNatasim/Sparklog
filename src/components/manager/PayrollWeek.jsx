@@ -20,6 +20,8 @@ import { computeEmployeeWeekTalon, formatTalonRef, YTD_COLUMN_TO_KEY, YTD_CCQ_CO
 import { buildStubModel, defaultHeader } from "@/lib/paystub";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
+import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
+import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
 import { TAX_YEAR, lastCompletedWeekEnd, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
 
 const PROFILE_COLUMNS = "id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days";
@@ -63,6 +65,7 @@ export default function PayrollWeek({ messier = false }) {
     return list.sort().reverse();
   }, [lastEnd, weekEnd]);
   const [data, setData] = useState(null);
+  const [adjusting, setAdjusting] = useState(null); // profile whose hours are being adjusted
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -75,7 +78,7 @@ export default function PayrollWeek({ messier = false }) {
   const load = useCallback(async () => {
     try {
       const { end } = weekBounds(weekEnd);
-      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding] = await Promise.all([
+      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
         fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", `${TAX_YEAR}-01-01`).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", TAX_YEAR).then(unwrap),
@@ -85,6 +88,7 @@ export default function PayrollWeek({ messier = false }) {
         loadTaxProfiles(),
         loadHolidayDates(),
         loadDayRounding({ untilDate: end }),
+        fetchWeekAdjustments(supabase, end),
       ]);
       const ledgerByUser = new Map();
       for (const row of ledger) {
@@ -93,7 +97,7 @@ export default function PayrollWeek({ messier = false }) {
       }
       setErr("");
       setData({
-        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding,
+        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments,
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
@@ -122,6 +126,7 @@ export default function PayrollWeek({ messier = false }) {
         profile, jobs: approved, opening, frequency: "weekly", includePhone: true, includeStorage: true,
         weekDate: start, messierMethod: messier, holidayDates: data.holidayDates, employer: data.employer,
         taxProfile: data.taxProfiles.get(profile.id), rounding: roundingFor(data.rounding, profile.id),
+        hourAdjustment: data.adjustments?.get(profile.id) || null,
       }),
     });
   }, [data, weekEnd, messier]);
@@ -220,6 +225,17 @@ export default function PayrollWeek({ messier = false }) {
   return (
     <div className="space-y-4">
       {confirmDialog}
+      {adjusting && (
+        <PayrollAdjustDialog
+          key={`${adjusting.id}-${weekEnd}`}
+          open
+          onOpenChange={(next) => { if (!next) setAdjusting(null); }}
+          person={adjusting}
+          weekEnd={weekEnd}
+          current={data?.adjustments?.get(adjusting.id)}
+          onSaved={() => { setInfo(t("payAdjust.saved")); load(); }}
+        />
+      )}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-2xl font-bold tracking-tight">{t("mgr.nav.payrollWeek")}</h2>
@@ -310,7 +326,28 @@ export default function PayrollWeek({ messier = false }) {
                   {plan.rows.map((row) => (
                     <tr key={row.profile.id} className="border-b last:border-0">
                       <td className="px-2 py-2 font-medium">{row.profile.full_name}</td>
-                      <td className="px-2 py-2 text-right font-mono">{row.talon ? hours(row.hours) : "—"}</td>
+                      <td className="px-2 py-2 text-right font-mono">
+                        {row.talon ? hours(row.hours) : "—"}
+                        {(() => {
+                          const adj = data.adjustments?.get(row.profile.id);
+                          const canEdit = isOwnerRole(role) && row.state !== "posted" && row.state !== "closed";
+                          if (!hasAdjustment(adj) && !canEdit) return null;
+                          return (
+                            <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
+                              {hasAdjustment(adj) && (
+                                <span className="font-semibold text-warning" title={adj.reason}>
+                                  {t("payAdjust.applied", { total: formatAdjustMinutes(adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes) })}
+                                </span>
+                              )}
+                              {canEdit && (
+                                <button type="button" className="rounded border px-1.5 py-0.5 font-semibold text-primary hover:bg-muted" onClick={() => setAdjusting(row.profile)}>
+                                  {hasAdjustment(adj) ? t("payAdjust.edit") : t("payAdjust.button")}
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })()}
+                      </td>
                       <td className="px-2 py-2 text-right font-mono">
                         {(() => {
                           const week = weekRoundingSummary(roundingFor(data.rounding, row.profile.id), bounds.start, bounds.end);
@@ -358,6 +395,7 @@ export default function PayrollWeek({ messier = false }) {
               </table>
             </div>
             <p className="text-xs text-muted-foreground">{t("payWeek.calcNote")}</p>
+            <p className="text-xs text-muted-foreground">{t("payAdjust.note")}</p>
             <p className="text-xs text-muted-foreground">{t("payWeek.roundingNote")}</p>
           </CardContent></Card>
 
