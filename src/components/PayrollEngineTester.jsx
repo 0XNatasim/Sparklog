@@ -783,7 +783,7 @@ export default function PayrollEngineTester({ messier = false }) {
         date: unionDate,
         // Équipement de sécurité is a per-hour indemnity (not a social benefit), so it
         // is still paid on the return time carved out of the avantages-sociaux base.
-        safetyEquipmentHours: totalHours + (Number(pay.returnNbHours) || 0),
+        safetyEquipmentHours: totalHours, // worked hours only (return time without benefits gets none, 2026-11-28)
         hourlyWage: base,
         overtime150Hours: Number(pay.ot150Hours) || 0,
         overtime200Hours: Number(pay.ot200Hours) || 0,

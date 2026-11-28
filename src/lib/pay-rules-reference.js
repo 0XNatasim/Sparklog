@@ -110,7 +110,7 @@ export function payRulesReference(lang = "fr", context = {}) {
         { id: "phone", label: L("Données cellulaire", "Phone data"), value: L("7 $ par semaine travaillée par défaut", "$7 per worked week by default"), option: "phone_data_reimbursement", optionText: L("Montant hebdomadaire (Règles de temps)", "Weekly amount (Time rules)"), status: "messier", sources: [] },
         { id: "storage", label: L("Entreposage", "Storage"), value: L(`${money(DEFAULT_STORAGE_AMOUNT)} par semaine travaillée si activé`, `${money(DEFAULT_STORAGE_AMOUNT)} per worked week when enabled`), option: "storage_compensation", optionText: L("Case et montant (Règles de temps)", "Checkbox and amount (Time rules)"), status: "messier", sources: [] },
         { id: "safety", label: L("Équipement de sécurité", "Safety equipment"), value: L(`${money(c3.safetyEquipmentPerHour)} par heure (non imposable)`, `${money(c3.safetyEquipmentPerHour)} per hour (non-taxable)`),
-          detail: L("Payé aussi sur le temps de retour.", "Also paid on return time."), status: "source", sources: [["convention", "25.05 3)"], ["acq", "col. (13)"]] },
+          detail: L("Payé sur les heures travaillées seulement : le temps de retour, sans avantages sociaux, n'en reçoit pas (décision du 2026-11-28).", "Paid on worked hours only: return time, which has no social benefits, gets none (decision of 2026-11-28)."), status: "source", sources: [["convention", "25.05 3)"], ["acq", "col. (13)"]] },
       ],
     },
     {

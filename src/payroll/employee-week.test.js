@@ -159,3 +159,14 @@ describe("fixed weekly pay — printed stub", () => {
     expect(model.netPlusReimb).toBeCloseTo(1396.76, 2);
   });
 });
+
+describe("computeEmployeeWeekTalon safety equipment (V2.4.347)", () => {
+  it("is paid on the worked hours only, not on return time without social benefits", () => {
+    const withReturn = [{ id: "r1", user_id: "u1", job_date: "2026-10-13", depart: "07:00", arrivee: "07:00", fin: "15:00", km_total: 10, return_time_minutes: 75, status: "approved" }];
+    const talon = computeEmployeeWeekTalon({ profile, jobs: withReturn, weekDate: "2026-10-11" });
+    expect(talon.hours.returnNbHours).toBeGreaterThan(0);
+    // 8 h of the day, of which 75 minutes of return: worked hours × 0,80 $, never (worked + return) × 0,80 $.
+    expect(talon.reimb.safety).toBe(Math.round(talon.hours.totalHours * 0.8 * 100) / 100);
+    expect(talon.reimb.safety).toBeLessThan(Math.round((talon.hours.totalHours + talon.hours.returnNbHours) * 0.8 * 100) / 100);
+  });
+});
