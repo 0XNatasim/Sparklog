@@ -186,7 +186,7 @@ function fillMissingChoices(choices) {
     if (choices.some((choice) => choice.value === value)) return;
     const center = first.center + (index - first.index) * pitch;
     if (choices.some((choice) => Math.abs(choice.center - center) < pitch * 0.5)) return; // a line already sits there
-    choices.push({ value, center });
+    choices.push({ value, center, filled: true });
   });
   choices.sort((a, b) => a.center - b.center);
 }
@@ -227,9 +227,15 @@ export function parseRadioAnswers(rawLines, circles) {
     // A circle half hidden by the phone's bottom bar has two possible centres (y and altY): both are tried.
     const inside = (y) => y != null && y > from && y < to;
     const inBlock = (circles || []).filter((circle) => inside(circle.y) || inside(circle.altY));
-    if (inBlock.length !== 1) continue; // none selected, or the picture is ambiguous: never guessed
     const pitch = choices.length > 1 ? (choices[choices.length - 1].center - choices[0].center) / (choices.length - 1) : 0;
-    const matches = [inBlock[0].y, inBlock[0].altY].filter(inside).map((y) => {
+    // A block without a stop line runs to the end of the picture, where a browser toolbar (share, bookmarks, tabs) can be mistaken for
+    // selected circles. A selected radio button sits ON a choice line: the circles on a line the OCR really read win; only when none is
+    // on such a line, those on a line put back by fillMissingChoices are looked at. Two circles on lines stay ambiguous (never guessed).
+    const onLine = (circle, list) => pitch > 0 && [circle.y, circle.altY].some((y) => inside(y) && list.some((choice) => Math.abs(choice.center - y) <= pitch * 0.35));
+    const onRead = inBlock.filter((circle) => onLine(circle, choices.filter((choice) => !choice.filled)));
+    const candidates = onRead.length ? onRead : inBlock.filter((circle) => onLine(circle, choices));
+    if (candidates.length !== 1) continue; // none selected, or the picture is ambiguous: never guessed
+    const matches = [candidates[0].y, candidates[0].altY].filter(inside).map((y) => {
       const best = choices.reduce((a, b) => (Math.abs(b.center - y) < Math.abs(a.center - y) ? b : a));
       // The circle must really sit on a choice line (a picture whose coordinates do not match is refused, not guessed).
       return pitch > 0 && Math.abs(best.center - y) > pitch * 0.35 ? null : best;

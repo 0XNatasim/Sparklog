@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-29, V2.4.348)
+## 6. À faire / à préciser (mis à jour 2026-11-29, V2.4.349)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.349 (technique).** Question 2 non lue malgré un cercle bien visible (demande du 2026-11-29 : deux captures d'Anthony R. du 27 nov., iPhone, Safari). **Cause établie par le journal `circle without answer` de `process_overtime_evidence`** (positions des cercles et des lignes de choix, sans texte personnel) : capture « durée chez le client » = cercles `[168,59]` (icône wifi), `[50,701]` (le bouton coché, exactement sur la ligne « 15 » centrée à 701,5), `[99,1403]` et `[232,1409]` (deux icônes de la barre du bas de Safari, teintées comme le bouton) ; il n'y a pas de ligne d'arrêt sous la question 2 (ni question 3 ni « Commentaire » sur l'image), son bloc va jusqu'au bas de l'image, donc `parseRadioAnswers` comptait **trois** cercles dans le bloc et refusait (`inBlock.length !== 1`, jamais deviné). La capture « retour » (question 3, bornée par « Commentaire ») était lue (0 min) : ses lignes du journal ne sont que du bruit (4 cercles, 1 réponse). Correctif dans `_shared/overtime_form.js` : `fillMissingChoices` marque `filled: true` les choix remis en place ; un cercle coché doit être **sur une ligne de choix** (à 0,35 × l'écart entre choix) ; les cercles sur une ligne réellement lue par l'OCR passent en premier, sinon ceux sur une ligne remise en place (ex. « 0 » non lu) ; deux cercles sur des lignes restent ambigus (null). Le test reprend les positions réelles du journal (échoue sans le correctif, vérifié). **Fonction `process_overtime_evidence` à redéployer, puis « Tout relire »** (le texte OCR n'est pas gardé). Aucune migration. Test : `overtime-form.test.js`.
 
 **V2.4.348 (technique).** OCR, vue « Par preuve » : ordre « 1 » / « 2 » des captures (demande du 2026-11-29 : certains employés envoient la 2e capture en premier). Cause : depuis V2.4.341 `found.ot = proof_ot ?? declared_ot` donne l'OT tapé par l'employé aux **deux** captures de la fiche ; `captureRank` (V2.4.328) rangeait en tête « celle qui lit l'OT » (`found.ot`), donc les deux avaient le rang 0 et l'ordre retombait sur l'heure d'envoi. `buildOcrRows` ajoute `readOt` (= `proof_ot`, l'OT lu **sur l'image**, ancien formulaire seulement) et `captureRank` l'utilise à la place de `found.ot` : OT lu sur l'image (0), sinon durée chez le client (1), sinon retour (2), sinon rien lu (3) ; à rang égal la plus ancienne d'abord. Décision du propriétaire : ordre automatique d'après la lecture, pas de bouton pour échanger. Limite : une capture pas encore lue (3) passe après les lues ; deux captures qui lisent la même chose restent dans l'ordre d'envoi. Aucune migration, aucune fonction Edge. Test : `ocr-readings.test.js`.
 

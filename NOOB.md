@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-11-29 (V2.4.348).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-11-29 (V2.4.349).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟠 **V2.4.349 — Capture de la durée chez le client non lue (ex. Anthony le 27 nov.).** Cause trouvée dans les journaux : sur ces captures la barre du bas de Safari (partager, signets, onglets) était prise pour des cercles cochés en plus du bon, donc le lecteur refusait de choisir. Le cercle qui est sur une ligne de choix gagne maintenant. **À faire : je redéploie la fonction `process_overtime_evidence`, puis tu cliques « Tout relire » dans l'onglet OCR** (les captures d'avant se corrigent ainsi).
 - 🟢 **V2.4.348 — Onglet OCR : les deux captures dans le bon ordre.** Quand un employé envoyait la capture du retour avant celle de la durée chez le client, l'onglet OCR les montrait à l'envers (le numéro d'OT tapé avant la preuve comptait pour les deux). Maintenant l'ordre suit ce que montre l'image : « 1 » = durée chez le client, « 2 » = retour, peu importe l'ordre d'envoi. Rien à faire ; il n'y a pas de bouton pour les échanger.
 - 🟢 **V2.4.347 — Équipement de sécurité sans le retour.** Les 0,80 $/h ne sont plus payés sur le temps de retour (sans avantages sociaux) : seulement sur les heures travaillées. Ton écart de 1 $ sur la semaine 43 disparaît. Rien à faire ; une semaine déjà comptabilisée garde son talon (la 43 de toi et de Jean-Christophe est rouverte : recomptabilise-la après la publication).
 - 🟠 **V2.4.346 — « Contremaître depuis le ».** Sur la fiche d'un contremaître, une date indique le premier jour du rôle : les semaines d'avant sont payées comme un employé ordinaire (pas de 8 h minimum, retour à part). **À faire : appliquer la migration 0168, puis mettre la date du 2 novembre 2026 sur ta fiche et celle de Jean-Christophe (je peux le faire), puis redéployer les fonctions `classify_week` et `push_approved_batch`.** Ta semaine 43 déjà comptabilisée reste telle quelle tant qu'on ne la rouvre pas.
