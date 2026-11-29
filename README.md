@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.347 (2026-11-28).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.348 (2026-11-29).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.348 — OCR tab: captures back in the right order.** Since V2.4.341 the OT typed by the employee is attached to both captures of a job, so both counted as « capture 1 » and fell back to the upload order (the return sometimes came first). The order now follows what the picture shows: the time at the client first, then the return.
 - **V2.4.347 — Safety equipment on worked hours only.** The 0.80 $/h safety-equipment allowance is no longer paid on return-to-warehouse time (no social benefits there): stubs, DAS and the payroll week now count the worked hours only. Rules sheet updated.
 - **V2.4.346 — « Foreman since » date.** A profile with the foreman role can now have the first day of the role (« Contremaître depuis le » on the employee card). The CCQ weeks before it are paid like an ordinary employee everywhere (payroll week, stubs, DAS, costs, reports, Google export); empty = foreman since always.
 - **V2.4.345 — Adjust hours before payroll.** In Payroll › Pay of the week the owner can add or remove hours for one employee and one week (simple rate, 1.5x or double), with a written reason, before « Comptabiliser ». The adjusted hours feed the calculation and the talon; a posted week can no longer be changed; every change is audited.

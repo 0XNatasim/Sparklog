@@ -266,17 +266,28 @@ describe("what the picture is (migration 0161) and the result column", () => {
   });
 
   it("groupProofRows: capture 1 = the one that reads the OT / the time at the client, capture 2 = the return, whatever the upload order", () => {
-    const proof = (id, jobId, createdAt, found = {}) => ({ id, jobId, createdAt, found: { ot: null, clientMinutes: null, returnMinutes: null, ...found } });
+    const proof = (id, jobId, createdAt, found = {}, extra = {}) => ({ id, jobId, createdAt, found: { ot: null, clientMinutes: null, returnMinutes: null, ...found }, ...extra });
     const groups = groupProofRows([
       proof("c", "j2", "2026-11-23T10:00:00Z", { clientMinutes: 30 }),
       proof("ret", "j1", "2026-11-23T09:00:00Z", { returnMinutes: 15 }), // uploaded first, but it is the return
-      proof("first", "j1", "2026-11-23T09:05:00Z", { ot: "270185", clientMinutes: 45 }),
+      proof("first", "j1", "2026-11-23T09:05:00Z", { ot: "270185", clientMinutes: 45 }, { readOt: "270185" }),
       proof("d", null, "2026-11-23T08:00:00Z"),
     ]);
     expect(groups.map((group) => group.rows.map((item) => item.id))).toEqual([["c"], ["first", "ret"], ["d"]]);
     // two captures that read nothing yet: the oldest first
     const unread = groupProofRows([proof("b", "j3", "2026-11-23T09:05:00Z"), proof("a", "j3", "2026-11-23T09:00:00Z")]);
     expect(unread[0].rows.map((item) => item.id)).toEqual(["a", "b"]);
+  });
+
+  it("groupProofRows: the OT typed by the employee sits on every capture of the job and does not decide the order (V2.4.348)", () => {
+    const typed = "270825"; // declared_ot: same on both captures, readOt (read on the picture) empty
+    const proof = (id, createdAt, found) => ({ id, jobId: "j9", createdAt, readOt: null, found: { ot: typed, clientMinutes: null, returnMinutes: null, ...found } });
+    const order = (rows) => groupProofRows(rows)[0].rows.map((item) => item.id);
+    // the return was sent first, the time at the client second: capture 1 is still the time at the client
+    expect(order([proof("ret", "2026-11-27T09:00:00Z", { returnMinutes: 30 }), proof("client", "2026-11-27T09:05:00Z", { clientMinutes: 105 })])).toEqual(["client", "ret"]);
+    expect(order([proof("client", "2026-11-27T09:00:00Z", { clientMinutes: 105 }), proof("ret", "2026-11-27T09:05:00Z", { returnMinutes: 30 })])).toEqual(["client", "ret"]);
+    // a capture showing both answers comes before the one that only shows the return
+    expect(order([proof("only-ret", "2026-11-27T09:00:00Z", { returnMinutes: 0 }), proof("both", "2026-11-27T09:05:00Z", { clientMinutes: 60, returnMinutes: 0 })])).toEqual(["both", "only-ret"]);
   });
 
   it("groupAllOk / mergeGroupRows: folded only when every capture is conform; the merged line takes each value from the capture that has it", () => {
