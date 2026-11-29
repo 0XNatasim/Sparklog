@@ -283,3 +283,32 @@ describe("formKindOf: which picture is it", () => {
     expect(parseRadioAnswers(lines, [{ x: 80, y: 1000 + 4 * 148 + 22 }])).toMatchObject({ clientMinutes: 60, located: { client: true } });
   });
 });
+
+// Real positions logged by the reader on 2026-11-28 (two captures of one iPhone form; numbers and choice texts only).
+describe("parseRadioAnswers: browser toolbar icons are not selected circles (V2.4.349)", () => {
+  const line = (text, top, height) => ({ text, top, left: 90, height });
+  it("question 2 whose block runs to the bottom of the picture: the circle on the « 15 » line wins over the toolbar icons", () => {
+    const lines = [
+      line("40", 46, 22), line("2. Durée réelle du temps supplémentaire ", 393, 40),
+      line("• 15", 682, 39), line("• 30", 775, 38), line("O 45", 867, 38), line("• 60", 959, 38), line("O 75", 1051, 38),
+      line("• 90", 1143, 38), line("105", 1244, 20), line("120", 1336, 15),
+    ];
+    const circles = [{ x: 168, y: 59 }, { x: 50, y: 701 }, { x: 99, y: 1403 }, { x: 232, y: 1409 }]; // wifi icon, the radio, two toolbar icons
+    expect(parseRadioAnswers(lines, circles)).toMatchObject({ clientMinutes: 15, returnMinutes: null, located: { client: true } });
+  });
+
+  it("two circles on choice lines stay ambiguous (never guessed)", () => {
+    const lines = [line("2. Durée réelle du temps supplémentaire ", 393, 40), line("• 15", 682, 39), line("• 30", 775, 38), line("O 45", 867, 38), line("• 60", 959, 38)];
+    expect(parseRadioAnswers(lines, [{ x: 50, y: 701 }, { x: 50, y: 794 }]).clientMinutes).toBeNull();
+  });
+
+  it("question 3 whose « 0 » line was not read: the circle is matched on the put-back line, as before", () => {
+    const lines = [
+      line("40", 44, 24), line("3. Durée du retour *", 147, 40), line("•15", 310, 38), line(") 30", 408, 27), line("）45", 499, 28),
+      line(") 60", 592, 29), line("• 75", 679, 37), line("→ 90", 773, 35), line("105", 872, 19), line("• 120", 955, 37), line("+ de 120 minutes", 1047, 37),
+      line("4. Commentaire *", 1198, 40),
+    ];
+    const circles = [{ x: 168, y: 59 }, { x: 50, y: 237 }, { x: 99, y: 1403 }, { x: 232, y: 1409 }];
+    expect(parseRadioAnswers(lines, circles)).toMatchObject({ returnMinutes: 0, located: { back: true } });
+  });
+});
