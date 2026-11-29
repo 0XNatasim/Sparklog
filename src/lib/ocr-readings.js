@@ -67,7 +67,7 @@ export function buildOcrRows(evidence, jobs, people) {
     rows.push({
       id: proof.id, jobId: proof.job_id, userId, name: (person?.full_name || "").trim(), jobDate, createdAt: proof.created_at,
       readAt: proof.proof_read_at || null, storagePath: proof.storage_path || "", jobOt: job?.ot ? String(job.ot) : "", jobStatus: job?.status || "",
-      ocrStatus: proof.ocr_status || "", formKind: proof.form_kind || null, notNeeded: Boolean(proof.not_needed_at), job, attempts: Number(proof.ocr_attempts) || 0, nextTryAt: proof.ocr_next_try_at || null, found, expected, state, wrong: new Set(diffs.map((diff) => diff.field)),
+      ocrStatus: proof.ocr_status || "", formKind: proof.form_kind || null, readOt: proof.proof_ot ?? null, notNeeded: Boolean(proof.not_needed_at), job, attempts: Number(proof.ocr_attempts) || 0, nextTryAt: proof.ocr_next_try_at || null, found, expected, state, wrong: new Set(diffs.map((diff) => diff.field)),
     });
   }
   markIncomplete(rows);
@@ -130,10 +130,11 @@ export function ocrDays(rows) {
 
 // The proofs of one work order (the form has two answers, often two captures) go together in the table: one group per job.
 // « 1 » is the capture that shows the OT and the time at the client (questions 1 and 2), « 2 » the one with the return
-// (question 3): a capture that reads the OT comes first, then one that reads the time at the client, then the oldest.
+// (question 3): a capture whose PICTURE shows the OT (older form: `readOt` = proof_ot, never the OT the employee typed, which is
+// attached to every capture of the job since V2.4.341) comes first, then one that reads the time at the client, then the oldest.
 // A proof without a job stays alone. Groups keep the order of their first row.
 const captureRank = (row) => {
-  if (row.found?.ot) return 0;
+  if (row.readOt) return 0;
   if (row.found?.clientMinutes != null) return 1;
   if (row.found?.returnMinutes != null) return 2;
   return 3; // nothing read yet: after the ones that told what they are

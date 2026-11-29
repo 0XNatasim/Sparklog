@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-28, V2.4.347)
+## 6. À faire / à préciser (mis à jour 2026-11-29, V2.4.348)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.348 (technique).** OCR, vue « Par preuve » : ordre « 1 » / « 2 » des captures (demande du 2026-11-29 : certains employés envoient la 2e capture en premier). Cause : depuis V2.4.341 `found.ot = proof_ot ?? declared_ot` donne l'OT tapé par l'employé aux **deux** captures de la fiche ; `captureRank` (V2.4.328) rangeait en tête « celle qui lit l'OT » (`found.ot`), donc les deux avaient le rang 0 et l'ordre retombait sur l'heure d'envoi. `buildOcrRows` ajoute `readOt` (= `proof_ot`, l'OT lu **sur l'image**, ancien formulaire seulement) et `captureRank` l'utilise à la place de `found.ot` : OT lu sur l'image (0), sinon durée chez le client (1), sinon retour (2), sinon rien lu (3) ; à rang égal la plus ancienne d'abord. Décision du propriétaire : ordre automatique d'après la lecture, pas de bouton pour échanger. Limite : une capture pas encore lue (3) passe après les lues ; deux captures qui lisent la même chose restent dans l'ordre d'envoi. Aucune migration, aucune fonction Edge. Test : `ocr-readings.test.js`.
 
 **V2.4.347 (technique).** Équipement de sécurité sur les heures travaillées seulement (décision du 2026-11-28 : « sans le retour car sans avantages sociaux » ; écart de 1,00 $ = 1,25 h de retour × 0,80 $ sur la semaine 43). `employee-week.js` (`computeEmployeeWeekTalon`) et `PayrollEngineTester.jsx` : `safetyEquipmentHours: totalHours` (avant : `totalHours + returnNbHours`, V2.4.176). `computeCcqBenefits` garde son paramètre `safetyEquipmentHours` (son test reste). Fiche des règles (`pay-rules-reference.js`) et `docs/rules/compensation-rules.md` à jour. Aucun changement du moteur d'heures (reste 2.11.0), aucune migration, aucune fonction Edge. Test : `employee-week.test.js`. Les talons déjà comptabilisés gardent leur montant. Semaine 43 de Simon et de Jean-Christophe rouverte le 2026-11-28 (lignes `payroll_period_ledger` supprimées, copies hors dépôt) pour être recomptabilisée avec le rôle daté (V2.4.346) et cette règle.
 
