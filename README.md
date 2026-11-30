@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.355 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.356 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.356 — Overtime download: no weekend unless needed.** Saturday and Sunday are left out of the « Temps supp. » download (Excel and PDF) unless somebody has overtime on that day; Monday → Friday are always shown. No migration.
 - **V2.4.355 — Overtime download: the OT on its day.** The OT numbers are no longer one list per employee: each day of the « Temps supp. » download (Excel and PDF) has four columns, 1,5x · 2x · Retour · **OT**, so you see which OT carries the overtime on which day. No migration.
 - **V2.4.354 — Overtime download: the OT numbers.** The « Temps supp. » download (Excel and PDF) has an **OT** column after the employee: the OT numbers of the jobs that carry overtime that week, in date order, each once. No migration.
 - **V2.4.353 — Overtime download: the return time in its own column.** Each day of the « Temps supp. » download (Excel and PDF) now has three columns: 1,5x · 2x · **Retour**. The return is the return time paid without benefits, shown only on days that have overtime; it is not overtime and is not in the « Total temps supp. » (a « Retour » total column sits beside it). No migration.

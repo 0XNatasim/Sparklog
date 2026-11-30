@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.355)
+## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.356)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.356 (technique).** Téléchargement du temps supp. : samedi et dimanche cachés sauf temps supp. (demande du 2026-11-30). `overtime-export.js` : `shownDayIndexes(rows, days)` (lundi → vendredi toujours ; samedi / dimanche seulement si une ligne a du temps supp. ce jour-là, jugé par `dayjs(date).day()`), utilisé par `overtimeTable` (en-têtes, fusions, cellules, début du bloc Total : avec 5 jours, `V1:Y1`), `overtimeHtml` et `overtimeWidths(rows, days)` (remplace la constante `OVERTIME_WIDTHS`) ; les totaux additionnent toujours toute la semaine (un jour caché est vide). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js` (week-end caché, samedi seul, dimanche seul, page imprimée).
 
 **V2.4.355 (technique).** OT jour par jour dans le téléchargement du temps supp. (demande du 2026-11-30 : « je vois 5 OT mais je ne sais pas quels jours »). `overtimeWeekRows` : chaque jour a `ots` (les `jobs.ot` des fiches qui portent du temps supp. CE jour-là, chacun une fois, joints par « , ») ; `ots` de la ligne (la semaine) reste calculé mais n'est plus une colonne. `overtimeTable` : **4 colonnes par jour** (1,5x · 2x · Retour · OT, jour fusionné sur quatre, `B1:E1`, `F1:I1`…), plus de colonne OT après le nom, bloc Total sur 4 colonnes à partir de la colonne 29 (`AD1:AG1`), `OVERTIME_WIDTHS` à 26 + 7 × (8, 8, 8, 16) + 4 × 10 ; `overtimeHtml` : même chose (OT en petit, retour à la ligne, échappé). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js` (OT par jour, deux OT le même jour, colonne Excel du bon jour, page imprimée, échappement).
 
