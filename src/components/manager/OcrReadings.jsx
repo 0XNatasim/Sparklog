@@ -15,7 +15,7 @@ import OcrDownload from "@/components/manager/OcrDownload";
 import OtComparison from "@/components/manager/OtComparison";
 import { attachBritton, fetchBrittonRows } from "@/lib/britton";
 import { proofSheetLines } from "@/lib/ocr-sheet";
-import { OCR_FIRST_DAY, OCR_STATES, allAgree, buildOcrRows, canCorrect, canReread, canRequeue, countOcrStates, filterOcrRows, gapOf, groupAllOk, groupProofRows, mergeGroupRows, ocrDays, readingAccuracy } from "@/lib/ocr-readings";
+import { OCR_FIRST_DAY, OCR_STATES, allAgree, buildOcrRows, canCorrect, canReread, canRequeue, countOcrStates, filterOcrRows, gapOf, groupAllOk, groupProofRows, mergeGroupRows, ocrDays, readingAccuracy, accuracyByDay } from "@/lib/ocr-readings";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { correctProofReading, requeueProofs } from "@/lib/overtime-proofs";
 import { notifyBroadcastPush } from "@/lib/push";
@@ -226,6 +226,7 @@ export default function OcrReadings() {
   const rows = baseRows; // the proofs are compared with the Sparklog timesheet only; Britton is compared in « Par OT »
   const counts = useMemo(() => countOcrStates(rows), [rows]);
   const accuracy = useMemo(() => readingAccuracy(rows), [rows]);
+  const accuracyDays = useMemo(() => accuracyByDay(rows), [rows]);
   const shown = useMemo(() => filterOcrRows(rows, { state, query, day }), [rows, state, query, day]);
   const groups = useMemo(() => groupProofRows(shown), [shown]);
   // Conform work orders (all their captures) are folded on one line; one that does not fit — or only one of its captures — stays open.
@@ -380,9 +381,34 @@ export default function OcrReadings() {
             </div>
           )}
           {accuracy.logged > 0 && (
-            <p className="text-xs text-muted-foreground" title={t("ocr.accuracy.hint")}>
-              {t("ocr.accuracy", { logged: accuracy.logged, corrected: accuracy.corrected, fixed: accuracy.fixed })}
-            </p>
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <p title={t("ocr.accuracy.hint")}>
+                {t("ocr.accuracy", { logged: accuracy.logged, corrected: accuracy.corrected, fixed: accuracy.fixed, percent: accuracy.percent })}
+              </p>
+              <details>
+                <summary className="cursor-pointer">{t("ocr.accuracy.byDay")}</summary>
+                <table className="mt-1 w-full max-w-md text-left">
+                  <thead>
+                    <tr>
+                      <th className="py-1 pr-3 font-medium">{t("ocr.accuracy.day")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{t("ocr.accuracy.followed")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{t("ocr.accuracy.fixedCol")}</th>
+                      <th className="py-1 text-right font-medium">{t("ocr.accuracy.percentCol")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accuracyDays.map((entry) => (
+                      <tr key={entry.date} className="border-t">
+                        <td className="py-1 pr-3">{dayjs(entry.date).format("ddd DD MMM")}</td>
+                        <td className="py-1 pr-3 text-right">{entry.logged}</td>
+                        <td className="py-1 pr-3 text-right">{entry.fixed}</td>
+                        <td className="py-1 text-right font-medium text-foreground">{entry.percent} %</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </div>
           )}
           {britton.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={t("otc.modeLabel")}>

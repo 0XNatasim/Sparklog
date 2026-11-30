@@ -251,6 +251,8 @@ describe("OcrReadings › Corriger la lecture", () => {
       [evidence("p1", { proof_ot: "208637", proof_client_minutes: 15, proof_return_minutes: null })],
       { logs: [{ evidence_id: "p1", read_client: 30, read_return: null, corrected_client: 15, corrected_return: null, corrected_at: "2026-11-28T10:00:00Z" }] },
     );
-    await screen.findByText(/1 lectures suivies, 1 corrigées par un gestionnaire, dont 1 réellement différentes/);
+    await screen.findByText(/1 lectures suivies, 1 corrigées par un gestionnaire, dont 1 réellement différentes — 0 % exactes/);
+    fireEvent.click(screen.getByText("Jour par jour (jour de la lecture)"));
+    expect(screen.getAllByText("0 %").length).toBeGreaterThan(0);
   });
 });
