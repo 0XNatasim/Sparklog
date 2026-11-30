@@ -248,6 +248,35 @@ export function parseRadioAnswers(rawLines, circles) {
   return result;
 }
 
+// What the reader saw, for the reading log (migration 0169): the selected circles and ONLY the lines the radio reading looks at
+// (the numeric choices and the form's own question headings: static text of the form, never anything a person typed). Nothing else is kept,
+// so a reading that went wrong can be replayed offline (`replayRadioTrace`) without the picture and without any personal data.
+export function radioTrace(rawLines, circles) {
+  const headings = [RADIO_QUESTION.client, RADIO_QUESTION.back, RADIO_QUESTION.end, RADIO_QUESTION.hint];
+  const lines = [];
+  for (const line of rawLines || []) {
+    const text = String(line?.text || "").trim();
+    const top = Number(line?.top);
+    if (!text || !Number.isFinite(top)) continue;
+    // A choice keeps its text (a number of minutes); a heading keeps only the words the reading recognised (never the rest of the line).
+    const kept = choiceValue(text) !== null ? text : headings.map((re) => text.match(re)?.[0]).find(Boolean);
+    if (kept) lines.push({ text: kept.slice(0, 40), top: Math.round(top), height: Math.round(Number(line?.height) || 0) });
+  }
+  lines.sort((a, b) => a.top - b.top);
+  const round = (value) => (value == null ? null : Math.round(value));
+  return {
+    lines: lines.slice(0, 100),
+    circles: (circles || []).slice(0, 30).map((circle) => [round(circle.x), round(circle.y), round(circle.altY), round(circle.size)]),
+  };
+}
+
+// The same reading again from a trace (what the log holds): { clientMinutes, returnMinutes }.
+export function replayRadioTrace(trace) {
+  const circles = (trace?.circles || []).map(([x, y, altY, size]) => ({ x, y, size, ...(altY == null ? {} : { altY }) }));
+  const { clientMinutes, returnMinutes } = parseRadioAnswers(trace?.lines || [], circles);
+  return { clientMinutes, returnMinutes };
+}
+
 // Both readings together: a question found on the picture takes the answer read under it; the others fall back to the text.
 export function readOvertimeForm({ text, lines, circles }) {
   // The new form (multiple choice): its two answers come from the selected circles; the OT is question 1, read from the text.

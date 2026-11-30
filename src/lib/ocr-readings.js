@@ -31,7 +31,7 @@ export const allAgree = (row) => row?.state === "ok" && !gapOf(row);
 // queued (waiting in the reading queue, one reading a minute),
 // failed (out of attempts: the reading service did not answer, e.g. too many requests: nothing was read, it can be read again),
 // notRead (older proof: the reader never looked at it).
-export function buildOcrRows(evidence, jobs, people) {
+export function buildOcrRows(evidence, jobs, people, logs = null) {
   const byId = new Map((jobs || []).map((job) => [job.id, job]));
   const byDay = new Map();
   for (const job of jobs || []) {
@@ -42,6 +42,7 @@ export function buildOcrRows(evidence, jobs, people) {
   const rows = [];
   for (const proof of evidence || []) {
     const job = byId.get(proof.job_id) || null;
+    const log = logs?.get?.(proof.id) || null; // the reading log (0169): what the reader said, and a manager's correction
     const userId = proof.user_id || job?.user_id || null;
     const jobDate = String(proof.job_date || job?.job_date || "").slice(0, 10);
     const person = people?.get?.(userId) || null;
@@ -67,7 +68,7 @@ export function buildOcrRows(evidence, jobs, people) {
     rows.push({
       id: proof.id, jobId: proof.job_id, userId, name: (person?.full_name || "").trim(), jobDate, createdAt: proof.created_at,
       readAt: proof.proof_read_at || null, storagePath: proof.storage_path || "", jobOt: job?.ot ? String(job.ot) : "", jobStatus: job?.status || "",
-      ocrStatus: proof.ocr_status || "", formKind: proof.form_kind || null, readOt: proof.proof_ot ?? null, notNeeded: Boolean(proof.not_needed_at), job, attempts: Number(proof.ocr_attempts) || 0, nextTryAt: proof.ocr_next_try_at || null, found, expected, state, wrong: new Set(diffs.map((diff) => diff.field)),
+      ocrStatus: proof.ocr_status || "", formKind: proof.form_kind || null, readOt: proof.proof_ot ?? null, notNeeded: Boolean(proof.not_needed_at), corrected: Boolean(log?.corrected_at), logged: Boolean(log), machine: log ? { client: log.read_client ?? null, return: log.read_return ?? null } : null, job, attempts: Number(proof.ocr_attempts) || 0, nextTryAt: proof.ocr_next_try_at || null, found, expected, state, wrong: new Set(diffs.map((diff) => diff.field)),
     });
   }
   markIncomplete(rows);
@@ -98,7 +99,21 @@ function markIncomplete(rows) {
 export const canReread = (row) => row.state === "failed" || row.state === "unread" || row.state === "wrongDoc";
 
 // Any reading can be read again (0150), as long as its picture is kept and it is not already waiting in the queue.
-export const canRequeue = (row) => Boolean(row.storagePath) && row.state !== "queued";
+// A proof a manager corrected keeps his minutes: reading it again would only refresh the log, so it is not offered.
+export const canRequeue = (row) => Boolean(row.storagePath) && row.state !== "queued" && !row.corrected;
+
+// A manager can type what the capture really shows when the reading was of the overtime form (not a text message, a wrong document,
+// or a proof still waiting in the queue): the same rule as the database function (0169).
+export const canCorrect = (row) => ["processed", "needs_review", "failed"].includes(row?.ocrStatus);
+
+// How well the reader does: of the readings the log follows, how many a manager had to correct (a correction that changes nothing
+// confirms the reading). `fixed` = corrected to a different value. Shown on the tab.
+export function readingAccuracy(rows) {
+  const logged = (rows || []).filter((row) => row.logged);
+  const corrected = logged.filter((row) => row.corrected);
+  const fixed = corrected.filter((row) => row.machine && (row.machine.client !== (row.found?.clientMinutes ?? null) || row.machine.return !== (row.found?.returnMinutes ?? null)));
+  return { logged: logged.length, corrected: corrected.length, fixed: fixed.length };
+}
 
 // `state`: "all" | "read" (every proof the reader looked at) | one of OCR_STATES | "check" (mismatch + wrong document + unread + failed) | "reread".
 // `day`: "" (every day) or a date YYYY-MM-DD (the work date of the job).

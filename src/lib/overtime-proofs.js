@@ -58,3 +58,15 @@ export async function requeueProofs(client, evidenceIds) {
   if (error) throw error;
   return Number(data) || 0;
 }
+
+// À traiter › OCR › « Corriger la lecture »: a manager looked at the capture and types what it really shows (migration 0169).
+// `null` = the question is not on this capture. The proof takes these minutes at once; the reading log keeps what the reader had said
+// next to them (a labelled case, and the reader's error rate). Throws when refused.
+export async function correctProofReading(client, evidenceId, { clientMinutes = null, returnMinutes = null } = {}) {
+  const { error } = await withTimeout(client.rpc("correct_proof_reading", {
+    p_evidence_id: evidenceId,
+    p_client: clientMinutes,
+    p_return: returnMinutes,
+  }), 12000);
+  if (error) throw error;
+}
