@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.352 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.353 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.353 — Overtime download: the return time in its own column.** Each day of the « Temps supp. » download (Excel and PDF) now has three columns: 1,5x · 2x · **Retour**. The return is the return time paid without benefits, shown only on days that have overtime; it is not overtime and is not in the « Total temps supp. » (a « Retour » total column sits beside it). No migration.
 - **V2.4.352 — Download the overtime only (Excel or PDF).** A **« Temps supp. »** button (Excel / PDF menu) beside « Télécharger la semaine », on the manager dashboard and in the week snapshot (for the chosen week): per employee and per day, the hours paid at 1,5x and at 2x by the payroll engine, with totals; only employees who have overtime, from the submitted, to-update and approved jobs (a draft is not counted). The PDF is the browser's print dialog (« Save as PDF »). No migration.
 - **V2.4.351 — Reader follow-up: percentage of exact readings, day by day.** The OCR tab now shows the share of followed readings a manager did not have to change, and a « Jour par jour » table (day of the reading: readings, changed, % exact) to see whether the reader improves after each change. No migration.
 - **V2.4.350 — Overtime proof reader: it now learns from its mistakes.** The OCR tab has a **« Corriger la lecture »** section in the capture preview: a manager picks the minutes the capture really shows (time at the client, return) and saves; the proof takes them at once. Behind it, a reading log (`overtime_reading_log`, migration 0169) keeps, for every reading of the new form, what the reader saw (circle positions, choice lines, question headings: never personal text) and what it answered, next to the correction. Each corrected case can be replayed offline as a test (`src/lib/ocr-cases.json`), and the tab shows how many readings had to be corrected. Apply migration 0169, redeploy `process_overtime_evidence`.

@@ -26,10 +26,10 @@ describe("overtime of the week", () => {
 
   it("splits the first overtime hour of the week at 1,5x and the rest at 2x, per day (the engine's own rule)", () => {
     const alex = rows[0];
-    expect(alex.days[1]).toEqual({ ot50: 60, ot100: 60 }); // Monday
+    expect(alex.days[1]).toEqual({ ot50: 60, ot100: 60, ret: 0 }); // Monday
     expect(alex.ot50 + alex.ot100).toBe(120);
     expect(alex.total).toBe(120);
-    expect(alex.days[0]).toEqual({ ot50: 0, ot100: 0 });
+    expect(alex.days[0]).toEqual({ ot50: 0, ot100: 0, ret: 0 });
   });
 
   it("adds the days of an employee who worked overtime twice", () => {
@@ -56,27 +56,56 @@ describe("overtime of the week", () => {
   });
 });
 
+describe("return time beside the overtime", () => {
+  const withReturn = (job_date, fin, returnMinutes) => ({ ...job("r" + job_date, "a", job_date, "06:00:00", fin), return_time_minutes: returnMinutes });
+  const one = [{ id: "a", full_name: "Retour Test", role: "employee" }];
+
+  it("shows the return paid without benefits on a day that has overtime, and keeps it out of the overtime", () => {
+    // Monday 06:00-16:00 with 30 min of return: 9 h 30 of work = 1 h 30 of overtime, the 30 min of return are not overtime.
+    const [row] = overtimeWeekRows({ people: one, jobs: [withReturn("2026-11-23", "16:00:00", 30)], days });
+    expect(row.days[1]).toEqual({ ot50: 60, ot100: 30, ret: 30 });
+    expect(row.ret).toBe(30);
+    expect(row.total).toBe(90); // the return is not in the overtime total
+  });
+
+  it("ignores the return of a day without overtime", () => {
+    const [row] = overtimeWeekRows({ people: one, jobs: [withReturn("2026-11-23", "16:00:00", 30), withReturn("2026-11-24", "14:00:00", 45)], days });
+    expect(row.days[2]).toEqual({ ot50: 0, ot100: 0, ret: 0 }); // Tuesday: 8 h worked incl. a return, no overtime
+    expect(row.ret).toBe(30);
+  });
+
+  it("writes it in its own column and prints it", () => {
+    const rows = overtimeWeekRows({ people: one, jobs: [withReturn("2026-11-23", "16:00:00", 30)], days });
+    const { rows: body } = overtimeTable(rows, days, t);
+    expect(body[0][6]).toBe(0.5); // Monday « Retour »
+    expect(body[0][24]).toBe(0.5); // total « Retour »
+    expect(body[0][25]).toBe(1.5); // total overtime
+    expect(overtimeHtml({ rows, days, weekStart: "a", weekEnd: "b", t })).toContain("0h30");
+  });
+});
+
 describe("spreadsheet table", () => {
   const rows = overtimeWeekRows({ people, jobs, days });
   const { headers, merges, rows: body } = overtimeTable(rows, days, t);
 
-  it("has a two-line header, a day over its two columns, and a total over three", () => {
+  it("has a two-line header, a day over its three columns, and a total over four", () => {
     expect(headers).toHaveLength(2);
     expect(headers[0][0]).toBe("Employé");
-    expect(headers[1].slice(1, 3)).toEqual(["1,5x", "2x"]);
+    expect(headers[1].slice(1, 4)).toEqual(["1,5x", "2x", "overtimeExport.return"]);
     expect(merges).toContain("A1:A2");
-    expect(merges).toContain("B1:C1");
-    expect(merges).toContain("P1:R1"); // the total block (3 columns) starts after the 14 day columns
+    expect(merges).toContain("B1:D1");
+    expect(merges).toContain("W1:Z1"); // the total block (4 columns) starts after the 21 day columns
   });
 
   it("writes decimal hours, an empty cell for a day without overtime, and a totals line", () => {
     expect(body[0][0]).toBe("Alex Test");
     expect(body[0][1]).toBe(""); // Sunday
-    expect(body[0][3]).toBe(1); // Monday 1,5x = 1 h
-    expect(body[0][4]).toBe(1); // Monday 2x = 1 h
-    expect(body[0][17]).toBe(2); // grand total
+    expect(body[0][4]).toBe(1); // Monday 1,5x = 1 h
+    expect(body[0][5]).toBe(1); // Monday 2x = 1 h
+    expect(body[0][6]).toBe(""); // no return that day
+    expect(body[0][25]).toBe(2); // total overtime (1,5x + 2x)
     expect(body[body.length - 1][0]).toBe("Total");
-    expect(body[body.length - 1][17]).toBe(4.5);
+    expect(body[body.length - 1][25]).toBe(4.5);
   });
 
   it("has no totals line without a row", () => {
