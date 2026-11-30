@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { lazyPanel } from "@/components/lazy-panel";
 import { Button } from "@/components/ui/button";
 import WeekDownload from "@/components/manager/WeekDownload";
+import OvertimeDownload from "@/components/manager/OvertimeDownload";
 
 // The employee card, loaded only when a name is clicked.
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
@@ -146,6 +147,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
             <ChevronRight className="h-4 w-4" />
           </Button>
           <WeekDownload weekOffset={offset} />
+          <OvertimeDownload weekOffset={offset} />
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}

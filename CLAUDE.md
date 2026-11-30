@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.351)
+## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.352)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.352 (technique).** Télécharger le temps supplémentaire seulement, en Excel ou en PDF (demande du 2026-11-30 ; contenu choisi : les heures supp. de la semaine par employé et par jour). `src/lib/overtime-export.js` (pur) : `overtimeWeekRows({ people, jobs, days, holidayDates })` (le moteur de paie partagé, `calculatePayrollEntriesFor` : `overtime50Minutes` / `overtime100Minutes` de chaque fiche additionnés par jour ; seulement les employés qui ont du temps supp. ; tri par nom), `overtimeTotals`, `overtimeTable` (en-tête sur 2 lignes comme `weekTable` : jour fusionné sur 1,5x · 2x, puis bloc Total sur 3 colonnes ; heures décimales ; jour sans temps supp. = cellule vide, jamais 0 ; ligne de total), `overtimeFileName` (« temps supp AAAA-MM-JJ au AAAA-MM-JJ.xlsx »), `overtimeHtml` + `printOvertime` (page imprimable paysage, noms échappés ; **PDF = la fenêtre d'impression du navigateur**, comme le rapport hebdomadaire imprimé : aucune dépendance PDF ajoutée). `OVERTIME_JOB_STATUSES` = `submitted` / `updated` / `approved` (un brouillon n'est pas du travail, comme `REPORT_JOB_STATUSES`). `manager/OvertimeDownload.jsx` (`weekOffset`, menu Excel / PDF ; la fenêtre d'impression s'ouvre **dans le clic** pour ne pas être bloquée, message `weeklyReport.popupBlocked` sinon) branché dans `ManagerDashboard` (semaine courante) et `WeekSnapshot` (semaine choisie), à côté de `WeekDownload`. Lecture seule : jobs par pages (`fetchAllRows`), profils, jours fériés ; aucune migration, aucune fonction Edge. **Limites :** les heures sont celles du moteur (sans l'ajustement avant paie de V2.4.345 ni l'arrondi de 15 min) ; le retour sans avantages n'est jamais du temps supp. Textes `overtimeExport.*`. Tests : `overtime-export.test.js`, `OvertimeDownload.test.jsx`.
 
 **V2.4.351 (technique).** Suivi du lecteur : pourcentage et vue par jour (demande du 2026-11-30, point 3). `ocr-readings.js` : `accuracyOf` (`percent` = (suivies − réellement différentes) ÷ suivies, arrondi ; une lecture non corrigée compte comme bonne, donc le chiffre est un plafond), `readingAccuracy(rows)` (rend aussi `percent`, null sans lecture suivie), `accuracyByDay(rows)` (une ligne par jour de **lecture** à l'heure de Montréal, `companyDate(readAt)`, repli sur `jobDate`, du plus récent au plus ancien ; seulement les lignes suivies par le journal 0169). `OcrReadings.jsx` : « — n % exactes » dans la ligne de suivi et un `<details>` « Jour par jour » (jour, lectures, changées, % exact). Aucune migration, aucune fonction Edge. Tests : `ocr-learning.test.js`, `OcrReadings.test.jsx`.
 
