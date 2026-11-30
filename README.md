@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.353 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.354 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.354 — Overtime download: the OT numbers.** The « Temps supp. » download (Excel and PDF) has an **OT** column after the employee: the OT numbers of the jobs that carry overtime that week, in date order, each once. No migration.
 - **V2.4.353 — Overtime download: the return time in its own column.** Each day of the « Temps supp. » download (Excel and PDF) now has three columns: 1,5x · 2x · **Retour**. The return is the return time paid without benefits, shown only on days that have overtime; it is not overtime and is not in the « Total temps supp. » (a « Retour » total column sits beside it). No migration.
 - **V2.4.352 — Download the overtime only (Excel or PDF).** A **« Temps supp. »** button (Excel / PDF menu) beside « Télécharger la semaine », on the manager dashboard and in the week snapshot (for the chosen week): per employee and per day, the hours paid at 1,5x and at 2x by the payroll engine, with totals; only employees who have overtime, from the submitted, to-update and approved jobs (a draft is not counted). The PDF is the browser's print dialog (« Save as PDF »). No migration.
 - **V2.4.351 — Reader follow-up: percentage of exact readings, day by day.** The OCR tab now shows the share of followed readings a manager did not have to change, and a « Jour par jour » table (day of the reading: readings, changed, % exact) to see whether the reader improves after each change. No migration.

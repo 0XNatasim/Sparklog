@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.353)
+## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.354)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.354 (technique).** Numéros d'OT dans le téléchargement du temps supp. (demande du 2026-11-30). `overtime-export.js` : `overtimeWeekRows` rend `ots` (les `jobs.ot` tels qu'écrits des fiches dont `overtime50Minutes + overtime100Minutes > 0`, triées par date puis Départ, chacun une fois, joints par « , » ; un OT vide ou une fiche sans temps supp. n'est pas listé) ; `overtimeTable` : colonne B « OT » (fusionnée sur les 2 lignes d'en-tête, jours à partir de C, bloc Total à partir de X : `X1:AA1`, `OVERTIME_WIDTHS` à 26 + 24 + 21 + 4) ; `overtimeHtml` : même colonne (texte échappé, retour à la ligne). `OvertimeDownload.jsx` lit `ot` en plus. Texte `overtimeExport.ot`. Limite : l'OT est celui de la fiche, pas celui d'une preuve ; deux fiches de la même journée sur des OT différents sont toutes deux listées si chacune a du temps supp. (le moteur répartit le temps supp. de la journée sur ses fiches dans l'ordre). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js`.
 
 **V2.4.353 (technique).** Téléchargement du temps supp. : colonne « Retour » (demande du 2026-11-30). `overtime-export.js` : chaque jour a `{ ot50, ot100, ret }` ; `ret` = `returnNoBenefitMinutes` du moteur (le retour payé sans avantages ; la part payée avec avantages de l'option « jusqu'à 8 h » est déjà dans le régulier et n'est pas séparable dans l'entrée du moteur) **seulement les jours qui ont du temps supp.** (un jour sans temps supp. = 0) ; `overtimeWeekRows` rend aussi `ret` (total) ; `total` reste 1,5x + 2x (le retour n'est jamais du temps supp. : règle du moteur) ; `overtimeTable` : 3 colonnes par jour (jour fusionné sur trois), bloc Total sur 4 (1,5x · 2x · Retour · Total temps supp.), `OVERTIME_WIDTHS` à 26 + 21 + 4 colonnes ; `overtimeHtml` : même chose, colonnes « Retour » teintées. Textes `overtimeExport.return` / `all` (« Total temps supp. ») / `note`. Hypothèse à confirmer avec la propriétaire : « le retour quand c'est en temps supp. » = le retour des jours en temps supp. (et non de tous les jours, ni compté dans le total). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js` (retour d'un jour en temps supp., retour d'un jour sans temps supp. ignoré, colonne Excel et page imprimée).
 

@@ -3,7 +3,7 @@ import { OVERTIME_JOB_STATUSES, overtimeFileName, overtimeHtml, overtimeTable, o
 
 const days = ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"]; // Sunday → Saturday
 const t = (key) => ({ "live.week.employee": "Employé", "live.week.total": "Total", "overtimeExport.x15": "1,5x", "overtimeExport.x20": "2x", "overtimeExport.all": "Total", "overtimeExport.totals": "Total", "overtimeExport.title": "Temps supplémentaire de la semaine", "overtimeExport.note": "note", "overtimeExport.empty": "Aucun" }[key] ?? key);
-const job = (id, user_id, job_date, depart, fin) => ({ id, user_id, job_date, depart, arrivee: null, fin, return_time_minutes: 0, km_total: 0, km_aller: 0, km_retour: 0, status: "approved" });
+const job = (id, user_id, job_date, depart, fin, ot = "") => ({ id, user_id, job_date, ot, depart, arrivee: null, fin, return_time_minutes: 0, km_total: 0, km_aller: 0, km_retour: 0, status: "approved" });
 const people = [
   { id: "a", full_name: "Zoé Test", role: "employee" },
   { id: "b", full_name: "Alex Test", role: "employee" },
@@ -56,6 +56,37 @@ describe("overtime of the week", () => {
   });
 });
 
+describe("OT numbers", () => {
+  const one = [{ id: "a", full_name: "Numéro Test", role: "employee" }];
+  const jobs = [
+    job("1", "a", "2026-11-24", "06:00:00", "16:00:00", "OT-300000"), // Tuesday, 2 h over
+    job("2", "a", "2026-11-23", "06:00:00", "16:00:00", "270185"), // Monday, 2 h over
+    job("3", "a", "2026-11-25", "06:00:00", "16:00:00", "270185"), // same OT again, overtime again
+    job("4", "a", "2026-11-26", "06:00:00", "14:00:00", "999999"), // exactly 8 h: no overtime, not listed
+    job("5", "a", "2026-11-27", "06:00:00", "16:00:00", ""), // no OT written
+  ];
+
+  it("lists the OT of the jobs that carry overtime, in date order, each once", () => {
+    const [row] = overtimeWeekRows({ people: one, jobs, days });
+    expect(row.ots).toBe("270185, OT-300000");
+  });
+
+  it("writes them in their own column of the spreadsheet and in the printed page", () => {
+    const rows = overtimeWeekRows({ people: one, jobs, days });
+    const { rows: body } = overtimeTable(rows, days, t);
+    expect(body[0][1]).toBe("270185, OT-300000");
+    expect(body[body.length - 1][1]).toBe(""); // the totals line has none
+    expect(overtimeHtml({ rows, days, weekStart: "a", weekEnd: "b", t })).toContain("270185, OT-300000");
+  });
+
+  it("escapes what is written as an OT", () => {
+    const rows = overtimeWeekRows({ people: one, jobs: [job("1", "a", "2026-11-23", "06:00:00", "16:00:00", "<i>x</i>")], days });
+    const html = overtimeHtml({ rows, days, weekStart: "a", weekEnd: "b", t });
+    expect(html).toContain("&lt;i&gt;x&lt;/i&gt;");
+    expect(html).not.toContain("<i>x</i>");
+  });
+});
+
 describe("return time beside the overtime", () => {
   const withReturn = (job_date, fin, returnMinutes) => ({ ...job("r" + job_date, "a", job_date, "06:00:00", fin), return_time_minutes: returnMinutes });
   const one = [{ id: "a", full_name: "Retour Test", role: "employee" }];
@@ -77,9 +108,9 @@ describe("return time beside the overtime", () => {
   it("writes it in its own column and prints it", () => {
     const rows = overtimeWeekRows({ people: one, jobs: [withReturn("2026-11-23", "16:00:00", 30)], days });
     const { rows: body } = overtimeTable(rows, days, t);
-    expect(body[0][6]).toBe(0.5); // Monday « Retour »
-    expect(body[0][24]).toBe(0.5); // total « Retour »
-    expect(body[0][25]).toBe(1.5); // total overtime
+    expect(body[0][7]).toBe(0.5); // Monday « Retour »
+    expect(body[0][25]).toBe(0.5); // total « Retour »
+    expect(body[0][26]).toBe(1.5); // total overtime
     expect(overtimeHtml({ rows, days, weekStart: "a", weekEnd: "b", t })).toContain("0h30");
   });
 });
@@ -91,21 +122,23 @@ describe("spreadsheet table", () => {
   it("has a two-line header, a day over its three columns, and a total over four", () => {
     expect(headers).toHaveLength(2);
     expect(headers[0][0]).toBe("Employé");
-    expect(headers[1].slice(1, 4)).toEqual(["1,5x", "2x", "overtimeExport.return"]);
+    expect(headers[0].slice(0, 2)).toEqual(["Employé", "overtimeExport.ot"]);
+    expect(headers[1].slice(2, 5)).toEqual(["1,5x", "2x", "overtimeExport.return"]);
     expect(merges).toContain("A1:A2");
-    expect(merges).toContain("B1:D1");
-    expect(merges).toContain("W1:Z1"); // the total block (4 columns) starts after the 21 day columns
+    expect(merges).toContain("B1:B2"); // the OT column
+    expect(merges).toContain("C1:E1");
+    expect(merges).toContain("X1:AA1"); // the total block (4 columns) starts after the 21 day columns
   });
 
   it("writes decimal hours, an empty cell for a day without overtime, and a totals line", () => {
     expect(body[0][0]).toBe("Alex Test");
     expect(body[0][1]).toBe(""); // Sunday
-    expect(body[0][4]).toBe(1); // Monday 1,5x = 1 h
-    expect(body[0][5]).toBe(1); // Monday 2x = 1 h
-    expect(body[0][6]).toBe(""); // no return that day
-    expect(body[0][25]).toBe(2); // total overtime (1,5x + 2x)
+    expect(body[0][5]).toBe(1); // Monday 1,5x = 1 h
+    expect(body[0][6]).toBe(1); // Monday 2x = 1 h
+    expect(body[0][7]).toBe(""); // no return that day
+    expect(body[0][26]).toBe(2); // total overtime (1,5x + 2x)
     expect(body[body.length - 1][0]).toBe("Total");
-    expect(body[body.length - 1][25]).toBe(4.5);
+    expect(body[body.length - 1][26]).toBe(4.5);
   });
 
   it("has no totals line without a row", () => {
