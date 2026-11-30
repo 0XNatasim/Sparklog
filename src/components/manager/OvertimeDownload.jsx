@@ -7,7 +7,7 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { addCalendarDays, companyDate } from "@/lib/company-time";
 import { weekStartSundayD } from "@/lib/ccq-week";
 import { fetchAllRows } from "@/lib/fetch-all";
-import { OVERTIME_JOB_STATUSES, OVERTIME_PROFILE_COLUMNS, OVERTIME_WIDTHS, overtimeFileName, overtimeHtml, overtimeTable, overtimeWeekRows, printOvertime } from "@/lib/overtime-export";
+import { OVERTIME_JOB_STATUSES, OVERTIME_PROFILE_COLUMNS, overtimeFileName, overtimeHtml, overtimeTable, overtimeWeekRows, overtimeWidths, printOvertime } from "@/lib/overtime-export";
 import { buildXlsx } from "@/lib/xlsx-write";
 import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
 import { supabase } from "@/supabaseClient";
@@ -49,7 +49,7 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
         printOvertime(win, overtimeHtml({ rows, days, weekStart, weekEnd, t }));
       } else {
         const { headers, merges, rows: body } = overtimeTable(rows, days, t);
-        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 2, merges, widths: OVERTIME_WIDTHS, sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
+        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 2, merges, widths: overtimeWidths(rows, days), sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
       }
     } catch (e) {
       try { win?.close(); } catch { /* already closed */ }

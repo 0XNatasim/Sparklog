@@ -69,31 +69,42 @@ export function overtimeTotals(rows, days) {
   return { days: cells, ot50: rows.reduce((sum, row) => sum + row.ot50, 0), ot100: rows.reduce((sum, row) => sum + row.ot100, 0), ret: rows.reduce((sum, row) => sum + row.ret, 0), total: rows.reduce((sum, row) => sum + row.total, 0) };
 }
 
+// Saturday and Sunday are left out unless somebody has overtime that day (a normal week shows Monday → Friday). Returns the indexes of
+// `days` to show, in order. The totals still add every day: a hidden day has nothing in it.
+export function shownDayIndexes(rows, days) {
+  return days.map((_, index) => index).filter((index) => {
+    const weekday = dayjs(days[index]).day();
+    if (weekday !== 0 && weekday !== 6) return true;
+    return (rows || []).some((row) => row.days[index].ot50 + row.days[index].ot100 > 0);
+  });
+}
+
 // The rows of the spreadsheet: line 1 = the day (merged over its three columns), line 2 = 1,5x · 2x · Retour; then the totals block
 // (1,5x · 2x · Retour · Total overtime = 1,5x + 2x, the return is not overtime).
 // Hours are decimal numbers; a day without overtime is an empty cell. A last line adds the totals.
 export function overtimeTable(rows, days, t) {
+  const shown = shownDayIndexes(rows, days);
   const top = [t("live.week.employee")];
   const bottom = [""];
   const merges = ["A1:A2"];
-  days.forEach((date, index) => {
+  shown.forEach((dayIndex, index) => {
     const first = 1 + index * 4;
-    top.push(dayjs(date).format("ddd D MMM"), "", "", "");
+    top.push(dayjs(days[dayIndex]).format("ddd D MMM"), "", "", "");
     bottom.push(t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"), t("overtimeExport.ot"));
     merges.push(`${columnName(first)}1:${columnName(first + 3)}1`);
   });
-  const totalAt = 1 + days.length * 4;
+  const totalAt = 1 + shown.length * 4;
   top.push(t("live.week.total"), "", "", "");
   bottom.push(t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"), t("overtimeExport.all"));
   merges.push(`${columnName(totalAt)}1:${columnName(totalAt + 3)}1`);
   const cell = (minutes) => (minutes > 0 ? hours(minutes) : "");
-  const line = (label, source) => [label, ...source.days.flatMap((day) => [cell(day.ot50), cell(day.ot100), cell(day.ret), day.ots ?? ""]), cell(source.ot50), cell(source.ot100), cell(source.ret), cell(source.total)];
+  const line = (label, source) => [label, ...shown.map((dayIndex) => source.days[dayIndex]).flatMap((day) => [cell(day.ot50), cell(day.ot100), cell(day.ret), day.ots ?? ""]), cell(source.ot50), cell(source.ot100), cell(source.ret), cell(source.total)];
   const body = rows.map((row) => line(row.name, row));
   if (rows.length) body.push(line(t("overtimeExport.totals"), overtimeTotals(rows, days)));
   return { headers: [top, bottom], merges, rows: body };
 }
 
-export const OVERTIME_WIDTHS = [26, ...Array(7).fill([8, 8, 8, 16]).flat(), 10, 10, 10, 10];
+export const overtimeWidths = (rows, days) => [26, ...shownDayIndexes(rows, days).flatMap(() => [8, 8, 8, 16]), 10, 10, 10, 10];
 
 export function overtimeFileName(weekStart, weekEnd, extension) {
   return `temps supp ${weekStart} au ${weekEnd}.${extension}`;
@@ -108,12 +119,13 @@ const fmt = (minutes) => {
 
 export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
   const totals = overtimeTotals(rows, days);
-  const head1 = days.map((date) => `<th colspan="4">${esc(dayjs(date).format("ddd D MMM"))}</th>`).join("");
-  const head2 = days.map(() => `<th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th><th>${esc(t("overtimeExport.ot"))}</th>`).join("");
-  const line = (label, source, cls = "") => `<tr class="${cls}"><td class="name">${esc(label)}</td>${source.days.map((day) => `<td>${fmt(day.ot50)}</td><td>${fmt(day.ot100)}</td><td class="ret">${fmt(day.ret)}</td><td class="ots">${esc(day.ots ?? "")}</td>`).join("")}<td class="sum">${fmt(source.ot50)}</td><td class="sum">${fmt(source.ot100)}</td><td class="sum ret">${fmt(source.ret)}</td><td class="sum">${fmt(source.total)}</td></tr>`;
+  const shown = shownDayIndexes(rows, days);
+  const head1 = shown.map((index) => `<th colspan="4">${esc(dayjs(days[index]).format("ddd D MMM"))}</th>`).join("");
+  const head2 = shown.map(() => `<th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th><th>${esc(t("overtimeExport.ot"))}</th>`).join("");
+  const line = (label, source, cls = "") => `<tr class="${cls}"><td class="name">${esc(label)}</td>${shown.map((index) => source.days[index]).map((day) => `<td>${fmt(day.ot50)}</td><td>${fmt(day.ot100)}</td><td class="ret">${fmt(day.ret)}</td><td class="ots">${esc(day.ots ?? "")}</td>`).join("")}<td class="sum">${fmt(source.ot50)}</td><td class="sum">${fmt(source.ot100)}</td><td class="sum ret">${fmt(source.ret)}</td><td class="sum">${fmt(source.total)}</td></tr>`;
   const body = rows.length
     ? rows.map((row) => line(row.name, row)).join("") + line(t("overtimeExport.totals"), totals, "total")
-    : `<tr><td colspan="${days.length * 4 + 5}" class="empty">${esc(t("overtimeExport.empty"))}</td></tr>`;
+    : `<tr><td colspan="${shown.length * 4 + 5}" class="empty">${esc(t("overtimeExport.empty"))}</td></tr>`;
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(t("overtimeExport.title"))} ${esc(weekStart)} – ${esc(weekEnd)}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 14px; }
