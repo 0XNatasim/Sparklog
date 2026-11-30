@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.354)
+## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.355)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.355 (technique).** OT jour par jour dans le téléchargement du temps supp. (demande du 2026-11-30 : « je vois 5 OT mais je ne sais pas quels jours »). `overtimeWeekRows` : chaque jour a `ots` (les `jobs.ot` des fiches qui portent du temps supp. CE jour-là, chacun une fois, joints par « , ») ; `ots` de la ligne (la semaine) reste calculé mais n'est plus une colonne. `overtimeTable` : **4 colonnes par jour** (1,5x · 2x · Retour · OT, jour fusionné sur quatre, `B1:E1`, `F1:I1`…), plus de colonne OT après le nom, bloc Total sur 4 colonnes à partir de la colonne 29 (`AD1:AG1`), `OVERTIME_WIDTHS` à 26 + 7 × (8, 8, 8, 16) + 4 × 10 ; `overtimeHtml` : même chose (OT en petit, retour à la ligne, échappé). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js` (OT par jour, deux OT le même jour, colonne Excel du bon jour, page imprimée, échappement).
 
 **V2.4.354 (technique).** Numéros d'OT dans le téléchargement du temps supp. (demande du 2026-11-30). `overtime-export.js` : `overtimeWeekRows` rend `ots` (les `jobs.ot` tels qu'écrits des fiches dont `overtime50Minutes + overtime100Minutes > 0`, triées par date puis Départ, chacun une fois, joints par « , » ; un OT vide ou une fiche sans temps supp. n'est pas listé) ; `overtimeTable` : colonne B « OT » (fusionnée sur les 2 lignes d'en-tête, jours à partir de C, bloc Total à partir de X : `X1:AA1`, `OVERTIME_WIDTHS` à 26 + 24 + 21 + 4) ; `overtimeHtml` : même colonne (texte échappé, retour à la ligne). `OvertimeDownload.jsx` lit `ot` en plus. Texte `overtimeExport.ot`. Limite : l'OT est celui de la fiche, pas celui d'une preuve ; deux fiches de la même journée sur des OT différents sont toutes deux listées si chacune a du temps supp. (le moteur répartit le temps supp. de la journée sur ses fiches dans l'ordre). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js`.
 

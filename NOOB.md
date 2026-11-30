@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-11-30 (V2.4.354).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-11-30 (V2.4.355).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.355 — Les OT jour par jour dans le téléchargement du temps supp.** La liste d'OT par employé est remplacée : chaque jour du téléchargement « Temps supp. » (Excel et PDF) a maintenant quatre colonnes, 1,5x · 2x · Retour · **OT**. Tu vois donc quel OT porte le temps supplémentaire quel jour. Si deux OT ont du temps supp. le même jour, les deux sont dans la case du jour. Rien à faire de ton côté (aucune migration).
 - 🟢 **V2.4.354 — Les numéros d'OT dans le téléchargement du temps supp.** Le téléchargement « Temps supp. » (Excel et PDF) a une colonne **OT** après le nom : les numéros d'OT des fiches qui ont du temps supplémentaire cette semaine-là, dans l'ordre des dates, chacun une seule fois. Seules les fiches qui portent du temps supp. sont listées (pas une fiche de 8 h pile). Rien à faire de ton côté (aucune migration).
 - 🟢 **V2.4.353 — Le retour dans le téléchargement du temps supp.** Chaque jour du téléchargement « Temps supp. » (Excel et PDF) a maintenant trois colonnes : 1,5x · 2x · **Retour**. Le retour est le temps de retour payé sans avantages, affiché seulement les jours qui ont du temps supplémentaire. Ce n'est pas du temps supp. : il n'est pas compté dans « Total temps supp. » (il a sa propre colonne de total). Si tu voulais plutôt le retour de **tous** les jours, ou le compter dans le total, dis-le-moi. Rien à faire de ton côté (aucune migration).
 - 🟢 **V2.4.352 — Télécharger seulement le temps supplémentaire.** Un bouton **« Temps supp. »** (à côté de « Télécharger la semaine », sur le tableau de bord et dans le snapshot de la semaine) te laisse choisir **Excel** ou **PDF**. Tu y vois, pour la semaine choisie, chaque employé qui a du temps supplémentaire, jour par jour : les heures à 1,5x, les heures à 2x et le total, avec une ligne de total. Seules les fiches soumises, à mettre à jour ou approuvées comptent (un brouillon n'est pas compté). Le PDF s'ouvre dans la fenêtre d'impression : choisis « Enregistrer en PDF ». Si rien ne s'ouvre, autorise les fenêtres pop-up. Rien à faire de ton côté (aucune migration).
