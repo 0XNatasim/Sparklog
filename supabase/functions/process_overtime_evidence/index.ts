@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import jpeg from "https://esm.sh/jpeg-js@0.4.4";
-import { formKindOf, overtimeFormFound, readOvertimeForm } from "../_shared/overtime_form.js";
+import { formKindOf, overtimeFormFound, radioTrace, readOvertimeForm } from "../_shared/overtime_form.js";
 import { findSelectedCircles } from "../_shared/radio_circles.js";
 
 const corsHeaders = {
@@ -107,6 +107,28 @@ async function processEvidence(admin: ReturnType<typeof createClient>, evidence:
       status = "wrong_document";
       formKind = kind === "field" ? "field" : "other";
       parsed = { ot: null, clientMinutes: null, returnMinutes: null };
+    }
+    // The reading log (migration 0169): what the reader saw and answered on the new form (circle positions, choice lines, question
+    // headings: no personal text), so a wrong reading can be replayed as a test. A proof a manager already corrected keeps his minutes:
+    // only the log's machine reading is refreshed. Best effort: the log never blocks the reading.
+    if (formKind === "new") {
+      try {
+        const { data: logged } = await admin.from("overtime_reading_log").select("reads, corrected_at").eq("evidence_id", evidence.id).maybeSingle();
+        const trace = radioTrace(lines, circles);
+        await admin.from("overtime_reading_log").upsert({
+          evidence_id: evidence.id,
+          form_kind: formKind,
+          read_client: parsed.clientMinutes,
+          read_return: parsed.returnMinutes,
+          circles: trace.circles,
+          lines: trace.lines,
+          reads: (Number(logged?.reads) || 0) + 1,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "evidence_id" });
+        if (logged?.corrected_at) return;
+      } catch (logError) {
+        console.error("[process_overtime_evidence] reading log", logError);
+      }
     }
     const { error: updateError } = await admin
       .from("overtime_evidence")

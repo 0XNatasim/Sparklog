@@ -14,12 +14,13 @@ const rpcCalls = [];
 
 const evidence = (id, extra) => ({ id, job_id: "j1", user_id: "u1", job_date: "2026-11-16", created_at: "2026-11-16T22:00:00Z", storage_path: `u1/2026-11-16/${id}.jpg`, ocr_status: "processed", proof_read_at: "2026-11-16T22:01:00Z", ...extra });
 
-function setup(rows, { sendBack = true, britton = [] } = {}) {
+function setup(rows, { sendBack = true, britton = [], logs = [] } = {}) {
   h.fake = createFakeSupabase({
     tables: {
       overtime_settings: [{ id: true, send_back_enabled: sendBack }],
       overtime_evidence: rows,
       britton_overtime: britton,
+      overtime_reading_log: logs,
       profiles: [{ id: "u1", full_name: "Alex Test", first_trip_unpaid: false, ten_hour_days: false }],
       jobs: [{ id: "j1", user_id: "u1", job_date: "2026-11-16", updated_at: "2026-11-16T22:00:00Z", status: "submitted", ot: "208637", depart: "06:30", arrivee: "07:00", fin: "17:00", return_time_minutes: 0 }],
     },
@@ -217,5 +218,39 @@ describe("OcrReadings › filtre par jour", () => {
     expect(screen.queryByLabelText("Afficher")?.tagName).not.toBe(undefined); // the comparison has its own filter
     fireEvent.click(screen.getByRole("button", { name: "Par preuve" }));
     expect(await screen.findByText("Conforme")).toBeTruthy();
+  });
+});
+
+describe("OcrReadings › Corriger la lecture", () => {
+  const open = async () => {
+    await waitFor(() => expect(screen.getAllByText("Alex Test")).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Voir la capture" }));
+    await screen.findByText("Corriger la lecture");
+  };
+
+  it("sends what the manager typed, null for the question that is not on the capture", async () => {
+    setup([evidence("p1", { proof_ot: "208637", proof_client_minutes: 30, proof_return_minutes: null })]);
+    rpcCalls.length = 0;
+    await open();
+    fireEvent.change(screen.getByLabelText("Temps chez le client (question 2)"), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer la correction" }));
+    await waitFor(() => expect(rpcCalls).toEqual([["correct_proof_reading", { p_evidence_id: "p1", p_client: 15, p_return: null }]]));
+    await screen.findByText("Lecture de Alex Test corrigée.");
+  });
+
+  it("is not offered on a text message screenshot", async () => {
+    setup([evidence("p1", { ocr_status: "sms" })]);
+    await waitFor(() => expect(screen.getAllByText("Alex Test")).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Voir la capture" }));
+    await screen.findByText("Fiche de travail liée", {}, { timeout: 500 }).catch(() => null);
+    expect(screen.queryByText("Corriger la lecture")).toBeNull();
+  });
+
+  it("shows how many readings a manager had to correct", async () => {
+    setup(
+      [evidence("p1", { proof_ot: "208637", proof_client_minutes: 15, proof_return_minutes: null })],
+      { logs: [{ evidence_id: "p1", read_client: 30, read_return: null, corrected_client: 15, corrected_return: null, corrected_at: "2026-11-28T10:00:00Z" }] },
+    );
+    await screen.findByText(/1 lectures suivies, 1 corrigées par un gestionnaire, dont 1 réellement différentes/);
   });
 });

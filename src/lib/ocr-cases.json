@@ -1,0 +1,36 @@
+[
+  {
+    "name": "iPhone Safari, question 2: toolbar icons at the bottom are not selected circles (V2.4.349)",
+    "lines": [
+      { "text": "2. Durée réelle du temps supplémentaire", "top": 393, "height": 40 },
+      { "text": "• 15", "top": 682, "height": 39 },
+      { "text": "• 30", "top": 775, "height": 38 },
+      { "text": "O 45", "top": 867, "height": 38 },
+      { "text": "• 60", "top": 959, "height": 38 },
+      { "text": "O 75", "top": 1051, "height": 38 },
+      { "text": "• 90", "top": 1143, "height": 38 },
+      { "text": "105", "top": 1244, "height": 20 },
+      { "text": "120", "top": 1336, "height": 15 }
+    ],
+    "circles": [[168, 59, null, null], [50, 701, null, null], [99, 1403, null, null], [232, 1409, null, null]],
+    "expected": { "clientMinutes": 15, "returnMinutes": null }
+  },
+  {
+    "name": "question 3 whose « 0 » line was not read: the circle sits on the put-back line (V2.4.329)",
+    "lines": [
+      { "text": "3. Durée du retour *", "top": 147, "height": 40 },
+      { "text": "•15", "top": 310, "height": 38 },
+      { "text": ") 30", "top": 408, "height": 27 },
+      { "text": "）45", "top": 499, "height": 28 },
+      { "text": ") 60", "top": 592, "height": 29 },
+      { "text": "• 75", "top": 679, "height": 37 },
+      { "text": "→ 90", "top": 773, "height": 35 },
+      { "text": "105", "top": 872, "height": 19 },
+      { "text": "• 120", "top": 955, "height": 37 },
+      { "text": "+ de 120 minutes", "top": 1047, "height": 37 },
+      { "text": "4. Commentaire *", "top": 1198, "height": 40 }
+    ],
+    "circles": [[168, 59, null, null], [50, 237, null, null], [99, 1403, null, null], [232, 1409, null, null]],
+    "expected": { "clientMinutes": null, "returnMinutes": 0 }
+  }
+]

@@ -15,9 +15,9 @@ import OcrDownload from "@/components/manager/OcrDownload";
 import OtComparison from "@/components/manager/OtComparison";
 import { attachBritton, fetchBrittonRows } from "@/lib/britton";
 import { proofSheetLines } from "@/lib/ocr-sheet";
-import { OCR_FIRST_DAY, OCR_STATES, allAgree, buildOcrRows, canReread, canRequeue, countOcrStates, filterOcrRows, gapOf, groupAllOk, groupProofRows, mergeGroupRows, ocrDays } from "@/lib/ocr-readings";
+import { OCR_FIRST_DAY, OCR_STATES, allAgree, buildOcrRows, canCorrect, canReread, canRequeue, countOcrStates, filterOcrRows, gapOf, groupAllOk, groupProofRows, mergeGroupRows, ocrDays, readingAccuracy } from "@/lib/ocr-readings";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
-import { requeueProofs } from "@/lib/overtime-proofs";
+import { correctProofReading, requeueProofs } from "@/lib/overtime-proofs";
 import { notifyBroadcastPush } from "@/lib/push";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
@@ -75,6 +75,40 @@ function JobSummary({ row, t }) {
   );
 }
 
+// « Corriger la lecture »: the manager looks at the capture and says what it really shows (what the reader said is kept beside it:
+// a labelled case for improving the reader, migration 0169). An empty choice = the question is not on this capture.
+const MINUTE_CHOICES = [0, 15, 30, 45, 60, 75, 90, 105, 120, 121];
+function CorrectionForm({ row, label, saving, onSave, t }) {
+  const [client, setClient] = useState(row.found.clientMinutes == null ? "" : String(row.found.clientMinutes));
+  const [back, setBack] = useState(row.found.returnMinutes == null ? "" : String(row.found.returnMinutes));
+  const options = (current) => [...new Set([...MINUTE_CHOICES, ...(current === "" ? [] : [Number(current)])])].sort((a, b) => a - b);
+  const choice = (value) => <option key={value} value={String(value)}>{value === 121 ? "120+" : value}</option>;
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      {label && <h4 className="text-sm font-semibold">{label}</h4>}
+      <label className="block text-sm">
+        <span className="text-muted-foreground">{t("ocr.correct.client")}</span>
+        <Select value={client} onChange={(event) => setClient(event.target.value)} aria-label={`${label || ""} ${t("ocr.correct.client")}`.trim()}>
+          <option value="">{t("ocr.correct.none")}</option>
+          {options(client).map(choice)}
+        </Select>
+      </label>
+      <label className="block text-sm">
+        <span className="text-muted-foreground">{t("ocr.correct.return")}</span>
+        <Select value={back} onChange={(event) => setBack(event.target.value)} aria-label={`${label || ""} ${t("ocr.correct.return")}`.trim()}>
+          <option value="">{t("ocr.correct.none")}</option>
+          {options(back).map(choice)}
+        </Select>
+      </label>
+      {row.corrected && <p className="text-xs text-muted-foreground">{t("ocr.correct.already")}</p>}
+      <Button type="button" size="sm" className="w-full" disabled={saving}
+        onClick={() => onSave(row, { clientMinutes: client === "" ? null : Number(client), returnMinutes: back === "" ? null : Number(back) })}>
+        {t("ocr.correct.save")}
+      </Button>
+    </div>
+  );
+}
+
 export default function OcrReadings() {
   const t = useT();
   const [baseRows, setRows] = useState(null);
@@ -92,6 +126,7 @@ export default function OcrReadings() {
   const [flipped, setFlipped] = useState(() => new Set()); // work orders the manager folded / unfolded by hand
   const [sendingBack, setSendingBack] = useState("");
   const [sendBackOn, setSendBackOn] = useState(false); // Configuration › « Retour pour correction »
+  const [correcting, setCorrecting] = useState(false);
 
   const [reload, setReload] = useState(0);
   const [rereading, setRereading] = useState(false);
@@ -119,7 +154,10 @@ export default function OcrReadings() {
         inChunks(userIds, (part) => supabase.from("jobs").select(JOB_COLUMNS).in("user_id", part).in("job_date", dates).limit(QUERY_BUDGETS.anomalyApprovedPeers)),
       ]);
       const brittonRows = await fetchBrittonRows(supabase, OCR_FIRST_DAY).catch(() => []); // a failure here never hides the proofs
-      if (alive) { setRows(buildOcrRows(evidence, jobs, new Map(people.map((person) => [person.id, person])))); setBritton(brittonRows); setError(""); }
+      // The reading log (0169): what the reader said + a manager's correction. A missing table (migration not applied) = no log.
+      const logRows = await inChunks((evidence || []).map((row) => row.id), (part) => supabase.from("overtime_reading_log").select("evidence_id, read_client, read_return, corrected_client, corrected_return, corrected_at").in("evidence_id", part)).catch(() => []);
+      const logs = new Map(logRows.map((entry) => [entry.evidence_id, entry]));
+      if (alive) { setRows(buildOcrRows(evidence, jobs, new Map(people.map((person) => [person.id, person])), logs)); setBritton(brittonRows); setError(""); }
     })().catch((failure) => { if (alive) setError(friendlyErrorMessage(failure, t, "ocr.loadFailed")); });
     return () => { alive = false; };
   }, [t, reload]);
@@ -147,6 +185,23 @@ export default function OcrReadings() {
     }
   }
 
+  // « Corriger la lecture »: the proof takes the minutes the manager read on the capture; the reader's own answer stays in the log.
+  async function correct(row, values) {
+    if (correcting) return;
+    setCorrecting(true);
+    setError("");
+    try {
+      await correctProofReading(supabase, row.id, values);
+      setNotice(t("ocr.correct.done", { name: row.name || "—" }));
+      setPreview(null);
+      setReload((value) => value + 1);
+    } catch (failure) {
+      setError(friendlyErrorMessage(failure, t, "ocr.correct.failed"));
+    } finally {
+      setCorrecting(false);
+    }
+  }
+
   // « Relire »: puts the proofs back in the reading queue (one reading a minute, a refused proof goes to the bottom).
   async function reread(targets) {
     if (rereading || targets.length === 0) return;
@@ -170,6 +225,7 @@ export default function OcrReadings() {
   const attached = useMemo(() => (baseRows ? attachBritton(baseRows, britton) : null), [baseRows, britton]);
   const rows = baseRows; // the proofs are compared with the Sparklog timesheet only; Britton is compared in « Par OT »
   const counts = useMemo(() => countOcrStates(rows), [rows]);
+  const accuracy = useMemo(() => readingAccuracy(rows), [rows]);
   const shown = useMemo(() => filterOcrRows(rows, { state, query, day }), [rows, state, query, day]);
   const groups = useMemo(() => groupProofRows(shown), [shown]);
   // Conform work orders (all their captures) are folded on one line; one that does not fit — or only one of its captures — stays open.
@@ -203,7 +259,7 @@ export default function OcrReadings() {
         if (signError || !data?.signedUrl) throw signError || new Error("no_url");
         return data.signedUrl;
       }));
-      setPreview({ row, url: urls[0], urls });
+      setPreview({ row, url: urls[0], urls, rows: targets });
     } catch {
       setError(t("ocr.imageUnavailable"));
     } finally {
@@ -323,6 +379,11 @@ export default function OcrReadings() {
               ))}
             </div>
           )}
+          {accuracy.logged > 0 && (
+            <p className="text-xs text-muted-foreground" title={t("ocr.accuracy.hint")}>
+              {t("ocr.accuracy", { logged: accuracy.logged, corrected: accuracy.corrected, fixed: accuracy.fixed })}
+            </p>
+          )}
           {britton.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={t("otc.modeLabel")}>
               <Button type="button" size="sm" variant={mode === "proofs" ? "default" : "outline"} aria-pressed={mode === "proofs"} onClick={() => setMode("proofs")}>{t("otc.mode.proofs")}</Button>
@@ -421,6 +482,20 @@ export default function OcrReadings() {
                 </div>
                 <div className="space-y-3">
                   <JobSummary row={preview.row} t={t} />
+                  {(() => {
+                    const fixable = (preview.rows || [preview.row]).filter(canCorrect);
+                    if (fixable.length === 0) return null;
+                    return (
+                      <div className="space-y-2">
+                        <h3 className="font-semibold">{t("ocr.correct.title")}</h3>
+                        <p className="text-xs text-muted-foreground">{t("ocr.correct.hint")}</p>
+                        {fixable.map((item, index) => (
+                          <CorrectionForm key={item.id} row={item} saving={correcting} onSave={correct} t={t}
+                            label={fixable.length > 1 ? t("ocr.photo", { n: index + 1, total: fixable.length }) : ""} />
+                        ))}
+                      </div>
+                    );
+                  })()}
                   {sendBackOn && preview.row.job?.status === "submitted" && (
                     <Button type="button" variant="outline" className="w-full" disabled={Boolean(sendingBack)} onClick={() => sendBack(preview.row)}>
                       <Undo2 className="mr-1 h-4 w-4" aria-hidden="true" />{t("ocr.sendBack")}
