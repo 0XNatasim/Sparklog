@@ -15,7 +15,8 @@ const round2 = (value) => Math.round(value * 100) / 100;
 const hours = (minutes) => round2(n(minutes) / 60);
 
 // `people` = profiles, `jobs` = the week's jobs (OVERTIME_JOB_STATUSES), `days` = the 7 dates (Sunday → Saturday).
-// One row per employee who has overtime that week: { name, days: [{ ot50, ot100, ret }] (minutes), ot50, ot100, ret, total }.
+// One row per employee who has overtime that week: { name, ots, days: [{ ot50, ot100, ret }] (minutes), ot50, ot100, ret, total }.
+// `ots` = the OT numbers (as written on the job) of the jobs that carry overtime, in date order, each once, joined by « , ».
 // `ret` = the return time paid without benefits (the engine's returnNoBenefitMinutes) of a day that HAS overtime; a day without overtime shows none.
 export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
   const byUser = new Map();
@@ -29,13 +30,16 @@ export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
     if (!list?.length) continue;
     const entries = calculatePayrollEntriesFor(list, person, { holidayDates });
     const perDay = new Map(days.map((date) => [date, { ot50: 0, ot100: 0, ret: 0 }]));
-    for (const job of list) {
+    const ots = [];
+    for (const job of [...list].sort((a, b) => `${a.job_date}${a.depart || ""}`.localeCompare(`${b.job_date}${b.depart || ""}`))) {
       const entry = entries.get(job.id);
       const day = perDay.get(job.job_date);
       if (!entry || !day) continue;
       day.ot50 += n(entry.overtime50Minutes);
       day.ot100 += n(entry.overtime100Minutes);
       day.ret += n(entry.returnNoBenefitMinutes);
+      const ot = String(job.ot ?? "").trim();
+      if (ot && n(entry.overtime50Minutes) + n(entry.overtime100Minutes) > 0 && !ots.includes(ot)) ots.push(ot);
     }
     // The return only counts on a day that has overtime.
     const cells = days.map((date) => { const day = perDay.get(date); return day.ot50 + day.ot100 > 0 ? day : { ...day, ret: 0 }; });
@@ -43,7 +47,7 @@ export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
     const ot100 = cells.reduce((sum, cell) => sum + cell.ot100, 0);
     if (ot50 + ot100 <= 0) continue;
     const ret = cells.reduce((sum, cell) => sum + cell.ret, 0);
-    rows.push({ name: (person.full_name || person.email || "").trim(), days: cells, ot50, ot100, ret, total: ot50 + ot100 });
+    rows.push({ name: (person.full_name || person.email || "").trim(), ots: ots.join(", "), days: cells, ot50, ot100, ret, total: ot50 + ot100 });
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name, "fr-CA"));
 }
@@ -62,27 +66,27 @@ export function overtimeTotals(rows, days) {
 // (1,5x · 2x · Retour · Total overtime = 1,5x + 2x, the return is not overtime).
 // Hours are decimal numbers; a day without overtime is an empty cell. A last line adds the totals.
 export function overtimeTable(rows, days, t) {
-  const top = [t("live.week.employee")];
-  const bottom = [""];
-  const merges = ["A1:A2"];
+  const top = [t("live.week.employee"), t("overtimeExport.ot")];
+  const bottom = ["", ""];
+  const merges = ["A1:A2", "B1:B2"];
   days.forEach((date, index) => {
-    const first = 1 + index * 3;
+    const first = 2 + index * 3;
     top.push(dayjs(date).format("ddd D MMM"), "", "");
     bottom.push(t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"));
     merges.push(`${columnName(first)}1:${columnName(first + 2)}1`);
   });
-  const totalAt = 1 + days.length * 3;
+  const totalAt = 2 + days.length * 3;
   top.push(t("live.week.total"), "", "", "");
   bottom.push(t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"), t("overtimeExport.all"));
   merges.push(`${columnName(totalAt)}1:${columnName(totalAt + 3)}1`);
   const cell = (minutes) => (minutes > 0 ? hours(minutes) : "");
-  const line = (label, source) => [label, ...source.days.flatMap((day) => [cell(day.ot50), cell(day.ot100), cell(day.ret)]), cell(source.ot50), cell(source.ot100), cell(source.ret), cell(source.total)];
-  const body = rows.map((row) => line(row.name, row));
+  const line = (label, source, ots = "") => [label, ots, ...source.days.flatMap((day) => [cell(day.ot50), cell(day.ot100), cell(day.ret)]), cell(source.ot50), cell(source.ot100), cell(source.ret), cell(source.total)];
+  const body = rows.map((row) => line(row.name, row, row.ots));
   if (rows.length) body.push(line(t("overtimeExport.totals"), overtimeTotals(rows, days)));
   return { headers: [top, bottom], merges, rows: body };
 }
 
-export const OVERTIME_WIDTHS = [26, ...Array(21).fill(8), 10, 10, 10, 10];
+export const OVERTIME_WIDTHS = [26, 24, ...Array(21).fill(8), 10, 10, 10, 10];
 
 export function overtimeFileName(weekStart, weekEnd, extension) {
   return `temps supp ${weekStart} au ${weekEnd}.${extension}`;
@@ -99,10 +103,10 @@ export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
   const totals = overtimeTotals(rows, days);
   const head1 = days.map((date) => `<th colspan="3">${esc(dayjs(date).format("ddd D MMM"))}</th>`).join("");
   const head2 = days.map(() => `<th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th>`).join("");
-  const line = (label, source, cls = "") => `<tr class="${cls}"><td class="name">${esc(label)}</td>${source.days.map((day) => `<td>${fmt(day.ot50)}</td><td>${fmt(day.ot100)}</td><td class="ret">${fmt(day.ret)}</td>`).join("")}<td class="sum">${fmt(source.ot50)}</td><td class="sum">${fmt(source.ot100)}</td><td class="sum ret">${fmt(source.ret)}</td><td class="sum">${fmt(source.total)}</td></tr>`;
+  const line = (label, source, cls = "", ots = "") => `<tr class="${cls}"><td class="name">${esc(label)}</td><td class="ots">${esc(ots)}</td>${source.days.map((day) => `<td>${fmt(day.ot50)}</td><td>${fmt(day.ot100)}</td><td class="ret">${fmt(day.ret)}</td>`).join("")}<td class="sum">${fmt(source.ot50)}</td><td class="sum">${fmt(source.ot100)}</td><td class="sum ret">${fmt(source.ret)}</td><td class="sum">${fmt(source.total)}</td></tr>`;
   const body = rows.length
-    ? rows.map((row) => line(row.name, row)).join("") + line(t("overtimeExport.totals"), totals, "total")
-    : `<tr><td colspan="${days.length * 3 + 5}" class="empty">${esc(t("overtimeExport.empty"))}</td></tr>`;
+    ? rows.map((row) => line(row.name, row, "", row.ots)).join("") + line(t("overtimeExport.totals"), totals, "total")
+    : `<tr><td colspan="${days.length * 3 + 6}" class="empty">${esc(t("overtimeExport.empty"))}</td></tr>`;
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(t("overtimeExport.title"))} ${esc(weekStart)} – ${esc(weekEnd)}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 14px; }
@@ -112,6 +116,7 @@ export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
   th, td { border: 1px solid #bbb; padding: 3px 4px; text-align: right; white-space: nowrap; }
   th { background: #f3f4f6; text-align: center; }
   td.name { text-align: left; font-weight: 600; }
+  td.ots { text-align: left; white-space: normal; max-width: 120px; }
   th.ret, td.ret { background: #eef6ff; }
   td.sum { font-weight: 700; background: #fafafa; }
   tr.total td { font-weight: 700; background: #f3f4f6; border-top: 2px solid #888; }
@@ -123,7 +128,7 @@ export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
 </style></head><body>
 <h1>${esc(t("overtimeExport.title"))}</h1>
 <div class="sub">${esc(weekStart)} → ${esc(weekEnd)}</div>
-<table><thead><tr><th rowspan="2">${esc(t("live.week.employee"))}</th>${head1}<th colspan="4">${esc(t("live.week.total"))}</th></tr>
+<table><thead><tr><th rowspan="2">${esc(t("live.week.employee"))}</th><th rowspan="2">${esc(t("overtimeExport.ot"))}</th>${head1}<th colspan="4">${esc(t("live.week.total"))}</th></tr>
 <tr>${head2}<th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th><th>${esc(t("overtimeExport.all"))}</th></tr></thead>
 <tbody>${body}</tbody></table>
 <div class="foot">${esc(t("overtimeExport.note"))}</div>

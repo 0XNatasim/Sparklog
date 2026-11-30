@@ -25,7 +25,7 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
     const weekEnd = days[6];
     const [people, jobs, holidayDates] = await Promise.all([
       supabase.from("profiles").select(OVERTIME_PROFILE_COLUMNS),
-      fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status").in("status", OVERTIME_JOB_STATUSES).gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
+      fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status").in("status", OVERTIME_JOB_STATUSES).gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
       loadHolidayDates(),
     ]);
     if (people.error) throw people.error;
