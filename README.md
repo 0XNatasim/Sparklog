@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.350 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.351 (2026-11-30).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.351 — Reader follow-up: percentage of exact readings, day by day.** The OCR tab now shows the share of followed readings a manager did not have to change, and a « Jour par jour » table (day of the reading: readings, changed, % exact) to see whether the reader improves after each change. No migration.
 - **V2.4.350 — Overtime proof reader: it now learns from its mistakes.** The OCR tab has a **« Corriger la lecture »** section in the capture preview: a manager picks the minutes the capture really shows (time at the client, return) and saves; the proof takes them at once. Behind it, a reading log (`overtime_reading_log`, migration 0169) keeps, for every reading of the new form, what the reader saw (circle positions, choice lines, question headings: never personal text) and what it answered, next to the correction. Each corrected case can be replayed offline as a test (`src/lib/ocr-cases.json`), and the tab shows how many readings had to be corrected. Apply migration 0169, redeploy `process_overtime_evidence`.
 - **V2.4.349 — Overtime proof reader: browser toolbar no longer hides the answer.** On a phone capture where the question 2 list reaches the bottom (the Safari toolbar is visible), the reader took the toolbar icons for extra selected circles and gave up, leaving « time at the client » empty although the circle was clearly filled. The circle that sits on a choice line now wins. After the function is redeployed, « Tout relire » fixes the old captures.
 - **V2.4.348 — OCR tab: captures back in the right order.** Since V2.4.341 the OT typed by the employee is attached to both captures of a job, so both counted as « capture 1 » and fell back to the upload order (the return sometimes came first). The order now follows what the picture shows: the time at the client first, then the return.

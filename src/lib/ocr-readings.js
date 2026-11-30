@@ -1,5 +1,6 @@
 // « À traiter › OCR »: what the reader (Edge function process_overtime_evidence) found on each overtime proof screenshot, next
 // to what the work order says, so a manager can see every reading and the differences at a glance. Read only.
+import { companyDate } from "./company-time";
 import { expectedProofForJob, proofDifferences } from "./overtime-proof-check";
 
 // The OCR tab starts with the per-work-order proofs (owner decision 2026-11-18: nothing before 16 November).
@@ -108,11 +109,28 @@ export const canCorrect = (row) => ["processed", "needs_review", "failed"].inclu
 
 // How well the reader does: of the readings the log follows, how many a manager had to correct (a correction that changes nothing
 // confirms the reading). `fixed` = corrected to a different value. Shown on the tab.
-export function readingAccuracy(rows) {
-  const logged = (rows || []).filter((row) => row.logged);
+// `percent` = share of followed readings a manager did NOT have to change: (followed − really different) ÷ followed. A reading nobody
+// corrected counts as right, so the figure is a ceiling until the readings have been looked at.
+function accuracyOf(logged) {
   const corrected = logged.filter((row) => row.corrected);
   const fixed = corrected.filter((row) => row.machine && (row.machine.client !== (row.found?.clientMinutes ?? null) || row.machine.return !== (row.found?.returnMinutes ?? null)));
-  return { logged: logged.length, corrected: corrected.length, fixed: fixed.length };
+  return { logged: logged.length, corrected: corrected.length, fixed: fixed.length, percent: logged.length ? Math.round(((logged.length - fixed.length) / logged.length) * 100) : null };
+}
+
+export function readingAccuracy(rows) {
+  return accuracyOf((rows || []).filter((row) => row.logged));
+}
+
+// The same, one line per day the reader worked (Montréal date of the reading), most recent first: shows whether it improves after a change.
+export function accuracyByDay(rows) {
+  const days = new Map();
+  for (const row of rows || []) {
+    if (!row.logged) continue;
+    const day = row.readAt ? companyDate(new Date(row.readAt)) : row.jobDate;
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(row);
+  }
+  return [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([date, list]) => ({ date, ...accuracyOf(list) }));
 }
 
 // `state`: "all" | "read" (every proof the reader looked at) | one of OCR_STATES | "check" (mismatch + wrong document + unread + failed) | "reread".

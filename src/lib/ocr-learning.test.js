@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { radioTrace, replayRadioTrace } from "./overtime-form";
-import { buildOcrRows, canCorrect, canRequeue, readingAccuracy } from "./ocr-readings";
+import { accuracyByDay, buildOcrRows, canCorrect, canRequeue, readingAccuracy } from "./ocr-readings";
 import cases from "./ocr-cases.json";
 
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
@@ -73,7 +73,21 @@ describe("OCR rows and the reading log", () => {
       { logged: true, corrected: false, machine: { client: 45, return: 0 }, found: { clientMinutes: 45, returnMinutes: 0 } },
       { logged: false, corrected: false, machine: null, found: {} },
     ];
-    expect(readingAccuracy(rows)).toEqual({ logged: 3, corrected: 2, fixed: 1 });
+    expect(readingAccuracy(rows)).toEqual({ logged: 3, corrected: 2, fixed: 1, percent: 67 });
+    expect(readingAccuracy([])).toMatchObject({ logged: 0, percent: null });
+  });
+  it("gives the exact share day by day, on the day of the reading in Montréal, most recent first", () => {
+    const row = (readAt, fixed) => ({ logged: true, corrected: fixed, readAt, machine: { client: 30, return: null }, found: { clientMinutes: fixed ? 15 : 30, returnMinutes: null } });
+    const rows = [
+      row("2026-11-30T14:00:00Z", false), row("2026-11-30T15:00:00Z", true), // 30 nov: 1 of 2 changed
+      row("2026-12-01T03:30:00Z", false), // 03:30 UTC = 22:30 on 30 nov in Montréal
+      row("2026-11-29T15:00:00Z", false),
+      { logged: false, corrected: false, readAt: "2026-11-30T15:00:00Z", machine: null, found: {} }, // not followed: ignored
+    ];
+    expect(accuracyByDay(rows)).toEqual([
+      { date: "2026-11-30", logged: 3, corrected: 1, fixed: 1, percent: 67 },
+      { date: "2026-11-29", logged: 1, corrected: 0, fixed: 0, percent: 100 },
+    ]);
   });
   it("only a reading of the overtime form can be corrected", () => {
     for (const ocrStatus of ["processed", "needs_review", "failed"]) expect(canCorrect({ ocrStatus })).toBe(true);
