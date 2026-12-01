@@ -48,8 +48,8 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
       if (kind === "pdf") {
         printOvertime(win, overtimeHtml({ rows, days, weekStart, weekEnd, t }));
       } else {
-        const { headers, merges, rows: body } = overtimeTable(rows, days, t);
-        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 2, merges, widths: overtimeWidths(rows, days), sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
+        const { headers, merges, rows: body, byOtRows } = overtimeTable(rows, days, t);
+        downloadFile(buildXlsx({ rows: [...headers, ...body, ...byOtRows], headerRows: 2, merges, widths: overtimeWidths(rows, days), sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
       }
     } catch (e) {
       try { win?.close(); } catch { /* already closed */ }

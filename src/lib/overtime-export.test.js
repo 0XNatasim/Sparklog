@@ -186,6 +186,35 @@ describe("spreadsheet table", () => {
   });
 });
 
+describe("hours per OT", () => {
+  const one = [{ id: "a", full_name: "Abdul Test", role: "employee" }];
+  const jobsOt = [
+    job("1", "a", "2026-11-23", "06:00:00", "17:00:00", "111111"), // Monday 11 h: 3 h over
+    job("2", "a", "2026-11-24", "06:00:00", "16:00:00", "222222"), // Tuesday 10 h: 2 h over
+    job("3", "a", "2026-11-25", "06:00:00", "14:00:00", "222222"), // Wednesday 8 h: none
+  ];
+  const [row] = overtimeWeekRows({ people: one, jobs: jobsOt, days });
+
+  it("gives the 1,5x / 2x hours of each OT (an OT with no overtime is not listed)", () => {
+    expect(row.byOt.map((slot) => [slot.ot, slot.ot50, slot.ot100, slot.total])).toEqual([["111111", 60, 120, 180], ["222222", 0, 120, 120]]);
+    expect(row.byOt.reduce((sum, slot) => sum + slot.total, 0)).toBe(row.total); // the OT add up to the week
+  });
+
+  it("writes them under the weekly table in the spreadsheet and on the printed page, without changing the table", () => {
+    const table = overtimeTable([row], days, t);
+    expect(table.rows[table.rows.length - 1][0]).toBe("Total");
+    expect(table.byOtRows[1].slice(0, 2)).toEqual(["overtimeExport.byOt", "overtimeExport.ot"]);
+    expect(table.byOtRows[2]).toEqual(["Abdul Test", "111111", 1, 2, "", 3]);
+    expect(table.byOtRows[3]).toEqual(["Abdul Test", "222222", "", 2, "", 2]);
+    expect(overtimeHtml({ rows: [row], days, weekStart: "2026-11-22", weekEnd: "2026-11-28", t })).toContain("111111");
+  });
+
+  it("a job without an OT is listed as « sans OT »", () => {
+    const [r] = overtimeWeekRows({ people: one, jobs: [job("1", "a", "2026-11-23", "06:00:00", "17:00:00", "")], days });
+    expect(overtimeTable([r], days, t).byOtRows[2][1]).toBe("overtimeExport.noOt");
+  });
+});
+
 describe("file name and printable page", () => {
   it("names the file after the week", () => {
     expect(overtimeFileName("2026-11-22", "2026-11-28", "xlsx")).toBe("temps supp 2026-11-22 au 2026-11-28.xlsx");

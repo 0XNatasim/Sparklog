@@ -18,6 +18,7 @@ const hours = (minutes) => round2(n(minutes) / 60);
 // One row per employee who has overtime that week: { name, ots, days: [{ ot50, ot100, ret, ots }] (minutes), ot50, ot100, ret, total }.
 // `days[i].ots` = the OT numbers (as written on the job) of the jobs that carry overtime THAT DAY, each once, joined by « , » (so the owner
 // sees which OT is on which day); `ots` = the same for the whole week, in date order.
+// `byOt` = the same hours per OT: [{ ot, ot50, ot100, ret, total, dates }] (an OT carried by several days is one line; the return is the one of the jobs that carry overtime).
 // `ret` = the return time paid without benefits (the engine's returnNoBenefitMinutes) of a day that HAS overtime; a day without overtime shows none.
 export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
   const byUser = new Map();
@@ -32,6 +33,7 @@ export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
     const entries = calculatePayrollEntriesFor(list, person, { holidayDates });
     const perDay = new Map(days.map((date) => [date, { ot50: 0, ot100: 0, ret: 0, list: [] }]));
     const ots = [];
+    const perOt = new Map(); // OT (as written) -> { date, entries: [{ ot50, ot100, ret }] } : the amount per OT
     for (const job of [...list].sort((a, b) => `${a.job_date}${a.depart || ""}`.localeCompare(`${b.job_date}${b.depart || ""}`))) {
       const entry = entries.get(job.id);
       const day = perDay.get(job.job_date);
@@ -40,6 +42,15 @@ export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
       day.ot100 += n(entry.overtime100Minutes);
       day.ret += n(entry.returnNoBenefitMinutes);
       const ot = String(job.ot ?? "").trim();
+      if (n(entry.overtime50Minutes) + n(entry.overtime100Minutes) > 0) {
+        const key = ot || "";
+        if (!perOt.has(key)) perOt.set(key, { ot, ot50: 0, ot100: 0, ret: 0, dates: [] });
+        const slot = perOt.get(key);
+        slot.ot50 += n(entry.overtime50Minutes);
+        slot.ot100 += n(entry.overtime100Minutes);
+        slot.ret += n(entry.returnNoBenefitMinutes); // the return of the jobs that carry overtime
+        if (!slot.dates.includes(job.job_date)) slot.dates.push(job.job_date);
+      }
       if (ot && n(entry.overtime50Minutes) + n(entry.overtime100Minutes) > 0) {
         if (!ots.includes(ot)) ots.push(ot);
         if (!day.list.includes(ot)) day.list.push(ot);
@@ -54,7 +65,8 @@ export function overtimeWeekRows({ people, jobs, days, holidayDates = [] }) {
     const ot100 = cells.reduce((sum, cell) => sum + cell.ot100, 0);
     if (ot50 + ot100 <= 0) continue;
     const ret = cells.reduce((sum, cell) => sum + cell.ret, 0);
-    rows.push({ name: (person.full_name || person.email || "").trim(), ots: ots.join(", "), days: cells, ot50, ot100, ret, total: ot50 + ot100 });
+    const byOt = [...perOt.values()].map((slot) => ({ ...slot, total: slot.ot50 + slot.ot100 }));
+    rows.push({ name: (person.full_name || person.email || "").trim(), ots: ots.join(", "), days: cells, ot50, ot100, ret, total: ot50 + ot100, byOt });
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name, "fr-CA"));
 }
@@ -101,7 +113,16 @@ export function overtimeTable(rows, days, t) {
   const line = (label, source) => [label, ...shown.map((dayIndex) => source.days[dayIndex]).flatMap((day) => [cell(day.ot50), cell(day.ot100), cell(day.ret), day.ots ?? ""]), cell(source.ot50), cell(source.ot100), cell(source.ret), cell(source.total)];
   const body = rows.map((row) => line(row.name, row));
   if (rows.length) body.push(line(t("overtimeExport.totals"), overtimeTotals(rows, days)));
-  return { headers: [top, bottom], merges, rows: body };
+  // « Par OT »: written below the weekly table (the caller appends `byOtRows`): one line per employee and per OT with its own hours.
+  const byOtRows = [];
+  const withOt = rows.filter((row) => row.byOt?.length);
+  if (withOt.length) {
+    byOtRows.push([], [t("overtimeExport.byOt"), t("overtimeExport.ot"), t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"), t("overtimeExport.all")]);
+    for (const row of withOt) {
+      row.byOt.forEach((slot) => byOtRows.push([row.name, slot.ot || t("overtimeExport.noOt"), cell(slot.ot50), cell(slot.ot100), cell(slot.ret), cell(slot.total)]));
+    }
+  }
+  return { headers: [top, bottom], merges, rows: body, byOtRows };
 }
 
 export const overtimeWidths = (rows, days) => [26, ...shownDayIndexes(rows, days).flatMap(() => [8, 8, 8, 16]), 10, 10, 10, 10];
@@ -116,6 +137,13 @@ const fmt = (minutes) => {
   const m = Math.round(n(minutes));
   return m > 0 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : "";
 };
+
+function byOtHtml(rows, t) {
+  const withOt = rows.filter((row) => row.byOt?.length);
+  if (!withOt.length) return "";
+  const lines = withOt.flatMap((row) => row.byOt.map((slot) => `<tr><td class="name">${esc(row.name)}</td><td class="ots">${esc(slot.ot || t("overtimeExport.noOt"))}</td><td>${fmt(slot.ot50)}</td><td>${fmt(slot.ot100)}</td><td class="ret">${fmt(slot.ret)}</td><td class="sum">${fmt(slot.total)}</td></tr>`)).join("");
+  return `<h2 style="font-size:13px;margin:14px 0 4px">${esc(t("overtimeExport.byOt"))}</h2><table style="width:auto"><thead><tr><th>${esc(t("live.week.employee"))}</th><th>${esc(t("overtimeExport.ot"))}</th><th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th><th>${esc(t("overtimeExport.all"))}</th></tr></thead><tbody>${lines}</tbody></table>`;
+}
 
 export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
   const totals = overtimeTotals(rows, days);
@@ -150,6 +178,7 @@ export function overtimeHtml({ rows, days, weekStart, weekEnd, t }) {
 <table><thead><tr><th rowspan="2">${esc(t("live.week.employee"))}</th>${head1}<th colspan="4">${esc(t("live.week.total"))}</th></tr>
 <tr>${head2}<th>${esc(t("overtimeExport.x15"))}</th><th>${esc(t("overtimeExport.x20"))}</th><th class="ret">${esc(t("overtimeExport.return"))}</th><th>${esc(t("overtimeExport.all"))}</th></tr></thead>
 <tbody>${body}</tbody></table>
+${byOtHtml(rows, t)}
 <div class="foot">${esc(t("overtimeExport.note"))}</div>
 </body></html>`;
 }
