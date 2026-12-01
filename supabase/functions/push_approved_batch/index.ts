@@ -60,6 +60,9 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const job_ids: string[] = Array.isArray(body?.job_ids) ? body.job_ids : [];
+    // « Renvoyer au Google Sheet » (V2.4.357): send jobs that are ALREADY approved + exported to the sheet again, without touching
+    // their approval state. The Apps Script skips every JobID it already wrote, so a resend never duplicates a row. Owner only.
+    const resend = body?.resend === true;
     if (job_ids.length === 0) {
       return json({ ok: false, error: "Missing job_ids[]" }, 400);
     }
@@ -108,6 +111,7 @@ serve(async (req) => {
     }
     // Two-factor authentication (0103): a manager password alone is not enough.
     if (!isAal2(token)) return json({ ok: false, error: "mfa_required" }, 403);
+    if (resend && approverProfile.role !== "owner") return json({ ok: false, error: "Forbidden: owner role required" }, 403);
     const approved_by_value =
       (approverProfile.full_name || "").trim() || approverEmail || approverId;
 
@@ -115,16 +119,17 @@ serve(async (req) => {
     const { data: jobs, error: jobsErr } = await admin
       .from("jobs")
       .select(
-        "id,user_id,job_date,ot,depart,arrivee,fin,km_aller,return_time_minutes,km_retour,status,exported_to_sheet"
+        "id,user_id,job_date,ot,depart,arrivee,fin,km_aller,return_time_minutes,km_retour,status,exported_to_sheet,exported_at,exported_by"
       )
       .in("id", job_ids);
     if (jobsErr) return json({ ok: false, error: jobsErr.message }, 500);
 
+    // Normal approval: a submitted job not exported yet. Resend: an approved job already exported (nothing in the database changes).
     const eligible = (jobs || []).filter(
-      (j) => j.status === "submitted" && !j.exported_to_sheet
+      (j) => resend ? (j.status === "approved" && j.exported_to_sheet) : (j.status === "submitted" && !j.exported_to_sheet)
     );
     const alreadySkipped = (jobs || []).filter(
-      (j) => j.status !== "submitted" || j.exported_to_sheet
+      (j) => resend ? !(j.status === "approved" && j.exported_to_sheet) : (j.status !== "submitted" || j.exported_to_sheet)
     );
 
     // Per-job typed outcome for the client, so a single-job approval can tell an
@@ -160,21 +165,28 @@ serve(async (req) => {
     // status='submitted' AND exported_to_sheet=false), so it writes nothing to the
     // sheet — no duplicate rows. If the Apps Script write then fails, the claim is
     // reverted so the jobs can be retried.
+    // RESEND (V2.4.357): nothing to claim — the jobs are already approved + exported. The database is NOT written at all.
     const eligibleIds = eligible.map((j) => j.id);
-    const { data: claimedRows, error: claimErr } = await admin
-      .from("jobs")
-      .update({
-        status: "approved",
-        locked: true,
-        exported_to_sheet: true,
-        exported_at: approvedAt.toISOString(),
-        exported_by: approverId,
-      })
-      .in("id", eligibleIds)
-      .eq("status", "submitted")
-      .eq("exported_to_sheet", false)
-      .select("id");
-    if (claimErr) return json({ ok: false, error: claimErr.message }, 500);
+    let claimedRows: Array<{ id: string }> | null = null;
+    if (resend) {
+      claimedRows = eligibleIds.map((id) => ({ id }));
+    } else {
+      const { data: claimed, error: claimErr } = await admin
+        .from("jobs")
+        .update({
+          status: "approved",
+          locked: true,
+          exported_to_sheet: true,
+          exported_at: approvedAt.toISOString(),
+          exported_by: approverId,
+        })
+        .in("id", eligibleIds)
+        .eq("status", "submitted")
+        .eq("exported_to_sheet", false)
+        .select("id");
+      if (claimErr) return json({ ok: false, error: claimErr.message }, 500);
+      claimedRows = claimed;
+    }
 
     const claimedIds = (claimedRows || []).map((r) => r.id);
     if (claimedIds.length === 0) {
@@ -185,6 +197,7 @@ serve(async (req) => {
     const claimedJobs = eligible.filter((j) => claimedSet.has(j.id));
 
     const revertClaim = async () => {
+      if (resend) return; // a resend claimed nothing: there is nothing to give back
       const { error: revertError } = await admin
         .from("jobs")
         .update({ status: "submitted", exported_to_sheet: false, exported_at: null, exported_by: null })
@@ -203,6 +216,16 @@ serve(async (req) => {
       .select("id, full_name, email, phone, role, foreman_from, hourly_rate, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid")
       .in("id", userIds);
     const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+    // Resend: each row shows who approved the job and when (the date it was exported), not the owner who resends it.
+    const approverNames = new Map<string, string>();
+    if (resend) {
+      const approverIds = [...new Set(claimedJobs.map((j) => j.exported_by).filter(Boolean))];
+      if (approverIds.length) {
+        const { data: approvers } = await admin.from("profiles").select("id, full_name, email").in("id", approverIds);
+        for (const a of approvers || []) approverNames.set(a.id, (a.full_name || "").trim() || String(a.email || "").trim());
+      }
+    }
 
     const emails = new Map<string, string>();
     for (const p of profiles || []) {
@@ -269,8 +292,8 @@ serve(async (req) => {
         employee_first_trip_unpaid: prof?.role !== "foreman" && Boolean(prof?.first_trip_unpaid),
         // Foreman: minimum paid minutes of this weekday (480), else 0; the Google script adds the shortfall.
         employee_day_minimum_minutes: foremanDayMinimum(j, prof),
-        approved_at: approved_at_label,
-        approved_by: approved_by_value,
+        approved_at: resend && j.exported_at ? formatMontrealShort(new Date(j.exported_at)) : approved_at_label,
+        approved_by: resend ? (approverNames.get(j.exported_by) || approved_by_value) : approved_by_value,
       };
     });
 
@@ -330,6 +353,7 @@ serve(async (req) => {
       sheet_skipped: sheetResult?.skipped,
       approved_by: approved_by_value,
       approved_at: approved_at_label,
+      resend,
     });
   } catch (e) {
     return json({ ok: false, error: String(e) }, 500);

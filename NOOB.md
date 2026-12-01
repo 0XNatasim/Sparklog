@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-11-30 (V2.4.356).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-01 (V2.4.357).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟠 **V2.4.357 — Renvoyer les fiches approuvées au Google Sheet.** Nouvel onglet **Configuration › Google Sheet** (propriétaire seulement). Tu choisis une période (du 17 octobre à aujourd'hui par défaut) et tu cliques « Renvoyer les fiches approuvées » : Sparklog renvoie à la feuille les fiches déjà approuvées, **sans toucher à leur approbation ni à la paie**. La feuille n'écrit jamais une fiche deux fois, donc tu peux le refaire sans risque ; l'écran dit combien de lignes ont été ajoutées et combien étaient déjà là. **À faire :** après la publication, ouvre cet onglet et clique une fois pour récupérer les 103 fiches manquantes (du 19 octobre au 27 novembre), puis vérifie l'onglet Data. Raison : la feuille s'était arrêtée à 250 lignes le 16 octobre.
 - 🟢 **V2.4.356 — Pas de samedi ni de dimanche sauf s'il y a du temps supp.** Le téléchargement « Temps supp. » (Excel et PDF) n'affiche plus le samedi et le dimanche, à moins qu'au moins un employé ait du temps supplémentaire ce jour-là : alors seulement ce jour (ou ces jours) apparaît. Du lundi au vendredi, les jours sont toujours là. Rien à faire de ton côté (aucune migration).
 - 🟢 **V2.4.355 — Les OT jour par jour dans le téléchargement du temps supp.** La liste d'OT par employé est remplacée : chaque jour du téléchargement « Temps supp. » (Excel et PDF) a maintenant quatre colonnes, 1,5x · 2x · Retour · **OT**. Tu vois donc quel OT porte le temps supplémentaire quel jour. Si deux OT ont du temps supp. le même jour, les deux sont dans la case du jour. Rien à faire de ton côté (aucune migration).
 - 🟢 **V2.4.354 — Les numéros d'OT dans le téléchargement du temps supp.** Le téléchargement « Temps supp. » (Excel et PDF) a une colonne **OT** après le nom : les numéros d'OT des fiches qui ont du temps supplémentaire cette semaine-là, dans l'ordre des dates, chacun une seule fois. Seules les fiches qui portent du temps supp. sont listées (pas une fiche de 8 h pile). Rien à faire de ton côté (aucune migration).

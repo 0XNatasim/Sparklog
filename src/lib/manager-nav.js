@@ -100,6 +100,8 @@ const MENU_ONLY_ITEMS = Object.freeze([
     tab("pay-conditions", "config-settings", "mgr.nav3.tab.payConditions"),
     // Barèmes annuels (0131): RRQ, AE, RQAP, impôts, FSS… one set per tax year; the owner enters next year's.
     tab("statutory-rates", "config-settings", "mgr.nav3.tab.statutoryRates"),
+    // Google Sheet: send approved jobs the sheet is missing again (owner only to act, V2.4.357).
+    tab("sheet-resend", "config-settings", "mgr.nav3.tab.sheetResend"),
   ] },
 ].map((item) => Object.freeze({ ...item, ...(item.tabs ? { tabs: Object.freeze(item.tabs) } : {}) })));
 
