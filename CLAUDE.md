@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-11-30, V2.4.356)
+## 6. À faire / à préciser (mis à jour 2026-12-01, V2.4.357)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.357 (technique).** Renvoyer au Google Sheet les fiches déjà approuvées (demande du 2026-12-01). **Constat :** l'onglet « Data » du Google Sheet (fichier « Sparklog ») s'arrêtait au 2026-10-16, à sa 250e ligne (grille de 250 lignes ; la propriétaire a ajouté 1 000 lignes le 2026-12-01 → 1 250), alors que la base marquait 560 fiches `exported_to_sheet` dont **103 datées après le 16 octobre** (approuvées + verrouillées, du 2026-10-19 au 2026-11-27, exportées du 2026-10-28 au 2026-11-28) absentes de la feuille. Cause non établie (le code annule l'export quand le script ne confirme pas `success: true`). **Fonction `push_approved_batch`** : nouveau champ `resend: true` — réservé au rôle `owner` (sinon 403 `Forbidden: owner role required`) ; ne prend que les fiches `approved` ET `exported_to_sheet` ; **n'écrit rien dans la base** (ni réclamation, ni retour en arrière : `revertClaim` ne fait rien) ; chaque ligne porte l'approbateur (`exported_by` → nom) et la date (`exported_at`, heure de Montréal) d'origine, pas ceux du propriétaire ; le script Apps Script ignore les JobID déjà écrits (aucun doublon) et rend `written` / `skipped`. **App :** `src/lib/sheet-resend.js` (`fetchResendCandidates` : fiches `approved` + `exported_to_sheet` d'une période, par pages ; `chunkIds` / `RESEND_CHUNK` = 100 ; `resendChunk` ; `resendAll` avec progression, arrêt au premier refus), `components/SheetResend.jsx` (dates, confirmation, progression, résumé « n envoyées, n lignes ajoutées, n déjà présentes » ; bouton fermé au non-propriétaire), onglet `sheet-resend` de Configuration (`config-settings`, `ManagerPages`). **À redéployer : `push_approved_batch`** (aucune migration). Écarts connus : la ligne ajoutée dans la feuille suit le script collé (« Trajet non payé », « Minimum 8 h ») comme à l'export normal. Tests : `sheet-resend.test.js` (dont verrous sur la source de la fonction), `SheetResend.test.jsx`.
 
 **V2.4.356 (technique).** Téléchargement du temps supp. : samedi et dimanche cachés sauf temps supp. (demande du 2026-11-30). `overtime-export.js` : `shownDayIndexes(rows, days)` (lundi → vendredi toujours ; samedi / dimanche seulement si une ligne a du temps supp. ce jour-là, jugé par `dayjs(date).day()`), utilisé par `overtimeTable` (en-têtes, fusions, cellules, début du bloc Total : avec 5 jours, `V1:Y1`), `overtimeHtml` et `overtimeWidths(rows, days)` (remplace la constante `OVERTIME_WIDTHS`) ; les totaux additionnent toujours toute la semaine (un jour caché est vide). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js` (week-end caché, samedi seul, dimanche seul, page imprimée).
 
