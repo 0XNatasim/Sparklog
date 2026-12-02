@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.357 (2026-12-01).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.358 (2026-12-01).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,7 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
-- **V2.4.357 — Send to the Google Sheet again.** New tab **Configuration › Google Sheet** (owner only): sends the jobs that are already approved (a period, from 2026-10-17 by default) to the sheet again, without touching their approval. The Apps Script skips every JobID it already wrote, so nothing is written twice; the screen says how many rows were added and how many were already there. Found because the sheet's Data tab stopped at 250 rows on 2026-10-16 while 103 later approved jobs were marked as exported. Redeploy `push_approved_batch`. No migration.
+- **V2.4.358 — Send to the Google Sheet again.** New tab **Configuration › Google Sheet** (owner only): sends the jobs that are already approved (a period, from 2026-10-17 by default) to the sheet again, without touching their approval. The Apps Script skips every JobID it already wrote, so nothing is written twice; the screen says how many rows were added and how many were already there. Found because the sheet's Data tab stopped at 250 rows on 2026-10-16 while 103 later approved jobs were marked as exported. Redeploy `push_approved_batch`. No migration.
 - **V2.4.356 — Overtime download: no weekend unless needed.** Saturday and Sunday are left out of the « Temps supp. » download (Excel and PDF) unless somebody has overtime on that day; Monday → Friday are always shown. No migration.
 - **V2.4.355 — Overtime download: the OT on its day.** The OT numbers are no longer one list per employee: each day of the « Temps supp. » download (Excel and PDF) has four columns, 1,5x · 2x · Retour · **OT**, so you see which OT carries the overtime on which day. No migration.
 - **V2.4.354 — Overtime download: the OT numbers.** The « Temps supp. » download (Excel and PDF) has an **OT** column after the employee: the OT numbers of the jobs that carry overtime that week, in date order, each once. No migration.
