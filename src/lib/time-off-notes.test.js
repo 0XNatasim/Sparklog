@@ -31,7 +31,7 @@ describe("time-off follow-up notes", () => {
     expect(b.calls.del).toEqual(["time_off_id", "id1"]);
   });
   it("migration keeps the note away from the employee", () => {
-    const sql = fs.readFileSync("supabase/migrations/20261202120000_0170_time_off_follow_up.sql", "utf8");
+    const sql = fs.readFileSync("supabase/migrations/20261202120000_0170_time_off_follow_up.sql", "utf8").replace(/^--.*$/gm, "");
     expect(sql).toMatch(/get_my_role\(\) = 'manager'/);
     expect(sql).not.toMatch(/auth\.uid\(\)\s*=\s*user_id|read own/);
     expect(sql).toMatch(/revoke all on public\.time_off_follow_up/);
