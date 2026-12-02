@@ -8,6 +8,7 @@ import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { formatTimeOff, categoryLabel, matchesRecurrence, TIME_OFF_CATEGORIES, DEFAULT_CATEGORY, WEEKDAY_KEYS, WEEKDAY_PICKER } from "@/lib/timeoff";
 import { companyDate } from "@/lib/company-time";
+import { saveFollowUp, FOLLOW_UP_MAX } from "@/lib/time-off-notes";
 
 // One reusable congés editor for a single employee: the list of their entries (with delete)
 // plus an add form supporting the three kinds — full day(s), a specific hours window, or a
@@ -20,6 +21,7 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
   const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [draft, setDraft] = useState({ from: "", to: "", date: "", start: "", end: "", weekdays: [], until: "" });
   const [exceptionDrafts, setExceptionDrafts] = useState({}); // row id -> candidate date
+  const [followUp, setFollowUp] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -52,9 +54,14 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
     }
     setErr("");
     setBusy(true);
-    const { error } = await supabase.from("employee_time_off").insert(payload);
+    const { data: created, error } = await supabase.from("employee_time_off").insert(payload).select("id").single();
+    if (error) { setBusy(false); setErr(error.message); return; }
+    if (followUp.trim() && created?.id) {
+      const { error: noteError } = await saveFollowUp(created.id, followUp);
+      if (noteError) setErr(t("timeOff.followUpFailed"));
+    }
     setBusy(false);
-    if (error) { setErr(error.message); return; }
+    setFollowUp("");
     setDraft({ from: "", to: "", date: "", start: "", end: "", weekdays: [], until: "" });
     onChanged?.();
   }
@@ -144,6 +151,19 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
         <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm">
           {TIME_OFF_CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
         </select>
+      </label>
+
+      <label className="mb-2 block text-xs">
+        <span className="mb-1 block text-muted-foreground">{t("timeOff.followUp")}</span>
+        <textarea
+          value={followUp}
+          onChange={(e) => setFollowUp(e.target.value)}
+          maxLength={FOLLOW_UP_MAX}
+          rows={2}
+          placeholder={t("timeOff.followUpPlaceholder")}
+          className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+        />
+        <span className="text-muted-foreground">{t("timeOff.followUpHint")}</span>
       </label>
 
       <div className="mb-2 flex flex-wrap gap-1.5">

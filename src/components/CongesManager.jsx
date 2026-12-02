@@ -9,13 +9,14 @@ import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { formatTimeOff, categoryLabel, matchesRecurrence, sickLeaveRegister, sickLeaveYears, TIME_OFF_CATEGORIES, TIME_OFF_COLUMNS, WEEKDAY_KEYS, WEEKDAY_PICKER } from "@/lib/timeoff";
 import { useHolidayDates } from "@/lib/company-holidays";
 import { companyDate } from "@/lib/company-time";
+import { fetchFollowUps, saveFollowUp, FOLLOW_UP_MAX } from "@/lib/time-off-notes";
 import TimeOffControls from "@/components/TimeOffControls";
 
 const hm = (value) => (value ? String(value).slice(0, 5) : "");
 
 // Inline editor for one history row. Keeps the row's kind (days / hours / recurring) and
 // rewrites its fields; exceptions that no longer fall on the recurrence are dropped.
-function TimeOffEditForm({ row, onSaved, onCancel }) {
+function TimeOffEditForm({ row, followUp = "", onSaved, onCancel }) {
   const t = useT();
   const isRecurring = row.kind === "recurring_weekly";
   const isHours = !isRecurring && Boolean(row.start_time && row.end_time);
@@ -25,6 +26,7 @@ function TimeOffEditForm({ row, onSaved, onCancel }) {
   const [start, setStart] = useState(hm(row.start_time));
   const [end, setEnd] = useState(hm(row.end_time));
   const [weekdays, setWeekdays] = useState(row.weekdays || []);
+  const [noteText, setNoteText] = useState(followUp);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -50,8 +52,12 @@ function TimeOffEditForm({ row, onSaved, onCancel }) {
     setErr("");
     setBusy(true);
     const { error } = await supabase.from("employee_time_off").update(patch).eq("id", row.id);
+    if (error) { setBusy(false); setErr(error.message); return; }
+    if (noteText.trim() !== followUp.trim()) {
+      const { error: noteError } = await saveFollowUp(row.id, noteText);
+      if (noteError) { setBusy(false); setErr(noteError.message); return; }
+    }
     setBusy(false);
-    if (error) { setErr(error.message); return; }
     onSaved();
   }
 
@@ -93,6 +99,9 @@ function TimeOffEditForm({ row, onSaved, onCancel }) {
           ))}
         </div>
       )}
+      {field(t("timeOff.followUp"), (
+        <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} maxLength={FOLLOW_UP_MAX} rows={2} className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm" />
+      ))}
       <div className="flex gap-2">
         <Button type="button" size="sm" disabled={busy} onClick={save}>{busy ? t("common.saving") : t("common.save")}</Button>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onCancel}>{t("common.cancel")}</Button>
@@ -227,6 +236,7 @@ export default function CongesManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
+  const [followUps, setFollowUps] = useState(() => new Map());
 
   const loadRows = useCallback(async () => {
     // Full history — past, current, upcoming, and recurring — newest first.
@@ -236,6 +246,7 @@ export default function CongesManager() {
       .order("start_date", { ascending: false });
     if (e) { setError(e.message); return; }
     setRows(data || []);
+    setFollowUps(await fetchFollowUps());
   }, []);
 
   useEffect(() => {
@@ -360,7 +371,7 @@ export default function CongesManager() {
                 {list.map((row) => (
                   <div key={row.id} className="px-4 py-2.5">
                     {editingId === row.id ? (
-                      <TimeOffEditForm row={row} onCancel={() => setEditingId(null)} onSaved={async () => { setEditingId(null); await loadRows(); }} />
+                      <TimeOffEditForm row={row} followUp={followUps.get(row.id) || ""} onCancel={() => setEditingId(null)} onSaved={async () => { setEditingId(null); await loadRows(); }} />
                     ) : (
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
@@ -370,6 +381,11 @@ export default function CongesManager() {
                             {row.kind === "recurring_weekly" && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase text-primary">{t("timeOff.recurringTag")}</span>}
                             <span>{formatTimeOff(row, t)}</span>
                           </div>
+                          {followUps.get(row.id) && (
+                            <div className="mt-1 whitespace-pre-wrap rounded-md border-l-2 border-primary/60 bg-muted/40 px-2 py-1 text-xs text-foreground">
+                              <span className="font-semibold">{t("timeOff.followUpShort")} : </span>{followUps.get(row.id)}
+                            </div>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center">
                           <button type="button" onClick={() => setEditingId(row.id)} aria-label={t("conges.edit")} title={t("conges.edit")} className="rounded p-1 text-muted-foreground hover:bg-accent"><Pencil className="h-4 w-4" /></button>
