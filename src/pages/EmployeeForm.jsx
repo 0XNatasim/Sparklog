@@ -531,7 +531,7 @@ export default function EmployeeForm() {
       return false;
     }
     const parkingAmountNumber = normalizeNumber(parkingAmount);
-    if (parkingRequested && (!parkingAmountNumber || parkingAmountNumber <= 0 || parkingAmountNumber > 20)) {
+    if (parkingRequested && (!parkingAmountNumber || parkingAmountNumber <= 0)) {
       setErr(t("form.parking.amountRequired"));
       return false;
     }
