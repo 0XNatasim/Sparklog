@@ -36,6 +36,20 @@ describe("overtime lines (one per employee, day and OT)", () => {
     expect(overtimeTotals(lines).total).toBe(lines.reduce((sum, l) => sum + l.total, 0));
   });
 
+  it("sorts each employee's days Monday → Friday, then Saturday, then Sunday", () => {
+    const weekend = overtimeLines({
+      people: one,
+      jobs: [
+        job("1", "a", "2026-11-22", "06:00:00", "16:00:00", "111111"), // Sunday
+        job("2", "a", "2026-11-28", "06:00:00", "16:00:00", "222222"), // Saturday
+        job("3", "a", "2026-11-25", "06:00:00", "16:00:00", "333333"), // Wednesday
+        job("4", "a", "2026-11-23", "06:00:00", "16:00:00", "444444"), // Monday
+      ],
+      days,
+    });
+    expect(weekend.map((l) => l.date)).toEqual(["2026-11-23", "2026-11-25", "2026-11-28", "2026-11-22"]);
+  });
+
   it("a week with no overtime gives no line", () => {
     expect(overtimeLines({ people, jobs: [job("4", "c", "2026-11-23", "06:00:00", "14:00:00")], days })).toEqual([]);
   });

@@ -13,10 +13,13 @@ const n = (value) => Number(value) || 0;
 const round2 = (value) => Math.round(value * 100) / 100;
 const hours = (minutes) => round2(n(minutes) / 60);
 
-// `people` = profiles, `jobs` = the week's jobs (OVERTIME_JOB_STATUSES), `days` = the 7 dates. Returns the lines, sorted by employee name, then day,
+// `people` = profiles, `jobs` = the week's jobs (OVERTIME_JOB_STATUSES), `days` = the 7 dates. Returns the lines, sorted by employee name, then day (Monday → Friday, then Saturday and Sunday),
 // then OT: { name, date, ot, ot50, ot100, ret, total } in minutes (`total` = 1,5x + 2x; the return is not overtime). A job without overtime gives no
 // line; two jobs of the same day on the same OT are one line; `ret` is the return paid without benefits (the engine's returnNoBenefitMinutes) of the
 // jobs that carry overtime.
+// Monday → Friday first, then Saturday and Sunday (only there when somebody has overtime that day).
+const weekdayRank = (date) => (dayjs(date).day() + 6) % 7;
+
 export function overtimeLines({ people, jobs, days, holidayDates = [] }) {
   const byUser = new Map();
   for (const job of jobs || []) {
@@ -44,7 +47,7 @@ export function overtimeLines({ people, jobs, days, holidayDates = [] }) {
     }
     lines.push(...slots.values());
   }
-  return lines.sort((a, b) => a.name.localeCompare(b.name, "fr-CA") || a.date.localeCompare(b.date) || a.ot.localeCompare(b.ot));
+  return lines.sort((a, b) => a.name.localeCompare(b.name, "fr-CA") || weekdayRank(a.date) - weekdayRank(b.date) || a.ot.localeCompare(b.ot));
 }
 
 export function overtimeTotals(lines) {
