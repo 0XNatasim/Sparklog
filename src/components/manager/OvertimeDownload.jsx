@@ -7,7 +7,7 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { addCalendarDays, companyDate } from "@/lib/company-time";
 import { weekStartSundayD } from "@/lib/ccq-week";
 import { fetchAllRows } from "@/lib/fetch-all";
-import { OVERTIME_JOB_STATUSES, OVERTIME_PROFILE_COLUMNS, overtimeFileName, overtimeHtml, overtimeTable, overtimeWeekRows, overtimeWidths, printOvertime } from "@/lib/overtime-export";
+import { OVERTIME_JOB_STATUSES, OVERTIME_PROFILE_COLUMNS, overtimeFileName, OVERTIME_WIDTHS, overtimeHtml, overtimeLines, overtimeTable, printOvertime } from "@/lib/overtime-export";
 import { buildXlsx } from "@/lib/xlsx-write";
 import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
 import { supabase } from "@/supabaseClient";
@@ -30,7 +30,7 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
     ]);
     if (people.error) throw people.error;
     if (jobs.error) throw jobs.error;
-    return { weekStart, weekEnd, days, rows: overtimeWeekRows({ people: people.data || [], jobs: jobs.data || [], days, holidayDates }) };
+    return { weekStart, weekEnd, days, lines: overtimeLines({ people: people.data || [], jobs: jobs.data || [], days, holidayDates }) };
   }
 
   async function run(kind) {
@@ -44,12 +44,12 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
     }
     setBusy(true);
     try {
-      const { weekStart, weekEnd, days, rows } = await load();
+      const { weekStart, weekEnd, lines } = await load();
       if (kind === "pdf") {
-        printOvertime(win, overtimeHtml({ rows, days, weekStart, weekEnd, t }));
+        printOvertime(win, overtimeHtml({ lines, weekStart, weekEnd, t }));
       } else {
-        const { headers, merges, rows: body, byOtRows } = overtimeTable(rows, days, t);
-        downloadFile(buildXlsx({ rows: [...headers, ...body, ...byOtRows], headerRows: 2, merges, widths: overtimeWidths(rows, days), sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
+        const { headers, rows: body } = overtimeTable(lines, t);
+        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 1, widths: OVERTIME_WIDTHS, sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
       }
     } catch (e) {
       try { win?.close(); } catch { /* already closed */ }
