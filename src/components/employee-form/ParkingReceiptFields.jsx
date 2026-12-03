@@ -24,7 +24,7 @@ export default function ParkingReceiptFields({ t, disabled, amount, onAmount, fi
       <div className="grid gap-2 sm:grid-cols-[minmax(0,12rem)_auto] sm:items-end">
         <div className="grid gap-1.5">
           <Label htmlFor="parking-amount">{t("form.parking.amount")}</Label>
-          <Input id="parking-amount" type="number" inputMode="decimal" min="0.01" max="20" step="0.01" value={amount} disabled={disabled || parkingLocked || (hasReceipt && files.length === 0)} onChange={(event) => onAmount(event.target.value)} placeholder="0.00" />
+          <Input id="parking-amount" type="number" inputMode="decimal" min="0.01" step="0.01" value={amount} disabled={disabled || parkingLocked || (hasReceipt && files.length === 0)} onChange={(event) => onAmount(event.target.value)} placeholder="0.00" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!hasReceipt && (

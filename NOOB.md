@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-03 (V2.4.360).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-03 (V2.4.361).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟠 **V2.4.361 — Stationnement de plus de 20 $.** Un employé peut maintenant enregistrer sa fiche même si ses reçus de stationnement dépassent 20 $ (avant, ça refusait avec un message qui ne disait pas pourquoi). Il tape le vrai total ; **Sparklog ne paie jamais plus de 20 $ par jour** et garde le total tapé. **À faire :** appliquer la migration 0171 avant de publier.
 - 🟢 **V2.4.360 — Temps supp. : un tableau « par OT ».** Le téléchargement (Excel ou PDF) n'a plus qu'un tableau : **une ligne par employé, par jour et par OT**, avec les colonnes Employé · Jour · OT · 1,5x · 2x · Retour · Total temps supp., et une ligne de total en bas. Rien à faire de ton côté.
 - 🟠 **V2.4.359 — Note de suivi sur une absence.** Quand tu ajoutes ou modifies une absence (Équipe › Absences), il y a une case **« Note de suivi »** : ce qui a été dit, la raison, l'avertissement remis. La note reste affichée sous l'absence, pour garder une trace avant une sanction écrite. **Privée : l'employé ne la voit jamais.** **À faire :** appliquer la migration 0170 avant de publier.
 - 🟠 **V2.4.358 — Renvoyer les fiches approuvées au Google Sheet.** Nouvel onglet **Configuration › Google Sheet** (propriétaire seulement). Tu choisis une période (du 17 octobre à aujourd'hui par défaut) et tu cliques « Renvoyer les fiches approuvées » : Sparklog renvoie à la feuille les fiches déjà approuvées, **sans toucher à leur approbation ni à la paie**. La feuille n'écrit jamais une fiche deux fois, donc tu peux le refaire sans risque ; l'écran dit combien de lignes ont été ajoutées et combien étaient déjà là. **À faire :** après la publication, ouvre cet onglet et clique une fois pour récupérer les 103 fiches manquantes (du 19 octobre au 27 novembre), puis vérifie l'onglet Data. Raison : la feuille s'était arrêtée à 250 lignes le 16 octobre.

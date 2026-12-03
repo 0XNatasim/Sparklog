@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.360 (2026-12-03).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.361 (2026-12-03).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.361 — Parking above $20.** An employee can now save a job with parking receipts totalling more than $20 (before, the form refused it with a misleading message). He types the real total; the app pays at most **$20 a day** and keeps the typed total on the claim. Apply migration 0171 before publishing.
 - **V2.4.360 — Overtime download, one line per OT.** The « Overtime » Excel / PDF is now a single table: one line per employee, **day** and OT (columns Employee · Day · OT · 1.5x · 2x · Return · Total overtime) with a totals line. The weekly table by day is gone. No migration.
 - **V2.4.359 — Follow-up note on an absence.** When you add (or edit) time off — « Absence » included — in Team › Absences, there is now a private « Follow-up note » box (what was said, reason, warning given), shown under the entry afterwards, to keep a trail toward written sanctions. Managers only: the employee never sees it (separate table, migration 0170, apply it before publishing).
 - **V2.4.358 — Send to the Google Sheet again.** New tab **Configuration › Google Sheet** (owner only): sends the jobs that are already approved (a period, from 2026-10-17 by default) to the sheet again, without touching their approval. The Apps Script skips every JobID it already wrote, so nothing is written twice; the screen says how many rows were added and how many were already there. Found because the sheet's Data tab stopped at 250 rows on 2026-10-16 while 103 later approved jobs were marked as exported. Redeploy `push_approved_batch`. No migration.

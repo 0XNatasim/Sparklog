@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-03, V2.4.360)
+## 6. À faire / à préciser (mis à jour 2026-12-03, V2.4.361)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.361 (technique).** Stationnement au-dessus de 20 $ (demande du 2026-12-03 : un employé avec 21,54 $ de reçus ne pouvait pas enregistrer, l'erreur disait « Entrez le montant » ; « on ne paie pas plus que 20 $, mais ça doit marcher »). Cause : `EmployeeForm.jsx` refusait `parkingAmountNumber > 20` (message `form.parking.amountRequired`) et `ParkingReceiptFields.jsx` avait `max="20"`, et le trigger `enforce_daily_parking_cap` (baseline) levait « The daily parking maximum is $20 ». Migration 0171 : `parking_receipts.claimed_amount` (total tapé par l'employé ; rattrapage = `amount`) ; `enforce_daily_parking_cap` ne lève plus : à l'insertion ou au changement du montant, `claimed_amount := amount` puis `amount := least(amount, greatest(0, 20 - total des autres reçus du même jour))` (un UPDATE qui ne change pas le montant garde tout). `amount` reste donc **le payé** (coûts employeur, rapports, revue des reçus lisent `amount`) ; `claimed_amount` n'est pas encore affiché dans les écrans de revue. Texte `form.parking.amountHint`. **Appliquer la migration 0171 avant de publier le code** (sans elle, un montant au-dessus de 20 $ est toujours refusé par la base). Tests : `parking-cap.test.js`.
 
 **V2.4.360 (technique).** Téléchargement du temps supp. : un seul tableau « par OT » (demande du 2026-12-03 : « juste la partie par OT, avec la journée dans une colonne »). `overtime-export.js` : `overtimeLines({ people, jobs, days, holidayDates })` (moteur partagé `calculatePayrollEntriesFor` ; une ligne par employé × jour × OT, seulement les fiches qui portent du temps supp. ; `ret` = retour sans avantages de ces fiches, hors total ; tri nom → jour → OT) remplace `overtimeWeekRows` / `shownDayIndexes` / `overtimeWidths` / `byOt` (tableau hebdomadaire par jour retiré) ; `overtimeTotals(lines)` ; `overtimeTable(lines, t)` = en-tête d'une ligne (Employé · Jour · OT · 1,5x · 2x · Retour · Total temps supp.) + ligne de total, `OVERTIME_WIDTHS` ; `overtimeHtml({ lines, weekStart, weekEnd, t })` (page portrait). `OvertimeDownload.jsx` : `headerRows: 1`. Texte `overtimeExport.day` (remplace `byOt`). Limite : le jour est affiché « lun. 23 nov. » (format `ddd D MMM`), les heures sont celles du moteur (sans l'ajustement avant paie ni l'arrondi de 15 min). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js`, `OvertimeDownload.test.jsx`.
 
