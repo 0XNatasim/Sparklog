@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-02, V2.4.359)
+## 6. À faire / à préciser (mis à jour 2026-12-03, V2.4.360)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.360 (technique).** Téléchargement du temps supp. : un seul tableau « par OT » (demande du 2026-12-03 : « juste la partie par OT, avec la journée dans une colonne »). `overtime-export.js` : `overtimeLines({ people, jobs, days, holidayDates })` (moteur partagé `calculatePayrollEntriesFor` ; une ligne par employé × jour × OT, seulement les fiches qui portent du temps supp. ; `ret` = retour sans avantages de ces fiches, hors total ; tri nom → jour → OT) remplace `overtimeWeekRows` / `shownDayIndexes` / `overtimeWidths` / `byOt` (tableau hebdomadaire par jour retiré) ; `overtimeTotals(lines)` ; `overtimeTable(lines, t)` = en-tête d'une ligne (Employé · Jour · OT · 1,5x · 2x · Retour · Total temps supp.) + ligne de total, `OVERTIME_WIDTHS` ; `overtimeHtml({ lines, weekStart, weekEnd, t })` (page portrait). `OvertimeDownload.jsx` : `headerRows: 1`. Texte `overtimeExport.day` (remplace `byOt`). Limite : le jour est affiché « lun. 23 nov. » (format `ddd D MMM`), les heures sont celles du moteur (sans l'ajustement avant paie ni l'arrondi de 15 min). Aucune migration, aucune fonction Edge. Tests : `overtime-export.test.js`, `OvertimeDownload.test.jsx`.
 
 **V2.4.359 (technique).** Note de suivi sur une absence (demande du 2026-12-02 : suivre les absences pour des sanctions écrites). Migration 0170 : table `time_off_follow_up` (`time_off_id` clé primaire → `employee_time_off` en cascade, `note` 1–2000, `updated_by` / `updated_at` posés par trigger) ; RLS `get_my_role() = 'manager'` seulement, `revoke all` puis droits `select/insert/update/delete`. **Table séparée exprès** : `employee_time_off` est lisible par l'employé pour ses propres lignes (`time_off: read own`), la note ne doit jamais l'être. App : `src/lib/time-off-notes.js` (`fetchFollowUps` : table absente = aucune note ; `saveFollowUp` : texte vide = supprime), `TimeOffControls.jsx` (case « Note de suivi » à l'ajout, enregistrée après l'insertion ; un échec de la note ne perd pas l'absence), `CongesManager.jsx` (note affichée sous chaque entrée, modifiable dans le formulaire de modification). Pas d'audit ni d'export de la note ; la note de l'ancienne colonne `employee_time_off.note` n'est pas utilisée. **Appliquer la migration 0170 avant de publier le code.** Tests : `time-off-notes.test.js`.
 
