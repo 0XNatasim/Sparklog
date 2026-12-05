@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-03, V2.4.361)
+## 6. À faire / à préciser (mis à jour 2026-12-04, V2.4.362)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.362 (technique).** « Ajuster les heures » (V2.4.345) pouvait doubler une semaine (constat du 2026-12-04 : la propriétaire a tapé le total de la semaine 47, 32 h régulier + 8 h 15 à 2x, qui s'est **ajouté** aux 40 h 15 calculées : talon comptabilisé à 80,5 h). Ce n'est pas un défaut de calcul : l'ajustement est un delta signé (`regular_minutes` / `ot15_minutes` / `ot20_minutes`). `PayrollAdjustDialog.jsx` : prop `baseMinutes` (minutes du talon **sans** ajustement = `row.hours × 60` moins l'ajustement déjà enregistré, passée par `PayrollWeek.jsx`), bloc « Heures calculées / Ajustement / Après l'ajustement », texte de description « s'AJOUTE… tape seulement la différence » (`payAdjust.description`, `calculated`, `adjustment`, `after`), et case de confirmation obligatoire quand l'ajustement positif atteint la moitié des heures calculées (`looksDoubled`, `payAdjust.doubleWarning`). Aucune migration, aucun changement de calcul. **Correction de données faite le 2026-12-04** (avec l'accord de la propriétaire) : copie de la ligne `payroll_period_ledger` du 2026-11-14 et de l'ajustement hors dépôt, suppression de cette ligne (dernière semaine comptabilisée : aucun cumul suivant) et de l'ajustement ; la semaine 47 de Simon est à comptabiliser de nouveau. Tests : `PayrollAdjustDialog.test.jsx`.
 
 **V2.4.361 (technique).** Stationnement au-dessus de 20 $ (demande du 2026-12-03 : un employé avec 21,54 $ de reçus ne pouvait pas enregistrer, l'erreur disait « Entrez le montant » ; « on ne paie pas plus que 20 $, mais ça doit marcher »). Cause : `EmployeeForm.jsx` refusait `parkingAmountNumber > 20` (message `form.parking.amountRequired`) et `ParkingReceiptFields.jsx` avait `max="20"`, et le trigger `enforce_daily_parking_cap` (baseline) levait « The daily parking maximum is $20 ». Migration 0171 : `parking_receipts.claimed_amount` (total tapé par l'employé ; rattrapage = `amount`) ; `enforce_daily_parking_cap` ne lève plus : à l'insertion ou au changement du montant, `claimed_amount := amount` puis `amount := least(amount, greatest(0, 20 - total des autres reçus du même jour))` (un UPDATE qui ne change pas le montant garde tout). `amount` reste donc **le payé** (coûts employeur, rapports, revue des reçus lisent `amount`) ; `claimed_amount` n'est pas encore affiché dans les écrans de revue. Texte `form.parking.amountHint`. **Appliquer la migration 0171 avant de publier le code** (sans elle, un montant au-dessus de 20 $ est toujours refusé par la base). Tests : `parking-cap.test.js`.
 

@@ -233,6 +233,12 @@ export default function PayrollWeek({ messier = false }) {
           person={adjusting}
           weekEnd={weekEnd}
           current={data?.adjustments?.get(adjusting.id)}
+          baseMinutes={(() => {
+            const row = plan?.rows.find((r) => r.profile.id === adjusting.id);
+            const adj = data?.adjustments?.get(adjusting.id);
+            if (!row?.talon) return null;
+            return Math.round(row.hours * 60) - (adj ? adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes : 0);
+          })()}
           onSaved={() => { setInfo(t("payAdjust.saved")); load(); }}
         />
       )}
