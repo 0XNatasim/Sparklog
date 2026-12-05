@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-04, V2.4.362)
+## 6. À faire / à préciser (mis à jour 2026-12-05, V2.4.363)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.363 (technique).** « Ajuster les heures » : retour sans avantages (demande du 2026-12-05 : sur le talon de la semaine 46 de la propriétaire, 1 h est payée « Régulier à taux horaire » au taux simple sans avantages — pas de ligne 4,06 $/h, équipement de sécurité sur les heures sans cette heure —, c'est du retour sans avantages et non du régulier ; l'ajustement ne touchait que 1x / 1,5x / 2x, qui paient les avantages). Migration 0172 : `payroll_hour_adjustments.return_minutes` (±2400, défaut 0) ; `set_payroll_hour_adjustment` recréée avec un 7e argument `p_return integer default 0` (l'ancienne signature à 6 arguments est supprimée : deux surcharges ne différant que par un défaut rendraient l'appel ambigu ; mêmes règles : `is_privileged()`, semaine comptabilisée refusée, audit avec `return_minutes`, tout à zéro = effacé). App : `ADJUSTMENT_RATES` a une 4e entrée `return` (`returnMinutes`), `adjustmentFromRow`, `hasAdjustment` (valeur absente = 0), `fetchWeekAdjustments` (relit sans la colonne si la 0172 manque), `saveAdjustment` (n'envoie `p_return` que s'il est utilisé : l'ancienne base accepte encore les trois taux), `computeEmployeeWeekTalon` (`retNb` + minutes signées, jamais sous 0 : payé au taux de base sans prime ni avantages, comme `printedPayLines().returnNoBenefit`), `PayrollAdjustDialog` (4e ligne « Retour sans avantages »), `PayrollWeek` (base et pastille incluent le retour). **Appliquer la migration 0172 avant de publier le code.** Tests : `payroll-adjustments.test.js`, `PayrollAdjustDialog.test.jsx`.
 
 **V2.4.362 (technique).** « Ajuster les heures » (V2.4.345) pouvait doubler une semaine (constat du 2026-12-04 : la propriétaire a tapé le total de la semaine 47, 32 h régulier + 8 h 15 à 2x, qui s'est **ajouté** aux 40 h 15 calculées : talon comptabilisé à 80,5 h). Ce n'est pas un défaut de calcul : l'ajustement est un delta signé (`regular_minutes` / `ot15_minutes` / `ot20_minutes`). `PayrollAdjustDialog.jsx` : prop `baseMinutes` (minutes du talon **sans** ajustement = `row.hours × 60` moins l'ajustement déjà enregistré, passée par `PayrollWeek.jsx`), bloc « Heures calculées / Ajustement / Après l'ajustement », texte de description « s'AJOUTE… tape seulement la différence » (`payAdjust.description`, `calculated`, `adjustment`, `after`), et case de confirmation obligatoire quand l'ajustement positif atteint la moitié des heures calculées (`looksDoubled`, `payAdjust.doubleWarning`). Aucune migration, aucun changement de calcul. **Correction de données faite le 2026-12-04** (avec l'accord de la propriétaire) : copie de la ligne `payroll_period_ledger` du 2026-11-14 et de l'ajustement hors dépôt, suppression de cette ligne (dernière semaine comptabilisée : aucun cumul suivant) et de l'ajustement ; la semaine 47 de Simon est à comptabiliser de nouveau. Tests : `PayrollAdjustDialog.test.jsx`.
 

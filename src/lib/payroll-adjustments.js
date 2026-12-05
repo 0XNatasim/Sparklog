@@ -1,11 +1,13 @@
 // Hours added to / removed from a payroll week before « Comptabiliser » (migration 0167, V2.4.345).
-// One row per employee and week (keyed by its Saturday): signed minutes at the simple (1x), 1.5x and double (2x) rate + a reason.
+// One row per employee and week (keyed by its Saturday): signed minutes at the simple (1x), 1.5x and double (2x) rate and of return time
+// paid without benefits (0172) + a reason.
 import { fetchAllRows } from "@/lib/fetch-all";
 
 export const ADJUSTMENT_RATES = [
   { key: "regular", column: "regular_minutes", field: "regularMinutes", labelKey: "payAdjust.rate.regular" },
   { key: "ot15", column: "ot15_minutes", field: "ot15Minutes", labelKey: "payAdjust.rate.ot15" },
   { key: "ot20", column: "ot20_minutes", field: "ot20Minutes", labelKey: "payAdjust.rate.ot20" },
+  { key: "return", column: "return_minutes", field: "returnMinutes", labelKey: "payAdjust.rate.return" },
 ];
 export const MAX_ADJUST_MINUTES = 2400; // 40 h per rate (same bound as the database)
 
@@ -37,14 +39,15 @@ export function formatAdjustMinutes(minutes) {
   return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
 }
 
-export const hasAdjustment = (row) => Boolean(row) && ADJUSTMENT_RATES.some((rate) => Number(row[rate.field]) !== 0);
+export const hasAdjustment = (row) => Boolean(row) && ADJUSTMENT_RATES.some((rate) => (Number(row[rate.field]) || 0) !== 0);
 
-// DB row → { regularMinutes, ot15Minutes, ot20Minutes, reason }.
+// DB row → { regularMinutes, ot15Minutes, ot20Minutes, returnMinutes, reason }.
 export function adjustmentFromRow(row) {
   return {
     regularMinutes: Number(row.regular_minutes) || 0,
     ot15Minutes: Number(row.ot15_minutes) || 0,
     ot20Minutes: Number(row.ot20_minutes) || 0,
+    returnMinutes: Number(row.return_minutes) || 0,
     reason: row.reason || "",
   };
 }
@@ -52,8 +55,10 @@ export function adjustmentFromRow(row) {
 // The adjustments of one week: Map user_id → adjustment. A missing table (migration not applied) = none.
 export async function fetchWeekAdjustments(client, weekEnd) {
   try {
-    const res = await fetchAllRows(() => client.from("payroll_hour_adjustments")
-      .select("user_id, regular_minutes, ot15_minutes, ot20_minutes, reason").eq("week_end", weekEnd).order("user_id"));
+    const read = (columns) => fetchAllRows(() => client.from("payroll_hour_adjustments").select(columns).eq("week_end", weekEnd).order("user_id"));
+    let res = await read("user_id, regular_minutes, ot15_minutes, ot20_minutes, return_minutes, reason");
+    // Migration 0172 not applied yet: the column is missing, read the three rates only.
+    if (res.error) res = await read("user_id, regular_minutes, ot15_minutes, ot20_minutes, reason");
     if (res.error) return new Map();
     return new Map((res.data || []).map((row) => [row.user_id, adjustmentFromRow(row)]));
   } catch {
@@ -61,9 +66,10 @@ export async function fetchWeekAdjustments(client, weekEnd) {
   }
 }
 
-export async function saveAdjustment(client, { userId, weekEnd, regularMinutes = 0, ot15Minutes = 0, ot20Minutes = 0, reason = "" }) {
-  const { error } = await client.rpc("set_payroll_hour_adjustment", {
-    p_user_id: userId, p_week_end: weekEnd, p_regular: regularMinutes, p_ot15: ot15Minutes, p_ot20: ot20Minutes, p_reason: reason,
-  });
+export async function saveAdjustment(client, { userId, weekEnd, regularMinutes = 0, ot15Minutes = 0, ot20Minutes = 0, returnMinutes = 0, reason = "" }) {
+  const args = { p_user_id: userId, p_week_end: weekEnd, p_regular: regularMinutes, p_ot15: ot15Minutes, p_ot20: ot20Minutes, p_reason: reason };
+  // Sent only when used, so the three rates keep working while migration 0172 is not applied.
+  if (returnMinutes) args.p_return = returnMinutes;
+  const { error } = await client.rpc("set_payroll_hour_adjustment", args);
   if (error) throw error;
 }

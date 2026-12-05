@@ -16,7 +16,7 @@ const asText = (minutes) => {
 };
 
 // « Ajuster les heures » of one employee for one payroll week (before « Comptabiliser »): signed hours at the simple, 1.5x and
-// double rate, with a written reason. Everything empty = the adjustment is removed.
+// double rate and of return paid without benefits, with a written reason. Everything empty = the adjustment is removed.
 // `baseMinutes` = the minutes the talon holds WITHOUT any adjustment: the dialog shows it and the result after the adjustment, because the
 // numbers typed here are ADDED to it (typing the week's total again doubles the hours).
 export default function PayrollAdjustDialog({ open, onOpenChange, person, weekEnd, current, baseMinutes = null, onSaved, client = supabase }) {
@@ -43,7 +43,7 @@ export default function PayrollAdjustDialog({ open, onOpenChange, person, weekEn
       if (looksDoubled && !sure) return;
       await saveAdjustment(client, {
         userId: person.id, weekEnd,
-        regularMinutes: parsed.regular, ot15Minutes: parsed.ot15, ot20Minutes: parsed.ot20, reason: reason.trim(),
+        regularMinutes: parsed.regular, ot15Minutes: parsed.ot15, ot20Minutes: parsed.ot20, returnMinutes: parsed.return, reason: reason.trim(),
       });
       onSaved?.();
       onOpenChange(false);
