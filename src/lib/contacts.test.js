@@ -4,7 +4,7 @@ import { availableRoles, contactIsEmpty, contactSections, hasRole, moveContact, 
 import { CONTACT_ROLES, contactRoleLabel, sanitizeBlocks, sanitizeRoles } from "./reference-blocks";
 import { MANAGER_NAV, canOpenNavItem } from "./manager-nav";
 
-const olivier = { type: "contact", name: "Olivier Dagenais", role: "Contremaître", phone: "438-828-7070", email: "odagenais@britton.ca" };
+const olivier = { type: "contact", name: "Personne Zeta", role: "Contremaître", phone: "438-828-7070", email: "odagenais@britton.ca" };
 const yanni = { type: "contact", name: "Yanni Chabot-Valin", role: "Contremaître", phone: "514-668-3736", email: "yvalin@britton.ca" };
 const britton = { id: "b", section: "contacts", title: "Britton", sort_order: 90, blocks: [{ type: "heading", text: "Contremaîtres" }, olivier, yanni] };
 const hilo = { id: "h", section: "contacts", title: "HILO", sort_order: 80, blocks: [{ type: "contact", name: "", phone: "438-289-4456", note: "Composez le 7." }] };
@@ -32,7 +32,7 @@ describe("contact roles (Configuration › Contacts)", () => {
 describe("contacts of a section", () => {
   it("lists only the contacts sections, in order, and their people with their block index", () => {
     expect(contactSections([britton, quick, hilo]).map((r) => r.id)).toEqual(["h", "b"]);
-    expect(sectionContacts(britton).map((e) => [e.index, e.contact.name])).toEqual([[1, "Olivier Dagenais"], [2, "Yanni Chabot-Valin"]]);
+    expect(sectionContacts(britton).map((e) => [e.index, e.contact.name])).toEqual([[1, "Personne Zeta"], [2, "Yanni Chabot-Valin"]]);
   });
 
   it("gives Olivier the inventory role and Yanni the overtime role, keeping the heading", () => {
@@ -47,12 +47,12 @@ describe("contacts of a section", () => {
 
   it("adds a new contact after the last contact of the section", () => {
     const blocks = saveContact([...britton.blocks, { type: "text", text: "Fin" }], null, { type: "contact", name: "Mélanie", phone: "514-799-0097", roles: [] });
-    expect(blocks.map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Olivier Dagenais", "Yanni Chabot-Valin", "Mélanie", "Fin"]);
+    expect(blocks.map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Personne Zeta", "Yanni Chabot-Valin", "Mélanie", "Fin"]);
   });
 
   it("removes and moves a contact without touching other blocks", () => {
     expect(removeContact(britton.blocks, 1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Yanni Chabot-Valin"]);
-    expect(moveContact(britton.blocks, 2, -1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Yanni Chabot-Valin", "Olivier Dagenais"]);
+    expect(moveContact(britton.blocks, 2, -1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Yanni Chabot-Valin", "Personne Zeta"]);
     expect(moveContact(britton.blocks, 1, -1)).toBeNull(); // the heading is not a contact
   });
 

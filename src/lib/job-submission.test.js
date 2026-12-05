@@ -90,7 +90,7 @@ describe("dailyOvertimeEvidenceRequirement", () => {
   });
 });
 
-// Jean-Marc, 2026-10-09: 2 h 15 + 2 h 49 + 3 h 25 = 8 h 29 gross. With "first trip unpaid"
+// Real case, 2026-10-09: 2 h 15 + 2 h 49 + 3 h 25 = 8 h 29 gross. With "first trip unpaid"
 // the 06:30 → 07:00 trip is not paid, so the paid day is 7 h 59 and no overtime proof is due.
 describe("overtime proof threshold with the first-trip-unpaid option", () => {
   const day = [

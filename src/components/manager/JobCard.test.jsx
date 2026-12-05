@@ -22,10 +22,10 @@ describe("JobCard foreman note", () => {
   });
 
   it("opens the note from the icon", () => {
-    render(<JobCard {...props} foremanNote={{ audited_name: "Paul Roy", body: "Casque oublié" }} />);
+    render(<JobCard {...props} foremanNote={{ audited_name: "Personne Gamma", body: "Casque oublié" }} />);
     fireEvent.click(screen.getByRole("button", { name: fr("foremanNotes.cardIcon") }));
     expect(screen.getByText("Casque oublié")).toBeTruthy();
-    expect(screen.getByText("Paul Roy")).toBeTruthy();
+    expect(screen.getByText("Personne Gamma")).toBeTruthy();
   });
 
   it("tells the managers a returned sheet was returned, until it is submitted again", () => {

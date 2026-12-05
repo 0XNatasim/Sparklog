@@ -17,16 +17,16 @@ describe("employeeCardTabs", () => {
 });
 
 describe("matchesEmployeeSearch", () => {
-  const p = { full_name: "Zoé Tremblay", email: "zoe@test.ca", phone: "(514) 555-0101", employee_number: "09", ccq_number: "123456" };
+  const p = { full_name: "Zélie Exemple", email: "zelie@test.ca", phone: "(514) 555-0101", employee_number: "09", ccq_number: "123456" };
   it("matches every word on name, e-mail, numbers or phone digits, without accents", () => {
     expect(matchesEmployeeSearch(p, "")).toBe(true);
-    expect(matchesEmployeeSearch(p, "ZOE trem")).toBe(true);
+    expect(matchesEmployeeSearch(p, "ZELIE exem")).toBe(true);
     expect(matchesEmployeeSearch(p, "test.ca")).toBe(true);
     expect(matchesEmployeeSearch(p, "5550101")).toBe(true);
     expect(matchesEmployeeSearch(p, "09")).toBe(true);
     // No CCQ number in the card since V2.4.192: it is not searched either.
     expect(matchesEmployeeSearch(p, "123456")).toBe(false);
-    expect(matchesEmployeeSearch(p, "zoé bob")).toBe(false);
+    expect(matchesEmployeeSearch(p, "zélie bob")).toBe(false);
   });
 });
 
@@ -49,7 +49,7 @@ describe("pay options (same list as Règles de temps)", () => {
 });
 
 describe("tax profile (same row as Paramètres › TD1)", () => {
-  const profile = { id: "u1", full_name: "Zoé", hourly_rate: 40 };
+  const profile = { id: "u1", full_name: "Zélie", hourly_rate: 40 };
   it("turns the row into fields and back, refusing bad amounts and fixed pay without a start", () => {
     const row = taxFormRow(profile, { td1_claim_amount: 16452, federal_additional_tax: 0, ei_exempt: true });
     expect(row).toMatchObject({ td1_claim_amount: "16452", federal_additional_tax: "", ei_exempt: true, rrq_exempt: false, hourly_rate: 40 });

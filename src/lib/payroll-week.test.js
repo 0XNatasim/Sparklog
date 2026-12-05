@@ -60,7 +60,7 @@ describe("planPayrollWeek", () => {
 });
 
 describe("planPayrollWeek — fixed weekly pay (owner)", () => {
-  const owner = { id: "k", full_name: "Karine Messier", role: "owner", hourly_rate: 51 };
+  const owner = { id: "k", full_name: "Personne Alpha", role: "owner", hourly_rate: 51 };
   const taxProfiles = new Map([["k", { fixedWeeklyHours: 40, fixedPayStart: "2026-10-04", eiExempt: true }]]);
   const fixedCompute = (profile, jobs, opening) => computeEmployeeWeekTalon({ profile, jobs, opening, frequency: "weekly", weekDate: "2026-10-11", taxProfile: taxProfiles.get(profile.id) });
   const plan = (ledger = [], weekEnd = "2026-10-17", seed = null) => planPayrollWeek({

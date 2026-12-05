@@ -9,7 +9,7 @@ const labels = {
 const t = (key) => labels[key] || key;
 
 const entry = (extra = {}) => ({
-  jobDate: "2026-11-19", name: "Anthony Fortin", jobOt: "OT-211794", ot: "211794", verdict: "brittonGap", britton: { note: "à vérifier" },
+  jobDate: "2026-11-19", name: "Personne Beta", jobOt: "OT-211794", ot: "211794", verdict: "brittonGap", britton: { note: "à vérifier" },
   ots: { britton: "OT-211794", form: "OT-211794", sparklog: "OT-211794" }, otRed: new Set(),
   brittonValues: { client: 60, return: 15 }, form: { client: 120, return: 15 }, sparklog: { client: 120, return: 10 },
   red: { britton: new Set(["client"]), form: new Set(), sparklog: new Set(["return"]) }, ...extra,
@@ -26,7 +26,7 @@ describe("comparisonTable", () => {
     expect(merges).toEqual(["A1:A2", "B1:B2", "C1:E1", "F1:H1", "I1:K1", "L1:L2", "M1:M2", "N1:N2"]);
     expect(headers[0]).toHaveLength(COMPARISON_WIDTHS.length);
     expect(rows[0]).toEqual([
-      "2026-11-19", "Anthony Fortin",
+      "2026-11-19", "Personne Beta",
       O, O, O, // the OT as Britton · the proof · the work sheet say it
       { v: 60, style: "red" }, 120, 120, // client: Britton (odd, red) → proof → work sheet
       15, 15, { v: 10, style: "red" }, // return: Britton → proof → work sheet (odd, red)
@@ -36,7 +36,7 @@ describe("comparisonTable", () => {
 
   it("leaves a missing source empty (never a zero) and a Britton-only line without work sheet", () => {
     const { rows } = comparisonTable([entry({ verdict: "missingSparklog", job: null, jobOt: "", ots: { britton: O, form: "", sparklog: "" }, form: null, sparklog: null, red: none, britton: { note: null } })], t);
-    expect(rows[0]).toEqual(["2026-11-19", "Anthony Fortin", O, "", "", 60, "", "", 15, "", "", "Pas dans Sparklog", "", ""]);
+    expect(rows[0]).toEqual(["2026-11-19", "Personne Beta", O, "", "", 60, "", "", 15, "", "", "Pas dans Sparklog", "", ""]);
   });
 
   it("writes the OT that differs from the others in red (Britton · proof · sheet)", () => {
@@ -49,11 +49,11 @@ describe("not at Britton", () => {
   it("puts the OT of the sheet in red when Britton has no line for the work order; the name is green if the person is in Britton's table, red if not; only then", () => {
     const ots = { britton: "", form: "", sparklog: O };
     const missing = comparisonTable([entry({ verdict: "missingBritton", britton: null, brittonValues: null, ots })], t).rows[0];
-    expect(missing.slice(0, 5)).toEqual(["2026-11-19", { v: "Anthony Fortin", style: "red" }, "", "", { v: O, style: "red" }]);
+    expect(missing.slice(0, 5)).toEqual(["2026-11-19", { v: "Personne Beta", style: "red" }, "", "", { v: O, style: "red" }]);
     const inBritton = comparisonTable([entry({ verdict: "missingBritton", britton: null, brittonValues: null, ots, personInBritton: true })], t).rows[0];
-    expect(inBritton.slice(0, 5)).toEqual(["2026-11-19", { v: "Anthony Fortin", style: "green" }, "", "", { v: O, style: "red" }]);
+    expect(inBritton.slice(0, 5)).toEqual(["2026-11-19", { v: "Personne Beta", style: "green" }, "", "", { v: O, style: "red" }]);
     const gap = comparisonTable([entry({ verdict: "brittonGap" })], t).rows[0];
-    expect(gap.slice(0, 5)).toEqual(["2026-11-19", "Anthony Fortin", O, O, O]);
+    expect(gap.slice(0, 5)).toEqual(["2026-11-19", "Personne Beta", O, O, O]);
   });
 });
 
@@ -61,11 +61,11 @@ describe("name and OT that are good", () => {
   it("writes the name and the OTs in green when Britton has a line for the work order, whatever the verdict (ok, gap, no proof)", () => {
     for (const verdict of ["ok", "brittonGap", "formGap", "noProof"]) {
       const row = comparisonTable([entry({ verdict, job: { id: "j1" } })], t).rows[0];
-      expect(row.slice(1, 5)).toEqual([{ v: "Anthony Fortin", style: "green" }, { v: O, style: "green" }, { v: O, style: "green" }, { v: O, style: "green" }]);
+      expect(row.slice(1, 5)).toEqual([{ v: "Personne Beta", style: "green" }, { v: O, style: "green" }, { v: O, style: "green" }, { v: O, style: "green" }]);
     }
     // a Britton line with no work sheet: left plain
     const alone = comparisonTable([entry({ verdict: "missingSparklog", job: null, ots: { britton: O, form: "", sparklog: "" } })], t).rows[0];
-    expect(alone.slice(1, 5)).toEqual(["Anthony Fortin", O, "", ""]);
+    expect(alone.slice(1, 5)).toEqual(["Personne Beta", O, "", ""]);
   });
 });
 

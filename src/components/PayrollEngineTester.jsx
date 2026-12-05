@@ -113,7 +113,7 @@ const SOURCES = [
   {
     group: "Terrain & registre",
     items: [
-      { name: "Talon de paie réel D0033-0007 — Simon Bellerive, semaine 37 (2026-08-30 → 09-05)", note: "Compagnon C3, FTQ-FIPOE, 40 h. Reproduit à la cent des deux côtés." },
+      { name: "Talon de paie réel D0033-0007 — la propriétaire, semaine 37 (2026-08-30 → 09-05)", note: "Compagnon C3, FTQ-FIPOE, 40 h. Reproduit à la cent des deux côtés." },
       { name: "docs/rules/2026-das-payroll.md (dépôt)", note: "Registre des règles + notes de réconciliation." },
     ],
   },

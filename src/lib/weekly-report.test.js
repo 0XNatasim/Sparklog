@@ -157,7 +157,7 @@ describe("buildWeeklyReportHtml", () => {
 });
 
 describe("fixed weekly pay (owner)", () => {
-  const owner = { id: "k", full_name: "Karine Messier", role: "owner", hourly_rate: 51 };
+  const owner = { id: "k", full_name: "Personne Alpha", role: "owner", hourly_rate: 51 };
   const taxProfiles = new Map([["k", { fixedWeeklyHours: 40, fixedPayStart: "2026-09-01", eiExempt: true }]]);
   const r = buildWeeklyReport({ week, profiles: [alice, owner], jobs: jobs.filter((j) => j.user_id === "a"), contributions, employer, taxProfiles });
   const k = r.employees.find((e) => e.id === "k");

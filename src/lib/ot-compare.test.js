@@ -5,16 +5,16 @@ const { VERDICTS, buildOtComparison, comparisonDays, countVerdicts, filterCompar
 const DAY = "2026-11-19";
 // A 10 h day (06:30 -> 16:30, no return): 120 minutes past the 8 h line, all of them on this one work order.
 const job = (id, extra = {}) => ({ id, user_id: "u1", job_date: DAY, status: "submitted", ot: "OT-211794", depart: "06:30", arrivee: "07:00", fin: "16:30", return_time_minutes: 0, ...extra });
-const person = (extra = {}) => ({ id: "u1", full_name: "Anthony Fortin", first_trip_unpaid: false, ten_hour_days: false, ...extra });
-const line = (id, extra = {}) => ({ id, job_date: DAY, ot: "211794", employee_name: "Anthony Fortin", name_key: "anthony fortin", client_minutes: 120, return_minutes: 0, total_minutes: 120, note: null, ...extra });
-const proof = (id, extra = {}) => ({ id, jobId: "j1", userId: "u1", name: "Anthony Fortin", jobDate: DAY, jobOt: "OT-211794", state: "ok", createdAt: "2026-11-19T22:00:00Z", found: { ot: "211794", clientMinutes: 120, returnMinutes: 0 }, ...extra });
+const person = (extra = {}) => ({ id: "u1", full_name: "Annie Exemple", first_trip_unpaid: false, ten_hour_days: false, ...extra });
+const line = (id, extra = {}) => ({ id, job_date: DAY, ot: "211794", employee_name: "Annie Exemple", name_key: "annie exemple", client_minutes: 120, return_minutes: 0, total_minutes: 120, note: null, ...extra });
+const proof = (id, extra = {}) => ({ id, jobId: "j1", userId: "u1", name: "Annie Exemple", jobDate: DAY, jobOt: "OT-211794", state: "ok", createdAt: "2026-11-19T22:00:00Z", found: { ot: "211794", clientMinutes: 120, returnMinutes: 0 }, ...extra });
 const people = new Map([["u1", person()]]);
 const build = (over = {}) => buildOtComparison({ proofRows: [proof("p1")], britton: [line("b1")], jobs: [job("j1")], people, ...over });
 
 describe("buildOtComparison", () => {
   it("puts the three sources of one work order side by side; all agree = ok", () => {
     const [entry] = build();
-    expect(entry).toMatchObject({ verdict: "ok", ot: "211794", name: "Anthony Fortin" });
+    expect(entry).toMatchObject({ verdict: "ok", ot: "211794", name: "Annie Exemple" });
     expect(entry.sparklog).toEqual({ client: 120, return: 0 });
     expect(entry.brittonValues).toEqual({ client: 120, return: 0 });
     expect(entry.form).toEqual({ client: 120, return: 0 });
@@ -64,17 +64,17 @@ describe("buildOtComparison", () => {
 
   it("two electricians on the same OT: the line of the same name goes to the right entry; a different spelling still matches when alone", () => {
     const jobs = [job("j1"), job("j2", { user_id: "u2" })];
-    const both = new Map([["u1", person()], ["u2", person({ id: "u2", full_name: "Tian-Yi Zhang" })]]);
-    const lines = [line("b1", { client_minutes: 120 }), line("b2", { employee_name: "Tianyi Zhang", name_key: "tianyi zhang", client_minutes: 120 })];
+    const both = new Map([["u1", person()], ["u2", person({ id: "u2", full_name: "Tia-Yi Modèle" })]]);
+    const lines = [line("b1", { client_minutes: 120 }), line("b2", { employee_name: "Tiayi Modèle", name_key: "tiayi modèle", client_minutes: 120 })];
     const entries = buildOtComparison({ proofRows: [], britton: lines, jobs, people: both });
-    expect(entries.map((entry) => [entry.name, entry.britton?.id, entry.verdict]).sort()).toEqual([["Anthony Fortin", "b1", "noProof"], ["Tian-Yi Zhang", "b2", "noProof"]]);
+    expect(entries.map((entry) => [entry.name, entry.britton?.id, entry.verdict]).sort()).toEqual([["Annie Exemple", "b1", "noProof"], ["Tia-Yi Modèle", "b2", "noProof"]]);
   });
 
   it("a work order under the line of someone else on the same OT is dropped when no Britton line ends up on it", () => {
     const jobs = [job("j1"), job("j2", { user_id: "u2", fin: "14:00" })]; // u1 past the line, u2 under it, same OT
     const both = new Map([["u1", person()], ["u2", person({ id: "u2", full_name: "Blaise Deux" })]]);
     const entries = buildOtComparison({ proofRows: [], britton: [line("b1")], jobs, people: both });
-    expect(entries.map((entry) => entry.name)).toEqual(["Anthony Fortin"]);
+    expect(entries.map((entry) => entry.name)).toEqual(["Annie Exemple"]);
   });
 
   it("a line that ends the next morning goes with the work order of the day before; the Sparklog day stays the work day", () => {
@@ -128,14 +128,14 @@ describe("counting, filtering, days", () => {
   });
   it("the row takes the Britton line's day, name and OT (its « Date » column classifies the day); the day filter follows it", () => {
     // sheet done the 19th (OT-211794), the Britton line is dated the 20th and spells the name differently
-    const entries = build({ proofRows: [], britton: [line("b1", { job_date: "2026-11-20", employee_name: "Anthony  Fortin-Test", client_minutes: 60 })] });
-    expect(entries[0]).toMatchObject({ jobDate: DAY, day: "2026-11-20", shownName: "Anthony  Fortin-Test", shownOt: "OT-211794" });
+    const entries = build({ proofRows: [], britton: [line("b1", { job_date: "2026-11-20", employee_name: "Annie  Exemple-Test", client_minutes: 60 })] });
+    expect(entries[0]).toMatchObject({ jobDate: DAY, day: "2026-11-20", shownName: "Annie  Exemple-Test", shownOt: "OT-211794" });
     expect(filterComparison(entries, { verdict: "all", day: "2026-11-20" })).toHaveLength(1);
     expect(filterComparison(entries, { verdict: "all", day: DAY })).toHaveLength(0); // classified by the Britton date, not the sheet's
-    expect(filterComparison(entries, { verdict: "all", query: "fortin-test" })).toHaveLength(1);
+    expect(filterComparison(entries, { verdict: "all", query: "exemple-test" })).toHaveLength(1);
     // no Britton line: the sheet's own day, name and OT
     const alone = build({ proofRows: [], britton: [line("b9", { ot: "999999", employee_name: "Autre", name_key: "autre" })] }).find((entry) => entry.job);
-    expect(alone).toMatchObject({ day: DAY, shownName: "Anthony Fortin", shownOt: "OT-211794" });
+    expect(alone).toMatchObject({ day: DAY, shownName: "Annie Exemple", shownOt: "OT-211794" });
   });
 
   it("remarks: OT done the day before; wrong OT number (the person's other OT listed); Britton line on another OT; no sheet", () => {
