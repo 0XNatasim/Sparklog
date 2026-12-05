@@ -2,27 +2,27 @@ import { describe, expect, it } from "vitest";
 import { batchRowIssues, ledgerPayloadFor, matchStubEmployee, weekStartFromEnd } from "./talon-batch";
 
 const employees = [
-  { id: "simon", full_name: "Simon B.", employee_number: "09" },
-  { id: "erika", full_name: "Érika Dubuc", employee_number: "12" },
-  { id: "pascal", full_name: "Pascal Dubuc", employee_number: "14" },
-  { id: "jc", full_name: "Jean-Christophe Bouthillier", employee_number: "" },
-  { id: "steeve-d", full_name: "Steeve Danis" },
-  { id: "steeve-s", full_name: "Steeve Simard" },
+  { id: "maude", full_name: "Maude B.", employee_number: "09" },
+  { id: "erika", full_name: "Erika Exemple", employee_number: "12" },
+  { id: "pascal", full_name: "Pascal Exemple", employee_number: "14" },
+  { id: "jc", full_name: "Jean-Claude Exemple", employee_number: "" },
+  { id: "steeve-d", full_name: "Sacha Dumont" },
+  { id: "steeve-s", full_name: "Sacha Simon" },
 ];
 
 describe("matchStubEmployee", () => {
   it("matches the exact name, accents and case aside", () => {
-    expect(matchStubEmployee({ name: "ERIKA DUBUC" }, employees)).toEqual({ userId: "erika", how: "name" });
-    expect(matchStubEmployee({ name: "Jean Christophe Bouthillier" }, employees)).toEqual({ userId: "jc", how: "name" });
+    expect(matchStubEmployee({ name: "ERIKA EXEMPLE" }, employees)).toEqual({ userId: "erika", how: "name" });
+    expect(matchStubEmployee({ name: "Jean Claude Exemple" }, employees)).toEqual({ userId: "jc", how: "name" });
   });
 
-  it("matches a profile written with an initial (Simon B. ↔ Simon Bellerive)", () => {
-    expect(matchStubEmployee({ name: "Simon Bellerive", employeeNumber: "09" }, employees)).toEqual({ userId: "simon", how: "name" });
+  it("matches a profile written with an initial (Maude B. ↔ Maude Beaulieu)", () => {
+    expect(matchStubEmployee({ name: "Maude Beaulieu", employeeNumber: "09" }, employees)).toEqual({ userId: "maude", how: "name" });
   });
 
   it("never guesses between two people with the same first name", () => {
-    expect(matchStubEmployee({ name: "Steeve D" }, employees)).toEqual({ userId: "steeve-d", how: "name" });
-    expect(matchStubEmployee({ name: "Steeve" }, employees).userId).toBe("");
+    expect(matchStubEmployee({ name: "Sacha D" }, employees)).toEqual({ userId: "steeve-d", how: "name" });
+    expect(matchStubEmployee({ name: "Sacha" }, employees).userId).toBe("");
   });
 
   it("falls back to the employee number only when no name fits (flagged)", () => {
@@ -33,7 +33,7 @@ describe("matchStubEmployee", () => {
 
 describe("ledgerPayloadFor", () => {
   const talon = {
-    header: { name: "Simon Bellerive", periodStart: "2026-10-04", periodEnd: "2026-10-10" },
+    header: { name: "Maude Beaulieu", periodStart: "2026-10-04", periodEnd: "2026-10-10" },
     transactions: [{ description: "Salaire régulier fixe", unite: 38.5, taux: 50.79, montant: 1955.42 }],
     sommaire: [{ key: "pensionableIncomeRRQ", description: "Gains RRQ", periode: 2820.9, cumulatif: 57861.57 }],
     ytd: { pensionableIncomeRRQ: 57861.57 },
@@ -41,8 +41,8 @@ describe("ledgerPayloadFor", () => {
   };
 
   it("builds the same week row as the one-by-one import", () => {
-    const row = ledgerPayloadFor({ userId: "simon", talon });
-    expect(row).toMatchObject({ user_id: "simon", tax_year: 2026, period_end: "2026-10-10", period_start: "2026-10-04" });
+    const row = ledgerPayloadFor({ userId: "maude", talon });
+    expect(row).toMatchObject({ user_id: "maude", tax_year: 2026, period_end: "2026-10-10", period_start: "2026-10-04" });
     expect(row.imported_talon.header).toMatchObject({ periodEnd: "2026-10-10", periodStart: "2026-10-04" });
     expect(Object.values(row)).toContain(57861.57);
   });
@@ -53,7 +53,7 @@ describe("ledgerPayloadFor", () => {
 });
 
 describe("batchRowIssues", () => {
-  const ok = { userId: "simon", periodEnd: "2026-10-10", talon: { ytd: { a: 1 } } };
+  const ok = { userId: "maude", periodEnd: "2026-10-10", talon: { ytd: { a: 1 } } };
   it("is empty for a complete row", () => {
     expect(batchRowIssues(ok, [ok])).toEqual([]);
   });

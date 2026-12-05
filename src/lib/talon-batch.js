@@ -9,7 +9,7 @@ const norm = (s) => String(s || "")
 const tokens = (s) => norm(s).split(" ").filter(Boolean);
 const digits = (s) => String(s || "").replace(/\D+/g, "").replace(/^0+(?=\d)/, "");
 
-// "Simon B." on the profile vs "Simon Bellerive" on the stub: same first name, and every other
+// "Maude B." on the profile vs "Maude Beaulieu" on the stub: same first name, and every other
 // profile word is the stub word or its initial.
 function nameFits(profileName, stubName) {
   const p = tokens(profileName);

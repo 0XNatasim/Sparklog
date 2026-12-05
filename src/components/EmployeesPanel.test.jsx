@@ -18,7 +18,7 @@ const { default: EmployeesPanel } = await import("./EmployeesPanel");
 
 const base = { type_confirmed: true, is_paused: false, departure_status: null, admin_sections: [], email: null };
 const PROFILES = [
-  { ...base, id: "zoe", role: "employee", full_name: "Zoé Tremblay", email: "zoe@test.ca", apprentice_level: "compagnon", wage_schedule: "C3", hourly_rate: 40, start_date: "2026-04-05" },
+  { ...base, id: "zelie", role: "employee", full_name: "Zélie Exemple", email: "zelie@test.ca", apprentice_level: "compagnon", wage_schedule: "C3", hourly_rate: 40, start_date: "2026-04-05" },
   { ...base, id: "bob", role: "employee", full_name: "Bob Ancien", is_paused: true, departure_status: "depart" },
   { ...base, id: "owner-1", role: "owner", full_name: "Karine Propriétaire" },
   { ...base, id: "alex", role: "employee", full_name: "Alex Nouveau", is_paused: true, type_confirmed: false },
@@ -37,7 +37,7 @@ function setup({ role = "owner", profiles = PROFILES, tabbed = false, taxProfile
     rpcs: {
       pending_signups: [{ user_id: "alex", email_confirmed: true }],
       mfa_enrolled_users: [{ user_id: "owner-1" }],
-      push_enabled_users: [{ user_id: "zoe" }],
+      push_enabled_users: [{ user_id: "zelie" }],
       nas_presence: [],
     },
   });
@@ -64,15 +64,15 @@ afterEach(() => {
 describe("EmployeesPanel", () => {
   it("lists owner, office, then crew: new sign-ups, people waiting to start, active, then inactive", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    expect(cardNames()).toEqual(["Karine Propriétaire", "Annie Bureau", "Alex Nouveau", "Nora Bientôt", "Zoé Tremblay", "Bob Ancien"]);
+    await screen.findByText("Zélie Exemple");
+    expect(cardNames()).toEqual(["Karine Propriétaire", "Annie Bureau", "Alex Nouveau", "Nora Bientôt", "Zélie Exemple", "Bob Ancien"]);
     expect(screen.getByText(fr("employees.status.pending"))).toBeTruthy();
     expect(screen.getByText(fr("employees.status.depart"))).toBeTruthy();
   });
 
   it("counts each state and filters on a counter", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
     expect(screen.getByText(`3 · ${fr("employees.active")}`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `1 · ${fr("employees.filter.pending")}` }));
     expect(cardNames()).toEqual(["Alex Nouveau"]);
@@ -88,13 +88,13 @@ describe("EmployeesPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: fr("employees.rates.applyBtn") }));
     fireEvent.click(await screen.findByRole("button", { name: fr("common.yes") }));
     await waitFor(() => expect(state.fake.writes("profiles")).toHaveLength(1));
-    expect(state.fake.writes("profiles")[0]).toMatchObject({ op: "update", payload: { hourly_rate: 45.5, wage_schedule: "C3" }, filters: [["eq", "id", "zoe"]] });
+    expect(state.fake.writes("profiles")[0]).toMatchObject({ op: "update", payload: { hourly_rate: 45.5, wage_schedule: "C3" }, filters: [["eq", "id", "zelie"]] });
   });
 
   it("saves a field on blur", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     const number = within(card).getByPlaceholderText("09");
     fireEvent.change(number, { target: { value: "12" } });
     fireEvent.blur(number);
@@ -104,8 +104,8 @@ describe("EmployeesPanel", () => {
 
   it("refuses a last day worked before the hiring date, without writing", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     const last = within(card).getByText(fr("employees.dates.lastWorked")).closest("label").querySelector("input");
     fireEvent.change(last, { target: { value: "2026-03-01" } });
     fireEvent.blur(last);
@@ -115,8 +115,8 @@ describe("EmployeesPanel", () => {
 
   it("pauses an account and refreshes the sign-up badge", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     const pause = within(card).getByText(fr("employees.pauseAccount")).closest("label").querySelector("input[type=checkbox]");
     const pendingBefore = state.fake.rpcCalls("pending_signups").length;
     await act(async () => { fireEvent.click(pause); });
@@ -138,8 +138,8 @@ describe("EmployeesPanel", () => {
 
   it("shows the role read-only to a manager who is not the owner, and no NAS presence call", async () => {
     setup({ role: "manager" });
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     const role = within(card).getByText(fr("employees.roleLabel")).closest("label").querySelector("input");
     expect(role.readOnly).toBe(true);
     expect(state.fake.rpcCalls("nas_presence")).toHaveLength(0);
@@ -157,8 +157,8 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
   });
   it("outlines in red what is missing, badges its tab and jumps to it from the alert", async () => {
     setup({ tabbed: true });
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     const alert = within(card).getByRole("alert");
     const goto = within(alert).getAllByRole("button");
     expect(goto.length).toBeGreaterThan(0);
@@ -174,8 +174,8 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
   });
 
   it("shows only the card asked for, already open, without the add and search bars (the week snapshot's pop-up)", async () => {
-    setup({ tabbed: true, onlyId: "zoe" });
-    await screen.findByText("Zoé Tremblay");
+    setup({ tabbed: true, onlyId: "zelie" });
+    await screen.findByText("Zélie Exemple");
     expect(screen.queryByText("Bob Ancien")).toBeNull();
     expect(screen.queryByText("Karine Propriétaire")).toBeNull();
     expect(screen.queryByPlaceholderText(fr("employees.search"))).toBeNull();
@@ -192,40 +192,40 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
   it("searches by name, e-mail or phone, ignoring accents, and filters team leaders", async () => {
     const leader = { ...PROFILES[0], team_leader_premium_ccq: 2, phone: "(514) 555-0101" };
     setup({ tabbed: true, profiles: [leader, ...PROFILES.slice(1)] });
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
     const search = screen.getByRole("searchbox", { name: fr("employees.search") });
-    fireEvent.change(search, { target: { value: "zoe" } });
-    expect(cardNames()).toEqual(["Zoé Tremblay"]);
+    fireEvent.change(search, { target: { value: "zelie" } });
+    expect(cardNames()).toEqual(["Zélie Exemple"]);
     fireEvent.change(search, { target: { value: "5550101" } });
-    expect(cardNames()).toEqual(["Zoé Tremblay"]);
+    expect(cardNames()).toEqual(["Zélie Exemple"]);
     fireEvent.change(search, { target: { value: "personne" } });
     expect(screen.getByText(fr("employees.noMatch"))).toBeTruthy();
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: fr("employees.filter.leaders") }));
-    expect(cardNames()).toEqual(["Zoé Tremblay"]);
+    expect(cardNames()).toEqual(["Zélie Exemple"]);
   });
 
   it("has no search box in V2", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("shows the tabs each person needs: CCQ for a tradesperson, Impôts only to a manager", async () => {
     setup({ tabbed: true });
-    await screen.findByText("Zoé Tremblay");
-    expect(tabNames(await openCard("Zoé Tremblay"))).toEqual(["identity", "ccq", "pay", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
+    await screen.findByText("Zélie Exemple");
+    expect(tabNames(await openCard("Zélie Exemple"))).toEqual(["identity", "ccq", "pay", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
     expect(tabNames(await openCard("Annie Bureau"))).toEqual(["identity", "pay", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
     cleanup();
     setup({ tabbed: true, role: "admin" });
-    await screen.findByText("Zoé Tremblay");
-    expect(tabNames(await openCard("Zoé Tremblay"))).not.toContain(fr("employees.tab.tax"));
+    await screen.findByText("Zélie Exemple");
+    expect(tabNames(await openCard("Zélie Exemple"))).not.toContain(fr("employees.tab.tax"));
   });
 
   it("asks no CCQ number and has no Congés tab (V2.4.192: the CCQ goes by the NAS, time off is in Absences)", async () => {
     setup({ tabbed: true });
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     expect(tabNames(card)).not.toContain(fr("employees.tab.timeoff"));
     await openTab(card, "ccq");
     expect(within(card).getByText(fr("employees.level"))).toBeTruthy();
@@ -235,8 +235,8 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
 
   it("saves the Règles de temps boxes and amounts from the Paie et options tab", async () => {
     setup({ tabbed: true });
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     await openTab(card, "pay");
     const firstTrip = within(card).getByText(fr("settings.firstTrip.title")).closest("label").querySelector("input");
     await act(async () => { fireEvent.click(firstTrip); });
@@ -252,20 +252,20 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
   });
 
   it("reads and saves the TD1 forms in the Impôts tab", async () => {
-    setup({ tabbed: true, taxProfiles: [{ user_id: "zoe", td1_claim_amount: 16452, tp1015_3_credits: null, federal_additional_tax: 0, quebec_additional_tax: 0, ei_exempt: false, rrq_exempt: false }] });
-    await screen.findByText("Zoé Tremblay");
-    const card = await openCard("Zoé Tremblay");
+    setup({ tabbed: true, taxProfiles: [{ user_id: "zelie", td1_claim_amount: 16452, tp1015_3_credits: null, federal_additional_tax: 0, quebec_additional_tax: 0, ei_exempt: false, rrq_exempt: false }] });
+    await screen.findByText("Zélie Exemple");
+    const card = await openCard("Zélie Exemple");
     await openTab(card, "tax");
     const td1 = await within(card).findByDisplayValue("16452");
     fireEvent.change(td1, { target: { value: "17 000" } });
     fireEvent.click(within(card).getByRole("button", { name: fr("common.save") }));
     await waitFor(() => expect(state.fake.writes("employee_tax_profiles")).toHaveLength(1));
-    expect(state.fake.writes("employee_tax_profiles")[0]).toMatchObject({ op: "upsert", payload: { user_id: "zoe", td1_claim_amount: 17000, tp1015_3_credits: null, updated_by: "me" } });
+    expect(state.fake.writes("employee_tax_profiles")[0]).toMatchObject({ op: "upsert", payload: { user_id: "zelie", td1_claim_amount: 17000, tp1015_3_credits: null, updated_by: "me" } });
   });
 
   it("keeps role, pause and two-factor state in the Accès tab", async () => {
     setup({ tabbed: true });
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Zélie Exemple");
     const card = await openCard("Karine Propriétaire");
     await openTab(card, "access");
     expect(within(card).getByText(fr("employees.roleLabel"))).toBeTruthy();

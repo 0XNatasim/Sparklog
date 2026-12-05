@@ -16,8 +16,8 @@ const { default: PayConditionsManager } = await import("./PayConditionsManager")
 const fr = (key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), dictionaries.fr[key]);
 
 const people = [
-  { id: "u1", full_name: "Zoé Tremblay", role: "employee", employee_number: "12", is_paused: false, first_trip_unpaid: false, ten_hour_days: false, km_rate: 0.5 },
-  { id: "u2", full_name: "Marc Roy", role: "employee", employee_number: "3", is_paused: false, first_trip_unpaid: true, ten_hour_days: false, km_rate: null },
+  { id: "u1", full_name: "Personne Lambda", role: "employee", employee_number: "12", is_paused: false, first_trip_unpaid: false, ten_hour_days: false, km_rate: 0.5 },
+  { id: "u2", full_name: "Personne Kappa", role: "employee", employee_number: "3", is_paused: false, first_trip_unpaid: true, ten_hour_days: false, km_rate: null },
   { id: "u3", full_name: "Sam Sous-traitant", role: "subcontractor_1", employee_number: "ST-1", is_paused: false },
   { id: "u4", full_name: "Pierre Pause", role: "employee", employee_number: "9", is_paused: true },
 ];
@@ -41,10 +41,10 @@ const box = (name, column) => screen.getByLabelText(`${name} · ${fr(column)}`);
 describe("PayConditionsManager", () => {
   it("lists the employees by number, without the paused accounts, with a dash where an option does not apply", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Personne Lambda");
     const names = screen.getAllByRole("rowheader").map((el) => el.textContent);
-    expect(names[0]).toContain("Marc Roy"); // #3 before #12
-    expect(names[1]).toContain("Zoé Tremblay");
+    expect(names[0]).toContain("Personne Kappa"); // #3 before #12
+    expect(names[1]).toContain("Personne Lambda");
     expect(screen.queryByText("Pierre Pause")).toBeNull();
     const sub = within(rowOf("Sam Sous-traitant"));
     expect(sub.getAllByLabelText(fr("payConditions.notApplicable")).length).toBeGreaterThan(0);
@@ -52,14 +52,14 @@ describe("PayConditionsManager", () => {
 
   it("saves a ticked box to the profile like the employee card, and puts it back when the save fails", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    fireEvent.click(box("Zoé Tremblay", "settings.firstTrip.title"));
+    await screen.findByText("Personne Lambda");
+    fireEvent.click(box("Personne Lambda", "settings.firstTrip.title"));
     await waitFor(() => expect(state.fake.writes("profiles")).toHaveLength(1));
     const write = state.fake.writes("profiles")[0];
     expect(write.op).toBe("update");
     expect(write.payload).toEqual({ first_trip_unpaid: true });
     expect(write.filters).toContainEqual(["in", "id", ["u1"]]);
-    expect(box("Zoé Tremblay", "settings.firstTrip.title").checked).toBe(true);
+    expect(box("Personne Lambda", "settings.firstTrip.title").checked).toBe(true);
   });
 
   it("locks what the role fixes (subcontractor: first overtime hour always double)", async () => {
@@ -72,8 +72,8 @@ describe("PayConditionsManager", () => {
 
   it("saves a typed amount when leaving the box, and refuses a bad one", async () => {
     setup();
-    await screen.findByText("Marc Roy");
-    const km = box("Marc Roy", "employees.kmRate");
+    await screen.findByText("Personne Kappa");
+    const km = box("Personne Kappa", "employees.kmRate");
     fireEvent.change(km, { target: { value: "0.62" } });
     fireEvent.blur(km);
     await waitFor(() => expect(state.fake.writes("profiles")).toHaveLength(1));
@@ -86,19 +86,19 @@ describe("PayConditionsManager", () => {
 
   it("changes a travel line through the RPC and keeps the Britton answer already recorded", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
-    const select = box("Zoé Tremblay", "travel.rule.time_warehouse_to_client");
+    await screen.findByText("Personne Lambda");
+    const select = box("Personne Lambda", "travel.rule.time_warehouse_to_client");
     expect(select.value).toBe("non_ccq");
     fireEvent.change(select, { target: { value: "ccq" } });
     await waitFor(() => expect(state.fake.rpcCalls("set_travel_pay_rule")).toHaveLength(1));
     const call = state.fake.rpcCalls("set_travel_pay_rule")[0];
     expect(call.args).toMatchObject({ p_rule_key: "time_warehouse_to_client", p_user_ids: ["u1"], p_choice: "ccq", p_billed_to_britton: true, p_threshold_km: null });
-    await waitFor(() => expect(box("Zoé Tremblay", "travel.rule.time_warehouse_to_client").value).toBe("ccq"));
+    await waitFor(() => expect(box("Personne Lambda", "travel.rule.time_warehouse_to_client").value).toBe("ccq"));
   });
 
   it("changes every employee shown for a column after a confirmation", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Personne Lambda");
     fireEvent.click(screen.getByLabelText(`${fr("employees.tenHourDays")} · ${fr("payConditions.allOn")}`));
     fireEvent.click(await screen.findByRole("button", { name: fr("common.yes") }));
     await waitFor(() => expect(state.fake.writes("profiles")).toHaveLength(1));
@@ -109,15 +109,15 @@ describe("PayConditionsManager", () => {
 
   it("narrows the list by warehouse", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Personne Lambda");
     fireEvent.change(screen.getByLabelText(fr("payConditions.group")), { target: { value: "g1" } });
-    expect(screen.queryByText("Marc Roy")).toBeNull();
-    expect(screen.getByText("Zoé Tremblay")).toBeTruthy();
+    expect(screen.queryByText("Personne Kappa")).toBeNull();
+    expect(screen.getByText("Personne Lambda")).toBeTruthy();
   });
 
   it("opens the explanation of a rule when its title is clicked", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Personne Lambda");
     fireEvent.click(screen.getByRole("button", { name: `${fr("employees.otFirstHourDouble")} — ${fr("payConditions.moreInfo")}` }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(fr("employees.otFirstHourDoubleHint"))).toBeTruthy();
@@ -127,7 +127,7 @@ describe("PayConditionsManager", () => {
 
   it("explains a travel line with its default, its choices and the agreement article", async () => {
     setup();
-    await screen.findByText("Zoé Tremblay");
+    await screen.findByText("Personne Lambda");
     fireEvent.click(screen.getByRole("button", { name: `${fr("travel.rule.time_client_to_home")} — ${fr("payConditions.moreInfo")}` }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain(fr("travel.defaultIs", { choice: fr("travel.choice.unpaid") }));

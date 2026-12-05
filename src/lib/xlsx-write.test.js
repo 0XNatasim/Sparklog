@@ -9,14 +9,14 @@ describe("xlsx-write", () => {
   });
 
   it("writes a file the reader of the app reads back: text stays text, numbers stay numbers, empty cells stay empty", async () => {
-    const bytes = buildXlsx({ rows: [["Employé", "Minutes", "Note"], ["Anthony & Cie <1>", 120, ""], ["Zoé \"Z\"", { v: 0, style: "red" }, "ok"]], widths: [20, 10, 10] });
+    const bytes = buildXlsx({ rows: [["Employé", "Minutes", "Note"], ["Alpha & Cie <1>", 120, ""], ["Zélie \"Z\"", { v: 0, style: "red" }, "ok"]], widths: [20, 10, 10] });
     expect(bytes[0]).toBe(0x50); // a ZIP (« PK »), what the reader and Excel expect of an .xlsx
     const [grid] = await readXlsxSheets(bytes);
     expect(grid[0]).toEqual(["Employé", "Minutes", "Note"]);
-    expect(grid[1][0]).toBe("Anthony & Cie <1>");
+    expect(grid[1][0]).toBe("Alpha & Cie <1>");
     expect(grid[1][1]).toBe(120);
     expect(grid[1][2]).toBeUndefined();
-    expect(grid[2]).toEqual(["Zoé \"Z\"", 0, "ok"]);
+    expect(grid[2]).toEqual(["Zélie \"Z\"", 0, "ok"]);
   });
 
   it("drops control characters XML cannot hold and cleans the sheet name", async () => {

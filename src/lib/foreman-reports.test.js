@@ -15,7 +15,7 @@ describe("foreman reports", () => {
   });
 
   it("accepts a text with an optional name and refuses an empty or too long one", () => {
-    expect(cleanReport({ auditedName: "  Paul   Roy ", body: " ok \r\n bien " })).toEqual({ auditedName: "Paul Roy", body: "ok \n bien" });
+    expect(cleanReport({ auditedName: "  Paul   Exemple ", body: " ok \r\n bien " })).toEqual({ auditedName: "Paul Exemple", body: "ok \n bien" });
     expect(cleanReport({ auditedName: "", body: "x" })).toEqual({ auditedName: null, body: "x" });
     expect(cleanReport({ auditedName: "", body: "   " })).toBeNull();
     expect(cleanReport({ auditedName: "", body: "x".repeat(MAX_REPORT + 1) })).toBeNull();
@@ -57,7 +57,7 @@ describe("foreman reports", () => {
 
   it("searches author, audited person and text without caring for accents or case", () => {
     const list = [
-      { author: "Éric Tremblay", audited_name: "Paul", body: "Casque oublié" },
+      { author: "Éric Exemple", audited_name: "Paul", body: "Casque oublié" },
       { author: "Luc", audited_name: null, body: "Rien à signaler" },
     ];
     expect(filterReports(list, "eric")).toHaveLength(1);

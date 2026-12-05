@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.363 (2026-12-05).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.364 (2026-12-05).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,8 +53,9 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.364 — Public repository cleaned (Law 25).** Employee names and per-person pay details removed from the docs, comments and test data; a rule now forbids them in any file. Git history still holds old versions. No migration.
 - **V2.4.363 — Adjust the return paid without benefits.** « Adjust hours » (Payroll week) now has a fourth line, **Return without benefits**: hours paid at the plain rate with no social benefits, no safety equipment (as on the owner's own talon of week 46). It adds to the result shown in the window. Apply migration 0172 before publishing (before it, the three other lines keep working).
-- **V2.4.362 — « Adjust hours » can no longer double a week by mistake.** What is typed in Payroll week › Adjust hours is ADDED to the calculated hours (not a new total). The window now shows « Hours calculated », « Adjustment » and « After adjustment », says it in the text, and when the adjustment is at least half of the calculated hours it asks for a confirmation (typing the week's total again gave 80 h 30 instead of 40 h 15). No migration.
+- **V2.4.362 — « Adjust hours » can no longer double a week by mistake.** What is typed in Payroll week › Adjust hours is ADDED to the calculated hours (not a new total). The window now shows « Hours calculated », « Adjustment » and « After adjustment », says it in the text, and when the adjustment is at least half of the calculated hours it asks for a confirmation (typing a week's total again doubled its hours). No migration.
 - **V2.4.361 — Parking above $20.** An employee can now save a job with parking receipts totalling more than $20 (before, the form refused it with a misleading message). He types the real total; the app pays at most **$20 a day** and keeps the typed total on the claim. Apply migration 0171 before publishing.
 - **V2.4.360 — Overtime download, one line per OT.** The « Overtime » Excel / PDF is now a single table: one line per employee, **day** and OT (columns Employee · Day · OT · 1.5x · 2x · Return · Total overtime) with a totals line. The weekly table by day is gone. No migration.
 - **V2.4.359 — Follow-up note on an absence.** When you add (or edit) time off — « Absence » included — in Team › Absences, there is now a private « Follow-up note » box (what was said, reason, warning given), shown under the entry afterwards, to keep a trail toward written sanctions. Managers only: the employee never sees it (separate table, migration 0170, apply it before publishing).

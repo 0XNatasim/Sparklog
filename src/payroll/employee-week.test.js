@@ -80,10 +80,10 @@ describe("computeEmployeeWeekTalon employer settings and tax forms", () => {
   });
 });
 
-// Stub D0038-0002 (Karine Messier, Présidente, week of 2026-10-04 → 2026-10-10): fixed pay
+// Stub D0038-0002 (Personne Alpha, Présidente, week of 2026-10-04 → 2026-10-10): fixed pay
 // « Régulier à taux horaire 40,00 × 51,0000 », no AE (owner > 40 % of the shares), no CCQ lines.
 describe("fixed weekly pay (owner stub D0038-0002)", () => {
-  const owner = { id: "k", full_name: "Karine Messier", role: "owner", hourly_rate: 51 };
+  const owner = { id: "k", full_name: "Personne Alpha", role: "owner", hourly_rate: 51 };
   const taxProfile = { fixedWeeklyHours: 40, fixedPayStart: "2026-01-04", eiExempt: true };
   // Opening = cumulative − period, as printed on the stub.
   const opening = {
@@ -143,7 +143,7 @@ describe("fixed weekly pay (owner stub D0038-0002)", () => {
 });
 
 describe("fixed weekly pay — printed stub", () => {
-  const owner = { id: "k", full_name: "Karine Messier", role: "owner", hourly_rate: 51, employee_number: "01" };
+  const owner = { id: "k", full_name: "Personne Alpha", role: "owner", hourly_rate: 51, employee_number: "01" };
   const taxProfile = { fixedWeeklyHours: 40, fixedPayStart: "2026-01-04", eiExempt: true };
   const opening = { grossIncome: 55080, regularEarnings: 55080, hoursYtd: 1080, vacationPay: 2203.2, federalTax: 6342.57, quebecTax: 7432.56, rrqEmployee: 3355.56, rqapEmployee: 236.79, pensionableIncomeRRQ: 55080, insurableIncomeRQAP: 55080, labourStandardsIncome: 55080 };
   const talon = computeEmployeeWeekTalon({ profile: owner, jobs: [], opening, weekDate: "2026-10-04", taxProfile });

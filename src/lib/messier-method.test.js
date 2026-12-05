@@ -25,7 +25,7 @@ describe("Façon Messier: return time converted up to the week's cap", () => {
   });
 
   it("converts the return of a day already at 8 h of work while the week is under 40 h", () => {
-    // Anthony, week 42 (Thursday): 8 h 30 of work then 2 h of return, alone in the week.
+    // An employee, week 42 (Thursday): 8 h 30 of work then 2 h of return, alone in the week.
     const jobs = [
       { id: "a", job_date: "2026-10-08", depart: "06:30", fin: "09:52", return_time_minutes: 0 },
       { id: "b", job_date: "2026-10-08", depart: "09:52", fin: "17:00", return_time_minutes: 120 },

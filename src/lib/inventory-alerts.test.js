@@ -48,13 +48,13 @@ describe("groupInventoryNegativeAlerts", () => {
   it("uses the profile name when the alert row has only the account id", () => {
     const named = namesForAlerts(
       [{ user_id: "employee-1", job_date: "2026-10-19", negative_count: 1 }],
-      [{ id: "employee-1", full_name: "Alex Martin", email: "alex@example.com" }]
+      [{ id: "employee-1", full_name: "Personne Mu", email: "alex@example.com" }]
     );
-    expect(groupInventoryNegativeAlerts(named)[0].name).toBe("Alex Martin");
+    expect(groupInventoryNegativeAlerts(named)[0].name).toBe("Personne Mu");
     expect(alertDisplayName(
       { userId: "employee-1", name: "employee-1" },
-      [{ id: "employee-1", full_name: "Alex Martin" }]
-    )).toBe("Alex Martin");
+      [{ id: "employee-1", full_name: "Personne Mu" }]
+    )).toBe("Personne Mu");
   });
 
   it("returns nothing for an empty list", () => {

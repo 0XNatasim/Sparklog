@@ -9,7 +9,7 @@ const people = [
   { id: "b", full_name: "Alex Test", role: "employee" },
   { id: "c", full_name: "Sans Heures", role: "employee" },
 ];
-const one = [{ id: "a", full_name: "Abdul Test", role: "employee" }];
+const one = [{ id: "a", full_name: "Employé Test", role: "employee" }];
 
 describe("overtime lines (one per employee, day and OT)", () => {
   // Alex: Monday 10 h (OT 111111) ; Zoé: Monday 9 h 30 (OT 222222) and Tuesday 9 h (OT 333333) ; « Sans Heures »: exactly 8 h, no overtime.
@@ -108,7 +108,7 @@ describe("spreadsheet table", () => {
   });
 
   it("writes the day, the OT, decimal hours (empty cell instead of 0) and a totals line", () => {
-    expect([rows[0][0], rows[0][2], ...rows[0].slice(3)]).toEqual(["Abdul Test", "111111", 1, 0.5, 0.5, 1.5]);
+    expect([rows[0][0], rows[0][2], ...rows[0].slice(3)]).toEqual(["Employé Test", "111111", 1, 0.5, 0.5, 1.5]);
     expect(rows[0][1]).toMatch(/23/);
     expect(rows[1]).toEqual(["Total", "", "", 1, 0.5, 0.5, 1.5]);
   });

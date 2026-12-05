@@ -16,7 +16,7 @@ const opening = { regularEarnings: 40660.43, doubleTime: 1158.5, vacationPay: 30
 const closing = buildClosing({ opening, result, ccq: null, reimb, pay });
 const talon = buildCalculTalon({
   opening, closing, result, ccq: null, reimb, pay,
-  employee: { full_name: "Simon Bellerive", employee_number: "09", ccq_number: "9477" },
+  employee: { full_name: "Maude Beaulieu", employee_number: "09", ccq_number: "9477" },
   week: { periodStart: "2026-09-20", periodEnd: "2026-09-26", weekNo: 40 }, reference: "D0035-0036", payDate: "2026-10-01",
 });
 const som = (d) => talon.sommaire.find((r) => r.description === d);
@@ -24,7 +24,7 @@ const tx = (d, i = 0) => talon.transactions.filter((r) => r.description === d)[i
 
 describe("buildCalculTalon — talon gardé depuis Calcul (S40)", () => {
   it("marque la source et reprend l'en-tête", () => {
-    expect(talon.header).toMatchObject({ source: "calcul", name: "Simon Bellerive", ref: "D0035-0036", week: "40", periodEnd: "2026-09-26" });
+    expect(talon.header).toMatchObject({ source: "calcul", name: "Maude Beaulieu", ref: "D0035-0036", week: "40", periodEnd: "2026-09-26" });
   });
   it("imprime le n° CCQ de l'employeur, jamais celui de l'employé (comme Dynacom, V2.4.192)", () => {
     expect(talon.header.ccqNumber).toBe(EMPLOYER_CCQ_NUMBER);
@@ -59,14 +59,14 @@ describe("buildCalculTalon — talon gardé depuis Calcul (S40)", () => {
   });
 });
 
-describe("buildCalculTalon — paie fixe (talon D0038-0002, Karine Messier)", () => {
+describe("buildCalculTalon — paie fixe (talon D0038-0002, Personne Alpha)", () => {
   it("prints one « Régulier à taux horaire » line and only the Sommaire lines of the real stub", async () => {
     const { computeEmployeeWeekTalon } = await import("@/payroll/employee-week");
     const { buildClosing } = await import("./payroll-closing");
     const opening = { grossIncome: 55080, regularEarnings: 55080, hoursYtd: 1080, vacationPay: 2203.2, federalTax: 6342.57, quebecTax: 7432.56, rrqEmployee: 3355.56, rqapEmployee: 236.79, pensionableIncomeRRQ: 55080, insurableIncomeRQAP: 55080, labourStandardsIncome: 55080 };
     const t = computeEmployeeWeekTalon({ profile: { hourly_rate: 51 }, jobs: [], opening, weekDate: "2026-10-04", taxProfile: { fixedWeeklyHours: 40, fixedPayStart: "2026-01-04", eiExempt: true } });
     const closing = buildClosing({ opening, result: t.result, ccq: t.ccqAmounts, reimb: t.reimb, pay: t.pay });
-    const stub = buildCalculTalon({ opening, closing, result: t.result, ccq: t.ccqAmounts, reimb: t.reimb, pay: t.pay, employee: { full_name: "Karine Messier" } });
+    const stub = buildCalculTalon({ opening, closing, result: t.result, ccq: t.ccqAmounts, reimb: t.reimb, pay: t.pay, employee: { full_name: "Personne Alpha" } });
     expect(stub.transactions).toEqual([{ description: "Régulier à taux horaire", unite: 40, taux: 51, montant: 2040 }]);
     expect(Object.fromEntries(stub.sommaire.map((l) => [l.description, [l.periode, l.cumulatif]]))).toEqual({
       "Salaire régulier": [2040, 57120], Vacances: [81.6, 2284.8], Heures: [40, 1120], "Impôt Québec": [275.28, 7707.84],

@@ -104,7 +104,7 @@ describe("engine baseAdjustments", () => {
     expect(adjusted.employee.rqap).toBeGreaterThan(plain.employee.rqap);
   });
 
-  it("reproduces Simon Bellerive's D0033-0007 stub with sourced CCQ rates", () => {
+  it("reproduces the owner's D0033-0007 stub with sourced CCQ rates", () => {
     // 40h, compagnon C3 base 50,79 $ + prime chef d'équipe 4,06 $, YTD au 2026-08-29.
     const hours = 40, baseRate = 50.79, premium = 4.06;
     const wages = hours * (baseRate + premium);

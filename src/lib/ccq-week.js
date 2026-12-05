@@ -8,7 +8,7 @@ import dayjs from "dayjs";
 // export). Week NUMBERS follow the CCQ calendar, where week 1 of a year ends on the
 // LAST SATURDAY OF THE PREVIOUS DECEMBER.
 //
-// Confirmed against Simon Bellerive's stub D0033-0007: the period Sun 2026-08-30 →
+// Confirmed against la propriétaire's stub D0033-0007: the period Sun 2026-08-30 →
 // Sat 2026-09-05 is week 37, which requires week 1 of 2026 to be Sun 2025-12-21 →
 // Sat 2025-12-27 (the last Saturday of 2025). Verify other years against the official
 // CCQ pay-week calendar before finalized use.

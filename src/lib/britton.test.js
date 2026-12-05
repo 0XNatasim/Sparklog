@@ -11,8 +11,8 @@ const HEAD = ["Heure de fin", "Nom et Prénom Électricien", "Compagnie", "OT", 
 // Lines of the Britton table of 19-20 November (names changed to neutral ones).
 const SAMPLE = [
   HEAD,
-  ["11/19/26 14:17", "Anthony Fortin", "Messier Connexion", "OT-211794", 15, 15, "11/19/2026", null, 30],
-  ["11/20/26 9:30", "Cedrick Bertin", "Messier Connexion", "OT-212306", 105, 45, "11/19/2026", null, 150],
+  ["11/19/26 14:17", "Personne Beta", "Messier Connexion", "OT-211794", 15, 15, "11/19/2026", null, 30],
+  ["11/20/26 9:30", "Prénom Exemple", "Messier Connexion", "OT-212306", 105, 45, "11/19/2026", null, 150],
   ["11/19/26 18:31", "Vanessa Mcgraw-robichaud", "Messier Connexion", "OT-234262", 58, 60, "11/18/2026", "à vérifier", 118],
 ];
 
@@ -84,7 +84,7 @@ describe("Britton table", () => {
     expect(skipped).toEqual([]);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toEqual({
-      job_date: "2026-11-19", ot: "211794", employee_name: "Anthony Fortin", name_key: "anthony fortin", company: "Messier Connexion",
+      job_date: "2026-11-19", ot: "211794", employee_name: "Personne Beta", name_key: "personne beta", company: "Messier Connexion",
       ended_at: "2026-11-19 14:17", client_minutes: 15, return_minutes: 15, total_minutes: 30, note: null,
     });
     expect(rows[1].job_date).toBe("2026-11-19"); // ended the 20th at 9:30, dated the 19th: the day is the « Date » column
@@ -93,8 +93,8 @@ describe("Britton table", () => {
 
   it("ignores empty lines, lists what it cannot read, keeps the last of a repeated line and fills a missing total", () => {
     const grid = [HEAD, [], ["", "", "", "", "", "", "", "", ""],
-      ["11/19/26 14:17", "Anthony Fortin", "M", "OT-211794", 15, 15, "11/19/2026", null, null],
-      ["11/19/26 14:17", "Anthony Fortin", "M", "OT-211794", 20, 15, "11/19/2026", null, null],
+      ["11/19/26 14:17", "Personne Beta", "M", "OT-211794", 15, 15, "11/19/2026", null, null],
+      ["11/19/26 14:17", "Personne Beta", "M", "OT-211794", 20, 15, "11/19/2026", null, null],
       ["x", "Sans OT", "M", "FORMATION", 15, 15, "11/19/2026", null, 30],
       ["13/45/26 9:00", "Date folle", "M", "OT-111111", 15, 15, "", null, 30],
       ["11/19/26 9:00", "Minutes folles", "M", "OT-222222", "abc", 15, "11/19/2026", null, 30],
@@ -125,7 +125,7 @@ describe("Britton table", () => {
 function xlsxBytes() {
   const enc = (text) => new TextEncoder().encode(text);
   const serial = (y, m, d, minutes = 0) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000 + minutes / 1440;
-  const strings = ["Heure de fin", "Nom et Prénom Électricien", "Compagnie", "OT", "Temps d'exécution", "Temps de retour", "Date", "Note", "Durée du temps supp", "Anthony Fortin", "Messier Connexion", "OT-211794"];
+  const strings = ["Heure de fin", "Nom et Prénom Électricien", "Compagnie", "OT", "Temps d'exécution", "Temps de retour", "Date", "Note", "Durée du temps supp", "Personne Beta", "Messier Connexion", "OT-211794"];
   const head = strings.slice(0, 9).map((_, i) => `<c r="${"ABCDEFGHI"[i]}1" t="s"><v>${i}</v></c>`).join("");
   const sheet = `<?xml version="1.0"?><worksheet><sheetData><row r="1">${head}</row><row r="2">`
     + `<c r="A2" s="1"><v>${serial(2026, 11, 19, 14 * 60 + 17)}</v></c><c r="B2" t="s"><v>9</v></c><c r="C2" t="s"><v>10</v></c><c r="D2" t="s"><v>11</v></c>`
@@ -143,7 +143,7 @@ describe("readBrittonFile", () => {
     const parsed = await readBrittonFile(xlsxBytes());
     expect(parsed.headerFound).toBe(true);
     expect(parsed.rows).toEqual([{
-      job_date: "2026-11-19", ot: "211794", employee_name: "Anthony Fortin", name_key: "anthony fortin", company: "Messier Connexion",
+      job_date: "2026-11-19", ot: "211794", employee_name: "Personne Beta", name_key: "personne beta", company: "Messier Connexion",
       ended_at: "2026-11-19 14:17", client_minutes: 15, return_minutes: 15, total_minutes: 30, note: "ok",
     }]);
   });
@@ -155,11 +155,11 @@ describe("readBrittonFile", () => {
 });
 
 describe("readBrittonFile (.csv)", () => {
-  const expected = { job_date: "2026-11-19", ot: "211794", employee_name: "Anthony Fortin", name_key: "anthony fortin", client_minutes: 15, return_minutes: 15, total_minutes: 30 };
+  const expected = { job_date: "2026-11-19", ot: "211794", employee_name: "Personne Beta", name_key: "personne beta", client_minutes: 15, return_minutes: 15, total_minutes: 30 };
   const frenchHeader = "Heure de fin;Nom et Prénom Électricien;Compagnie;OT;Temps d'exécution;Temps de retour;Date;Note;Durée du temps supp";
 
   it("reads a French Excel CSV (semicolons, Windows-1252 accents, decimal commas)", async () => {
-    const text = `${frenchHeader}\r\n11/19/26 14:17;Anthony Fortin;Messier Connexion;OT-211794;15,0;15;11/19/2026;;30\r\n`;
+    const text = `${frenchHeader}\r\n11/19/26 14:17;Personne Beta;Messier Connexion;OT-211794;15,0;15;11/19/2026;;30\r\n`;
     const bytes = new Uint8Array([...text].map((ch) => (ch.charCodeAt(0) < 256 ? ch.charCodeAt(0) : 63))); // Latin-1 / Windows-1252: « é » is one byte
     const parsed = await readBrittonFile(bytes);
     expect(parsed.headerFound).toBe(true);
@@ -168,15 +168,15 @@ describe("readBrittonFile (.csv)", () => {
   });
 
   it("reads an English CSV with quotes and a UTF-8 byte-order mark, and a tab-separated one", async () => {
-    const comma = '\uFEFF"Heure de fin","Nom et Prénom Électricien","Compagnie","OT","Temps d\'exécution","Temps de retour","Date","Note","Durée"\n"11/19/26 14:17","Anthony Fortin","Messier, Connexion","OT-211794",15,15,"2026-11-19","dit ""ok""",30\n';
+    const comma = '\uFEFF"Heure de fin","Nom et Prénom Électricien","Compagnie","OT","Temps d\'exécution","Temps de retour","Date","Note","Durée"\n"11/19/26 14:17","Personne Beta","Messier, Connexion","OT-211794",15,15,"2026-11-19","dit ""ok""",30\n';
     const a = await readBrittonFile(new TextEncoder().encode(comma));
     expect(a.rows[0]).toMatchObject({ ...expected, company: "Messier, Connexion", note: 'dit "ok"' });
-    const tab = frenchHeader.replaceAll(";", "\t") + "\n11/19/26 14:17\tAnthony Fortin\tM\tOT-211794\t15\t15\t11/19/2026\t\t30\n";
+    const tab = frenchHeader.replaceAll(";", "\t") + "\n11/19/26 14:17\tPersonne Beta\tM\tOT-211794\t15\t15\t11/19/2026\t\t30\n";
     expect((await readBrittonFile(new TextEncoder().encode(tab))).rows[0]).toMatchObject(expected);
   });
 
   it("lists a line it cannot read like the Excel file does", async () => {
-    const text = `${frenchHeader}\n11/19/26 14:17;Anthony Fortin;M;FORMATION;15;15;11/19/2026;;30\n`;
+    const text = `${frenchHeader}\n11/19/26 14:17;Personne Beta;M;FORMATION;15;15;11/19/2026;;30\n`;
     const parsed = await readBrittonFile(new TextEncoder().encode(text));
     expect(parsed.rows).toEqual([]);
     expect(parsed.skipped).toEqual([{ line: 2, reason: "ot" }]);
@@ -184,8 +184,8 @@ describe("readBrittonFile (.csv)", () => {
 });
 
 describe("attachBritton", () => {
-  const proof = (id, extra = {}) => ({ id, jobDate: "2026-11-19", jobOt: "211794", name: "Anthony Fortin", found: {}, expected: { clientMinutes: 15, returnMinutes: 15 }, ...extra });
-  const line = (id, extra = {}) => ({ id, job_date: "2026-11-19", ot: "211794", employee_name: "Anthony Fortin", name_key: "anthony fortin", client_minutes: 15, return_minutes: 15, total_minutes: 30, ...extra });
+  const proof = (id, extra = {}) => ({ id, jobDate: "2026-11-19", jobOt: "211794", name: "Personne Beta", found: {}, expected: { clientMinutes: 15, returnMinutes: 15 }, ...extra });
+  const line = (id, extra = {}) => ({ id, job_date: "2026-11-19", ot: "211794", employee_name: "Personne Beta", name_key: "personne beta", client_minutes: 15, return_minutes: 15, total_minutes: 30, ...extra });
 
   it("puts the Britton line beside the proof of the same day and OT, and marks the minutes that differ", () => {
     const { rows, unmatched } = attachBritton([proof("p1"), proof("p2", { jobOt: "999999", jobDate: "2026-11-19" })], [line("b1")]);
@@ -226,8 +226,8 @@ describe("import and read", () => {
   });
   it("takes each line's day from its stored date and keeps the latest import of a line (a re-import that changed the day replaces the old one)", async () => {
     const rows = [
-      { id: "old", job_date: "2026-11-20", ot: "212306", name_key: "cedrick bertin", ended_at: "2026-11-20T09:30:00", imported_at: "2026-11-21T19:12:00Z", client_minutes: 105 }, // imported when the day was the end time's day
-      { id: "new", job_date: "2026-11-19", ot: "212306", name_key: "cedrick bertin", ended_at: "2026-11-20 09:30:00", imported_at: "2026-11-22T10:00:00Z", client_minutes: 100 }, // same line, re-imported: dated the 19th
+      { id: "old", job_date: "2026-11-20", ot: "212306", name_key: "prénom exemple", ended_at: "2026-11-20T09:30:00", imported_at: "2026-11-21T19:12:00Z", client_minutes: 105 }, // imported when the day was the end time's day
+      { id: "new", job_date: "2026-11-19", ot: "212306", name_key: "prénom exemple", ended_at: "2026-11-20 09:30:00", imported_at: "2026-11-22T10:00:00Z", client_minutes: 100 }, // same line, re-imported: dated the 19th
       { id: "x", job_date: "2026-11-19", ot: "111111", name_key: "x", ended_at: null, imported_at: "2026-11-21T19:12:00Z", client_minutes: 5 },
       { id: "early", job_date: "2026-11-14", ot: "222222", name_key: "y", ended_at: "2026-11-14T10:00:00", imported_at: "2026-11-21T19:12:00Z", client_minutes: 5 },
     ];
