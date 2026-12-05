@@ -154,11 +154,13 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
     retNb += e.returnNoBenefitMinutes; totalKm += e.totalKm;
   }
-  // Owner adjustment of the week (payroll_hour_adjustments): signed minutes added to / removed from each rate, never below 0.
+  // Owner adjustment of the week (payroll_hour_adjustments): signed minutes added to / removed from each rate (and from the return paid
+  // without benefits), never below 0.
   if (hourAdjustment) {
     regMin = Math.max(0, regMin + (Number(hourAdjustment.regularMinutes) || 0));
     ot50 = Math.max(0, ot50 + (Number(hourAdjustment.ot15Minutes) || 0));
     ot100 = Math.max(0, ot100 + (Number(hourAdjustment.ot20Minutes) || 0));
+    retNb = Math.max(0, retNb + (Number(hourAdjustment.returnMinutes) || 0)); // return paid at the plain rate, no social benefits
   }
   const fixedHours = fixedWeeklyHours(taxProfile);
   if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate });

@@ -42,6 +42,14 @@ describe("PayrollAdjustDialog", () => {
     expect(saveButton.disabled).toBe(false);
   });
 
+  it("offers the return paid without benefits as a fourth line, added to the result", () => {
+    setup();
+    type("Retour sans avantages", "1:00");
+    type("Raison (obligatoire)", "aligné sur le talon");
+    expect(screen.getByTestId("adjust-summary").textContent).toContain("41 h 15");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("a negative adjustment never triggers the warning", () => {
     setup();
     type("Taux simple (1x)", "-1:00");

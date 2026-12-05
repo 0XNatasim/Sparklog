@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-04 (V2.4.362).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-05 (V2.4.363).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟠 **V2.4.363 — « Ajuster les heures » : retour sans avantages.** La fenêtre a une 4e ligne, **Retour sans avantages** : des heures payées au taux simple, **sans avantages sociaux ni équipement de sécurité** (comme l'heure de ton talon de la semaine 46). Elle s'ajoute au résultat affiché. **À faire :** appliquer la migration 0172 avant de publier.
 - 🟢 **V2.4.362 — « Ajuster les heures » ne double plus une semaine par erreur.** Ce que tu tapes **s'ajoute** aux heures déjà calculées (ce n'est pas le nouveau total) : pour corriger, tape seulement la différence. La fenêtre montre maintenant « Heures calculées », « Ajustement » et « Après l'ajustement », et demande de cocher une confirmation quand tu ajoutes au moins la moitié des heures de la semaine (cas des 40 h 15 devenues 80 h 30). Rien à faire de ton côté. La semaine 47 de Simon a été rouverte le 2026-12-04 : il reste à la comptabiliser de nouveau, sans ajuster.
 - 🟠 **V2.4.361 — Stationnement de plus de 20 $.** Un employé peut maintenant enregistrer sa fiche même si ses reçus de stationnement dépassent 20 $ (avant, ça refusait avec un message qui ne disait pas pourquoi). Il tape le vrai total ; **Sparklog ne paie jamais plus de 20 $ par jour** et garde le total tapé. **À faire :** appliquer la migration 0171 avant de publier.
 - 🟢 **V2.4.360 — Temps supp. : un tableau « par OT ».** Le téléchargement (Excel ou PDF) n'a plus qu'un tableau : **une ligne par employé, par jour et par OT**, avec les colonnes Employé · Jour · OT · 1,5x · 2x · Retour · Total temps supp., et une ligne de total en bas. Rien à faire de ton côté.

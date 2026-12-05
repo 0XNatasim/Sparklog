@@ -237,7 +237,7 @@ export default function PayrollWeek({ messier = false }) {
             const row = plan?.rows.find((r) => r.profile.id === adjusting.id);
             const adj = data?.adjustments?.get(adjusting.id);
             if (!row?.talon) return null;
-            return Math.round(row.hours * 60) - (adj ? adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes : 0);
+            return Math.round(row.hours * 60) - (adj ? adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes + (adj.returnMinutes || 0) : 0);
           })()}
           onSaved={() => { setInfo(t("payAdjust.saved")); load(); }}
         />
@@ -342,7 +342,7 @@ export default function PayrollWeek({ messier = false }) {
                             <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
                               {hasAdjustment(adj) && (
                                 <span className="font-semibold text-warning" title={adj.reason}>
-                                  {t("payAdjust.applied", { total: formatAdjustMinutes(adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes) })}
+                                  {t("payAdjust.applied", { total: formatAdjustMinutes(adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes + (adj.returnMinutes || 0)) })}
                                 </span>
                               )}
                               {canEdit && (
