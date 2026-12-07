@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useT } from "@/lib/use-t";
 import { compareWithTalon } from "@/lib/talon-compare";
+import { rulesForPayWeek } from "@/lib/calcul-talon";
 
 // Same cent rounding as the comparison, so a displayed pair can never look different yet pass.
 const cent = (value) => (Math.round(value * 100) / 100).toFixed(2);
@@ -37,7 +38,7 @@ export default function TalonCompare({ opening, closing, totals, onComparison })
     }
   }
 
-  const comparison = talon ? compareWithTalon({ opening, closing, totals, talon }) : null;
+  const comparison = talon ? compareWithTalon({ opening, closing, totals, talon, rules: talon.header?.periodStart ? rulesForPayWeek(talon.header.periodStart) : null }) : null;
 
   // Let the page offer "keep this week" once the comparison is exact.
   const exact = !!comparison?.exact;

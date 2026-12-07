@@ -3,10 +3,12 @@
 // "Autre revenu" lines are not tracked as cumulatives).
 
 // Ledger stateKey → comparable on the talon's Sommaire (período column).
+import { printedBaseGains } from "../payroll/base-gains";
+
 export const COMPARABLE_KEYS = [
   "regularEarnings", "doubleTime", "vacancesCcq", "ccqLevy", "unionDues", "unionEducationFund",
   "ccqBenefitsAdvantage", "ccqBenefitsDeduction", "ccqTaxableBenefit", "safetyEquipment",
-  "medicInsurance", "insuranceSalesTax", "quebecTax", "federalTax", "eiEmployee", "rrqEmployee",
+  "medicInsurance", "insuranceSalesTax", "quebecTax", "federalTax", "eiEmployee", "rrqEmployee", "rrq2Employee",
   "rqapEmployee", "insurableIncomeEI", "pensionableIncomeRRQ", "insurableIncomeRQAP",
   "kmIndemnity", "hoursYtd",
 ];
@@ -26,7 +28,10 @@ function line(label, app, talon, unit = "$") {
 }
 
 // opening/closing: ledger snapshots (dollars). totals: payTotals(). talon: buildTalonFromItems().
-export function compareWithTalon({ opening, closing, totals, talon }) {
+// `rules` (optional): the pay year's rule set. The employer's stub prints « Gains AE » / « Gains RRQ » stopped at
+// their ceilings, so with it the app's side is compared the same way.
+export function compareWithTalon({ opening, closing, totals, talon, rules = null }) {
+  const printed = rules ? printedBaseGains(opening, closing, rules) : null;
   const header = talon.header || {};
   const totalsRows = [
     line("Gains", totals.gains, parseMoney(header.gains)),
@@ -39,7 +44,9 @@ export function compareWithTalon({ opening, closing, totals, talon }) {
   for (const row of talon.sommaire || []) {
     if (!row.key || !COMPARABLE_KEYS.includes(row.key) || seen.has(row.key) || row.periode == null) continue;
     seen.add(row.key);
-    const appPeriod = (Number(closing[row.key]) || 0) - (Number(opening[row.key]) || 0);
+    const appPeriod = printed && row.key === "insurableIncomeEI" ? printed.ei.periode
+      : printed && row.key === "pensionableIncomeRRQ" ? printed.rrq.periode
+      : (Number(closing[row.key]) || 0) - (Number(opening[row.key]) || 0);
     lines.push({ key: row.key, ...line(row.description, Math.round(appPeriod * 100) / 100, row.periode, row.key === "hoursYtd" ? "h" : "$") });
   }
   const all = [...totalsRows, ...lines];

@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import PayStubPrint from "@/components/PayStubPrint";
 import ImportLegacyStubsDialog from "@/components/ImportLegacyStubsDialog";
 import { printLegacyTalon } from "@/lib/legacy-talon-render";
+import { rulesForPayWeek, upgradeCalculTalon } from "@/lib/calcul-talon";
 import { dynacomCumulativeTalon, isDynacomCumulativeRow } from "@/lib/dynacom-cumulative-talon";
 import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
@@ -136,7 +137,11 @@ export default function TalonTab({ messier = false }) {
     const jobs = (jobsByEmp.get(profile.id) || []).filter((j) => ccqWeekOf(j.job_date).key === week.key);
     // A stub kept in the register (imported or validated against the real one) is shown as is.
     const kept = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key && r.imported_talon);
-    if (kept) return { kind: "imported", talon: kept.imported_talon };
+    if (kept) {
+      // A Calcul talon kept before V2.4.365 gets its 2e-contribution line and the ceilings on the bases from the ledger.
+      const upgraded = upgradeCalculTalon(kept.imported_talon, { opening: openingFor(profile.id, week.start), closing: snapshotFromRow(kept), rules: rulesForPayWeek(dayjs(week.start).format("YYYY-MM-DD")) });
+      return { kind: "imported", talon: upgraded };
+    }
     // The Dynacom cumulative (end of week 42) is not a talon: shown like a kept one, Cumulatif column only.
     const cumulative = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key && isDynacomCumulativeRow(r));
     if (cumulative) return { kind: "imported", cumulative: true, talon: dynacomCumulativeTalon(cumulative, { profile, week }) };

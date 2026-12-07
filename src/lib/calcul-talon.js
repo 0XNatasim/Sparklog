@@ -2,6 +2,9 @@
 // ({ header, transactions[], sommaire[] }, the same shape as an imported talon) so the Talons tab can
 // show exactly what Calcul computed instead of recalculating from the approved jobs. Pure.
 import { printedPayLines } from "../payroll/earnings";
+import { printedBaseGains } from "../payroll/base-gains";
+import { getRules } from "../payroll/rules/index";
+import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
 import { payTotals } from "./payroll-closing";
 import { EMPLOYER_CCQ_NUMBER } from "./paystub";
 
@@ -36,6 +39,50 @@ const SOMMAIRE = [
   ["medicInsurance", "Assurance MÉDIC"],
   ["kmIndemnity", "Indemnité KM (utilisation véhicule personnel)"],
 ];
+
+// Rule set of the year a pay week starting on `weekStart` (YYYY-MM-DD) is paid in (the scale in force, else the
+// latest earlier one — the same choice the pay run makes).
+export function rulesForPayWeek(weekStart) {
+  const { taxYear } = resolveTaxYear(payYearForWeek(weekStart));
+  const found = getRules(taxYear, "QC");
+  return found.ok ? found.rules : null;
+}
+
+// Version of the printed Sommaire: 2 prints the 2e contribution and the ceilings on the bases (V2.4.365).
+export const CALCUL_SOMMAIRE_VERSION = 2;
+
+// The employer's stub prints « Gains AE » / « Gains RRQ » stopped at their ceilings and the part above the
+// MGA on « Gains supplémentaires RRQ2 », and the 2e contribution on its own line once it has moved. Returns
+// the Sommaire rows with those lines (same row shape as the rest).
+function withCeilingLines(sommaire, { opening, closing, rules }) {
+  if (!rules) return sommaire;
+  const gains = printedBaseGains(opening, closing, rules);
+  const rrq2Moved = Math.abs(round2(n2(closing.rrq2Employee) - n2(opening.rrq2Employee))) > 0;
+  const out = [];
+  for (const row of sommaire) {
+    if (row.key === "insurableIncomeEI") out.push({ ...row, ...gains.ei });
+    else if (row.key === "pensionableIncomeRRQ") {
+      out.push({ ...row, ...gains.rrq });
+    } else out.push(row);
+    if (row.key === "rrqEmployee" && (rrq2Moved || n2(closing.rrq2Employee) > 0)) {
+      out.push({ key: "rrq2Employee", description: "2e Contr. Au RRQ", periode: round2(n2(closing.rrq2Employee) - n2(opening.rrq2Employee)), cumulatif: round2(closing.rrq2Employee) });
+    }
+    if (row.key === "pensionableIncomeRRQ" && gains.rrq2.cumulatif > 0) {
+      out.push({ key: null, description: "Gains supplémentaires RRQ2", periode: gains.rrq2.periode, cumulatif: gains.rrq2.cumulatif });
+    }
+  }
+  return out;
+}
+const n2 = (v) => Number(v) || 0;
+
+// A Calcul talon kept before V2.4.365 has no 2e-contribution line and prints the raw bases. Rebuild those
+// lines from the ledger snapshots (opening = the week before, closing = this week); anything else is returned
+// as is. Pure and idempotent.
+export function upgradeCalculTalon(talon, { opening, closing, rules }) {
+  if (!talon || talon.header?.source !== "calcul" || (talon.header.sommaireVersion || 1) >= CALCUL_SOMMAIRE_VERSION) return talon;
+  if (!closing || !rules) return talon;
+  return { ...talon, header: { ...talon.header, sommaireVersion: CALCUL_SOMMAIRE_VERSION }, sommaire: withCeilingLines(talon.sommaire || [], { opening: opening || {}, closing, rules }) };
+}
 
 export function buildCalculTalon({ opening = {}, closing, result, ccq = null, reimb = {}, pay = {}, employee = {}, week = {}, reference = "", payDate = "" }) {
   const n = (v) => Number(v) || 0;
@@ -82,8 +129,11 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
   }
 
   const totals = result?.employee ? payTotals(result, ccq, reimb) : null;
+  const rules = rulesForPayWeek(week.periodStart || week.periodEnd);
+  const printed = rules ? withCeilingLines(sommaire, { opening, closing, rules }) : sommaire;
   const header = {
     source: "calcul",
+    sommaireVersion: rules ? CALCUL_SOMMAIRE_VERSION : 1,
     employeeNumber: employee.employee_number || "",
     name: employee.full_name || "",
     ccqNumber: EMPLOYER_CCQ_NUMBER, // the employer's, like Dynacom's stubs
@@ -96,5 +146,5 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     retenues: totals ? fmt(totals.totalRetenues) : "",
     paieNette: totals ? fmt(totals.netPlusReimb) : "",
   };
-  return { header, transactions, sommaire };
+  return { header, transactions, sommaire: printed };
 }

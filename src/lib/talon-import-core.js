@@ -38,6 +38,7 @@ const SOMMAIRE_CANON = [
   { re: /^taxe de vente/, key: "insuranceSalesTax", label: "Taxe de vente assurance" },
   { re: /^impot quebec/, key: "quebecTax", label: "Impôt Québec" },
   { re: /^impot federal/, key: "federalTax", label: "Impôt Fédéral" },
+  { re: /^2e contr.* rrq/, key: "rrq2Employee", label: "2e Contr. Au RRQ" },
   { re: /^contr.* ae/, key: "eiEmployee", label: "Contr. à AE" },
   { re: /^contr.* rrq/, key: "rrqEmployee", label: "Contr. au RRQ" },
   { re: /^contr.* rqap/, key: "rqapEmployee", label: "Contr. au RQAP" },

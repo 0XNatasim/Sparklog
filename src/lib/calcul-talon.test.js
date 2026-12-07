@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildClosing } from "./payroll-closing";
-import { buildCalculTalon } from "./calcul-talon";
+import { buildCalculTalon, rulesForPayWeek, upgradeCalculTalon, CALCUL_SOMMAIRE_VERSION } from "./calcul-talon";
 import { legacyTalonSheet } from "./legacy-talon-render";
 import { EMPLOYER_CCQ_NUMBER, stubSheetHtml } from "./paystub";
 
@@ -74,5 +74,43 @@ describe("buildCalculTalon — paie fixe (talon D0038-0002, Personne Alpha)", ()
       "Gains RQAP": [2040, 57120], "Contr. au RQAP": [8.77, 245.56],
     });
     expect(stub.header).toMatchObject({ gains: "2,040.00", retenues: "643.24", paieNette: "1,396.76" });
+  });
+});
+
+// Week past both yearly ceilings (invented figures): the employer's stub stops « Gains AE » / « Gains RRQ » at
+// the ceilings, prints the 2e contribution on its own line and the part above the MGA on « Gains supplémentaires RRQ2 ».
+describe("buildCalculTalon — semaine au-delà des plafonds (2e cotisation RRQ)", () => {
+  const week = { periodStart: "2026-11-29", periodEnd: "2026-12-05", weekNo: 50 };
+  const open = { regularEarnings: 60000, insurableIncomeEI: 72000, pensionableIncomeRRQ: 79000, rrqEmployee: 4479.3, rrq2Employee: 100, eiEmployee: 895.7 };
+  const close = { ...open, regularEarnings: 62000, insurableIncomeEI: 75000, pensionableIncomeRRQ: 82000, rrq2Employee: 226.18 };
+  const built = buildCalculTalon({ opening: open, closing: close, result: { gross: { total: 2000 }, employee: { rrq: { total: 126.18 } } }, reimb: {}, pay: { regularHours: 40, baseRate: 50 }, employee: {}, week, reference: "D1", payDate: "2026-12-10" });
+  const row = (d) => built.sommaire.find((r) => r.description === d);
+
+  it("prints the 2e contribution right after the RRQ line, with its running total", () => {
+    const names = built.sommaire.map((r) => r.description);
+    expect(names.indexOf("2e Contr. Au RRQ")).toBe(names.indexOf("Contr. au RRQ") + 1);
+    expect(row("2e Contr. Au RRQ")).toMatchObject({ key: "rrq2Employee", periode: 126.18, cumulatif: 226.18 });
+  });
+  it("stops the bases at their ceilings and shows the RRQ2 base", () => {
+    expect(row("Gains AE")).toMatchObject({ periode: 0, cumulatif: 68900 });
+    expect(row("Gains RRQ")).toMatchObject({ periode: 0, cumulatif: 74600 });
+    expect(row("Gains supplémentaires RRQ2")).toMatchObject({ periode: 3000, cumulatif: 7400 });
+    expect(built.header.sommaireVersion).toBe(CALCUL_SOMMAIRE_VERSION);
+  });
+  it("rebuilds the same lines on a talon kept before the change, once, and leaves other talons alone", () => {
+    const old = { header: { ...built.header, sommaireVersion: undefined }, transactions: built.transactions,
+      sommaire: built.sommaire.filter((r) => r.description !== "2e Contr. Au RRQ" && r.description !== "Gains supplémentaires RRQ2")
+        .map((r) => (r.description === "Gains AE" ? { ...r, periode: 3000, cumulatif: 75000 } : r.description === "Gains RRQ" ? { ...r, periode: 3000, cumulatif: 82000 } : r)) };
+    const rules = rulesForPayWeek(week.periodStart);
+    const up = upgradeCalculTalon(old, { opening: open, closing: close, rules });
+    expect(up.sommaire).toEqual(built.sommaire);
+    expect(upgradeCalculTalon(up, { opening: open, closing: close, rules })).toBe(up);
+    const imported = { header: { source: "import" }, sommaire: [{ description: "Gains AE", periode: 5, cumulatif: 5 }] };
+    expect(upgradeCalculTalon(imported, { opening: open, closing: close, rules })).toBe(imported);
+  });
+  it("a week below the ceilings prints no 2e line and the plain bases", () => {
+    const low = buildCalculTalon({ opening: { insurableIncomeEI: 1000, pensionableIncomeRRQ: 1000 }, closing: { insurableIncomeEI: 3000, pensionableIncomeRRQ: 3000, rrqEmployee: 50 }, result: { gross: { total: 2000 }, employee: { rrq: { total: 50 } } }, reimb: {}, pay: { regularHours: 40, baseRate: 50 }, employee: {}, week, reference: "D2", payDate: "2026-12-10" });
+    expect(low.sommaire.some((r) => r.description === "2e Contr. Au RRQ" || r.description === "Gains supplémentaires RRQ2")).toBe(false);
+    expect(low.sommaire.find((r) => r.description === "Gains AE")).toMatchObject({ periode: 2000, cumulatif: 3000 });
   });
 });
