@@ -1,5 +1,6 @@
 import { supabase } from "@/supabaseClient";
 import { compressImage } from "@/lib/ocr";
+import { fileInMemory } from "@/lib/file-in-memory";
 import { withTimeout } from "@/lib/utils";
 
 // Files of an accident file (0123): pictures (compressed to JPEG) and documents, in the private
@@ -75,7 +76,7 @@ export async function uploadAccidentFile(accidentId, file) {
   const info = classifyAccidentFile(file);
   if (!info) throw new Error("accident_file_type");
   const path = accidentFilePath(accidentId, crypto.randomUUID(), info.ext);
-  const blob = info.kind === "image" ? await compressImage(file) : file;
+  const blob = info.kind === "image" ? await compressImage(file) : await fileInMemory(file, info.mime);
   if (!blob || !(blob.size > 0)) throw new Error("accident_file_unreadable");
   const { error: uploadError } = await withTimeout(supabase.storage.from(ACCIDENT_BUCKET).upload(path, blob, { contentType: info.mime, upsert: false }), 60000);
   if (uploadError) throw uploadError;

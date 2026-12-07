@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-05 (V2.4.364).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-07 (V2.4.365).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.365 — PDF depuis un téléphone Android.** Ajouter un PDF dans une référence (ou en pièce jointe d'une communication, ou au registre d'accidents) donnait tout de suite « Problème de connexion » sur Android. C'est réglé : réessayez simplement d'ajouter le PDF.
 - 🟢 **V2.4.364 — Dépôt public nettoyé (Loi 25).** Plus aucun nom d'employé ni détail de paie d'une personne dans les fichiers actuels ; une règle l'interdit maintenant partout. **À décider :** l'historique Git garde les anciennes versions — réécrire l'historique ou rendre le dépôt privé.
 - 🟠 **V2.4.363 — « Ajuster les heures » : retour sans avantages.** La fenêtre a une 4e ligne, **Retour sans avantages** : des heures payées au taux simple, **sans avantages sociaux ni équipement de sécurité** (comme l'heure de ton talon de la semaine 46). Elle s'ajoute au résultat affiché. **À faire :** appliquer la migration 0172 avant de publier.
 - 🟢 **V2.4.362 — « Ajuster les heures » ne double plus une semaine par erreur.** Ce que tu tapes **s'ajoute** aux heures déjà calculées (ce n'est pas le nouveau total) : pour corriger, tape seulement la différence. La fenêtre montre maintenant « Heures calculées », « Ajustement » et « Après l'ajustement », et demande de cocher une confirmation quand tu ajoutes au moins la moitié des heures de la semaine (les heures d'une semaine doublées par erreur). Rien à faire de ton côté. Une semaine a été rouverte le 2026-12-04 : il reste à la comptabiliser de nouveau, sans ajuster.

@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.364 (2026-12-05).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.365 (2026-12-07).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.365 — PDF uploads from Android fixed.** A PDF picked from Google Drive or « Fichiers » on Android failed at once with « connection problem » (Chrome refuses to send that kind of file handle). References, Communications attachments and accident-register files are now read into memory before sending. No migration.
 - **V2.4.364 — Public repository cleaned (Law 25).** Employee names and per-person pay details removed from the docs, comments and test data; a rule now forbids them in any file. Git history still holds old versions. No migration.
 - **V2.4.363 — Adjust the return paid without benefits.** « Adjust hours » (Payroll week) now has a fourth line, **Return without benefits**: hours paid at the plain rate with no social benefits, no safety equipment (as on the owner's own talon of week 46). It adds to the result shown in the window. Apply migration 0172 before publishing (before it, the three other lines keep working).
 - **V2.4.362 — « Adjust hours » can no longer double a week by mistake.** What is typed in Payroll week › Adjust hours is ADDED to the calculated hours (not a new total). The window now shows « Hours calculated », « Adjustment » and « After adjustment », says it in the text, and when the adjustment is at least half of the calculated hours it asks for a confirmation (typing a week's total again doubled its hours). No migration.

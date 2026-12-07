@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import ReferenceContent from "@/components/ReferenceContent";
 import { friendlyErrorMessage } from "@/lib/error-messages";
+import { fileInMemory } from "@/lib/file-in-memory";
 import { prepareEvidenceImage } from "@/lib/evidence-file";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
 import {
@@ -224,7 +225,7 @@ export default function ReferencesManager() {
     if (!file) return;
     setError("");
     await run(`upload-${index}`, async () => {
-      let body = file;
+      let body;
       let contentType = file.type;
       let uploadName = file.name;
       if (kind === "image") {
@@ -235,6 +236,7 @@ export default function ReferencesManager() {
       } else {
         if (file.type !== "application/pdf" || !(await hasPdfHeader(file))) throw new Error("reference_file_type_invalid");
         if (file.size > REFERENCE_FILE_MAX_BYTES) throw new Error("reference_file_too_large");
+        body = await fileInMemory(file, "application/pdf");
       }
       const path = referenceFilePath(uploadName);
       check(await withTimeout(supabase.storage.from(REFERENCE_BUCKET).upload(path, body, { contentType, upsert: false }), 90000));
