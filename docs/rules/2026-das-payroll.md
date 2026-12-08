@@ -43,6 +43,24 @@ real employees or timecards, and does not compute finalized pay.
 | Federal tables (QC) | T4032-QC / T4008-QC | |
 | Federal validation | PDOC | Result comparison oracle |
 
+## Source citations read from the documents (2026-12)
+
+Files are in `docs/reference/` and `tests/` (index: `docs/reference/README.md`).
+
+- **CRA T4127, January 2027 edition** (`docs/reference/t4127-01-27f.pdf`) — factor **K2 / K2Q**, note (p. 10) and
+  K2Q note (p. 14): once the employee has paid the annual maximum QPP / EI contribution (or reaches it in the pay
+  period), the federal credit uses the **annual maximum base contribution** for the rest of the year (same for the QPIP
+  premium), not the period contribution × P. Engine: `federal-tax.js` (`rrqMaxReached` / `eiMaxReached` /
+  `rqapMaxReached`). 2027 figures in the same document: MGAP 76 700 $, exemption 3 500 $, QPP base 5,30 % (max
+  3 879,60 $), first additional 1 % (max 732 $), EI Québec premium max 913,32 $, QPIP 0,43 % (max 455,80 $), brackets in
+  Table 8.1.
+- **Revenu Québec TP-1015.F (2026-01)** (`tests/TP-1015.F(2026-01).pdf`) — p. 12-14: I = P × (G − F − H − CSA) − J − J1;
+  CSA = CS × [(S3 − B2) ÷ S3]; CS = C × (0,01 ÷ 0,0630) + C2, so the **second additional QPP contribution is deducted**
+  (annualised by P) — the engine does the same. H = 0,06 × D up to 1 450 $ ÷ P (a 6 % rule: the engine currently
+  deducts min(1 450 $, annual gross) — to fix: open point in CLAUDE.md §6.3). p. 38-39: C = min(4 479,30 $ × PM/12 − A5,
+  0,063 × [S3 − 3 500 $ ÷ P]); C2 = min(416 $ × PM/12 − A8, 0,04 × (S5 + S3 − W)), W = max(S5, 74 600 $ × PM/12).
+- No Québec credit for QPP / EI / QPIP contributions exists in TP-1015.F (only personal credits E): the engine matches.
+
 ## Placeholder constants register
 
 Every constant below lives in `src/payroll/rules/2026.js` and is marked

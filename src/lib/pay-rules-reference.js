@@ -23,6 +23,8 @@ export const PAY_RULE_DOCS = {
   tp1015g: { label: "Revenu Québec — TP-1015.G (2026-01)", url: `${REPO}docs/reference/TP-1015.G(2026-01).pdf` },
   tp1015f: { label: "Revenu Québec — TP-1015.F (2026-01)", url: `${REPO}tests/TP-1015.F(2026-01).pdf` },
   t4127: { label: "ARC — T4127 (janvier 2026)", url: `${REPO}tests/t4127-01-26f.pdf` },
+  t4127y27: { label: "ARC — T4127 (janvier 2027)", url: `${REPO}docs/reference/t4127-01-27f.pdf` },
+  referenceIndex: { label: "docs/reference/README.md (index des documents sources)", url: `${REPO}docs/reference/README.md` },
   rules: { label: "docs/rules/compensation-rules.md", url: `${REPO}docs/rules/compensation-rules.md` },
   eiAct: { label: "Loi sur l'assurance-emploi (L.C. 1996, ch. 23)", url: "https://laws-lois.justice.gc.ca/fra/lois/e-5.6/" },
 };
@@ -152,7 +154,7 @@ export function payRulesReference(lang = "fr", context = {}) {
         { id: "rqap", label: "RQAP", value: L(`${pct(RQAP.employeeRate, 3)} salarié · ${pct(RQAP.employerRate, 3)} employeur (max ${money(RQAP.maxInsurableEarnings, 0)})`, `${pct(RQAP.employeeRate, 3)} employee · ${pct(RQAP.employerRate, 3)} employer (max ${money(RQAP.maxInsurableEarnings, 0)})`), status: "source", sources: [["tp1015f", ""]] },
         { id: "tax", label: L("Impôt fédéral et du Québec", "Federal and Québec income tax"), value: L("Tables 2026 (T4127, TP-1015.F)", "2026 tables (T4127, TP-1015.F)"),
           detail: L(`TD1 / TP-1015.3 saisis pour ${taxForms.filled} employé(s) sur ${taxForms.total} ; les autres prennent le montant personnel de base. ${where}`, `TD1 / TP-1015.3 entered for ${taxForms.filled} of ${taxForms.total} employee(s); the others get the basic personal amount. ${where}`),
-          status: taxForms.total > 0 && taxForms.filled >= taxForms.total ? "source" : taxForms.filled > 0 ? "review" : "missing", sources: [["t4127", ""], ["tp1015f", ""]] },
+          status: taxForms.total > 0 && taxForms.filled >= taxForms.total ? "source" : taxForms.filled > 0 ? "review" : "missing", sources: [["t4127", ""], ["t4127y27", "K2 / K2Q p. 10 et 14 : crédits AE / RRQ / RQAP au maximum annuel une fois atteint"], ["tp1015f", "CSA p. 13-14 : 2e cotisation RRQ déduite ; C2 p. 38"]] },
         { id: "fss", label: L("Fonds des services de santé (FSS)", "Health services fund (FSS)"), value: L(`${pct(FSS.general.lowRate)} à ${pct(FSS.general.highRate)} selon la masse salariale`, `${pct(FSS.general.lowRate)} to ${pct(FSS.general.highRate)} depending on payroll`), status: "source", sources: [["tp1015f", ""]] },
         { id: "cnt", label: L("Normes du travail (CNT)", "Labour standards (CNT)"), value: L(`${pct(LABOUR_STANDARDS.rate)} jusqu'à ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} par employé`, `${pct(LABOUR_STANDARDS.rate)} up to ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} per employee`), status: "source", sources: [["tp1015g", "§ 7"]] },
         { id: "fdrcmo", label: "FDRCMO", value: L(`${pct(WORKFORCE_FUND.rate, 0)} si la masse salariale dépasse ${money(WORKFORCE_FUND.payrollThreshold, 0)}`, `${pct(WORKFORCE_FUND.rate, 0)} when payroll exceeds ${money(WORKFORCE_FUND.payrollThreshold, 0)}`),
