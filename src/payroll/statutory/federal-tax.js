@@ -16,7 +16,7 @@ export function calculateFederalTax({
   taxableThisPeriod, // cents
   periodsPerYear,
   rules,
-  credits, // { rrqBaseCents, eiCents, rqapCents } — employee period contributions
+  credits, // { rrqBaseCents, eiCents, rqapCents, rrqMaxReached, eiMaxReached, rqapMaxReached } — period contributions + « limited by the annual maximum »
   td1ClaimAmount, // dollars; defaults to basic personal amount
   annualDeductions = 0, // cents (RRSP, union dues, …) applied annually
   additionalTax = 0, // dollars per period (TD1 extra tax)
@@ -37,9 +37,12 @@ export function calculateFederalTax({
   // NOT the full base+enhancement maximum. (credits.rrqBaseCents already carries the
   // base-only period portion.) Source: CRA T4127 factor K2 (QPP).
   const rrqCreditMax = rules.rrq.tier1.baseMaximum ?? rules.rrq.tier1.employeeMaximum;
-  const annualRrq = Math.min(P * toDollars(credits?.rrqBaseCents || 0), rrqCreditMax);
-  const annualEi = Math.min(P * toDollars(credits?.eiCents || 0), rules.ei.employeeMaximum);
-  const annualRqap = Math.min(P * toDollars(credits?.rqapCents || 0), rules.rqap.employeeMaximum);
+  // T4127 (factor K2, note; January 2027 edition p. 10 and 14): once an employee has paid the annual maximum
+  // (or reaches it in this very pay period), the credit uses the MAXIMUM annual base contribution for the
+  // rest of the year, not the (now zero or clamped) contribution of the period times P.
+  const annualRrq = credits?.rrqMaxReached ? rrqCreditMax : Math.min(P * toDollars(credits?.rrqBaseCents || 0), rrqCreditMax);
+  const annualEi = credits?.eiMaxReached ? rules.ei.employeeMaximum : Math.min(P * toDollars(credits?.eiCents || 0), rules.ei.employeeMaximum);
+  const annualRqap = credits?.rqapMaxReached ? rules.rqap.employeeMaximum : Math.min(P * toDollars(credits?.rqapCents || 0), rules.rqap.employeeMaximum);
 
   const K1 = r.lowestRate * claim; // TD1 personal credits
   const K2 = r.lowestRate * (annualRrq + annualEi + annualRqap); // contribution credits
