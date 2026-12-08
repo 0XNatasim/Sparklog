@@ -15,16 +15,16 @@ import { RULE_VERSION, RRQ, EI, RQAP, FSS, LABOUR_STANDARDS, WORKFORCE_FUND } fr
 
 const REPO = "https://github.com/0XNatasim/Sparklog/blob/main/";
 export const PAY_RULE_DOCS = {
-  convention: { label: "Convention collective ICI 2025-2029 (ACQ)", url: `${REPO}docs/reference/convention-collective-ici-2025-2029.pdf` },
-  acq: { label: "ACQ — Taux horaires suggérés, 26 avril 2026", url: `${REPO}docs/reference/acq-grilles-taux-ici-2026-04-26.pdf` },
-  ccqTaxable: { label: "CCQ — Avantages imposables ICI 2026-2027", url: `${REPO}tests/Tableau-Institutionnel-Commercial-2026-2027.pdf` },
+  convention: { label: "Convention collective ICI 2025-2029 (ACQ)", url: `${REPO}sources/convention-collective-ici-2025-2029.pdf` },
+  acq: { label: "ACQ — Taux horaires suggérés, 26 avril 2026", url: `${REPO}sources/acq-grilles-taux-ici-2026-04-26.pdf` },
+  ccqTaxable: { label: "CCQ — Avantages imposables ICI 2026-2027", url: `${REPO}sources/Tableau-Institutionnel-Commercial-2026-2027.pdf` },
   ccqDues: { label: "CCQ — Cotisations syndicales", url: "https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux/cotisations-syndicales" },
   ccqMay2026: { label: "CCQ — Rapport mensuel de mai 2026 (20 avril 2026)", url: "https://www.ccq.org/fr-CA/Nouvelles/2026/cc-rapport-mensuel-mai-2026" },
-  tp1015g: { label: "Revenu Québec — TP-1015.G (2026-01)", url: `${REPO}docs/reference/TP-1015.G(2026-01).pdf` },
-  tp1015f: { label: "Revenu Québec — TP-1015.F (2026-01)", url: `${REPO}tests/TP-1015.F(2026-01).pdf` },
-  t4127: { label: "ARC — T4127 (janvier 2026)", url: `${REPO}tests/t4127-01-26f.pdf` },
-  t4127y27: { label: "ARC — T4127 (janvier 2027)", url: `${REPO}docs/reference/t4127-01-27f.pdf` },
-  referenceIndex: { label: "docs/reference/README.md (index des documents sources)", url: `${REPO}docs/reference/README.md` },
+  tp1015g: { label: "Revenu Québec — TP-1015.G (2026-01)", url: `${REPO}sources/TP-1015.G(2026-01).pdf` },
+  tp1015f: { label: "Revenu Québec — TP-1015.F (2026-01)", url: `${REPO}sources/TP-1015.F(2026-01).pdf` },
+  t4127: { label: "ARC — T4127 (janvier 2026)", url: `${REPO}sources/t4127-01-26f.pdf` },
+  t4127y27: { label: "ARC — T4127 (janvier 2027)", url: `${REPO}sources/t4127-01-27f.pdf` },
+  referenceIndex: { label: "sources/README.md (index des documents sources)", url: `${REPO}sources/README.md` },
   rules: { label: "docs/rules/compensation-rules.md", url: `${REPO}docs/rules/compensation-rules.md` },
   eiAct: { label: "Loi sur l'assurance-emploi (L.C. 1996, ch. 23)", url: "https://laws-lois.justice.gc.ca/fra/lois/e-5.6/" },
 };

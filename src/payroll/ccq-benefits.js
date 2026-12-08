@@ -32,7 +32,7 @@
 //   3. Avantage imposable additionnel — 3,377 $/h, same for every level of the
 //      trade (the CCQ does not vary it by apprenticeship period). It INCREASES the
 //      RRQ pensionable + Québec taxable bases. Source: CCQ ICI 2026-2027 table
-//      (tests/Tableau-Institutionnel-Commercial-2026-2027.pdf, ligne Électricien).
+//      (sources/Tableau-Institutionnel-Commercial-2026-2027.pdf, ligne Électricien).
 //
 //   4. Indemnité de congés (vacances 6% + fériés 5,5% + maladie 1,5% = 13% of the
 //      base wage). It is pensionable (RRQ) + insurable (EI/RQAP) + Québec taxable.
@@ -69,7 +69,7 @@ export const CCQ_ELECTRICIAN_IC_C3 = {
   // cotisation patronale « avantages sociaux » par heure travaillée. Celle-ci est
   // affichée au talon comme un gain imputé puis retirée (écriture nulle : ni argent,
   // ni assiette fiscale). Source : ACQ, « Taux horaires suggérés de la main-d'œuvre »,
-  // 26 avril 2026 (docs/reference/acq-grilles-taux-ici-2026-04-26.pdf), ligne
+  // 26 avril 2026 (sources/acq-grilles-taux-ici-2026-04-26.pdf), ligne
   // Électricien, colonne (8) Avantages sociaux : compagnon 8,875 $, apprentis 7,955 $.
   levels: {
     journeyman:  { label: "Compagnon",  hourlyWage: 50.79, employeePensionRate: 0.09,  employerSocialBenefitPerHour: 8.875 },

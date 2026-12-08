@@ -20,8 +20,9 @@ export function calculateQuebecTax({
 }) {
   const r = rules.quebecTax;
   const P = periodsPerYear;
-  // Worker deduction (déduction pour travailleur) reduces the taxable base.
-  const workerDeduction = Math.min(r.workerDeduction, P * toDollars(taxableThisPeriod));
+  // Worker deduction (déduction pour travailleur) reduces the taxable base: 6 % of the annual gross, capped
+  // at the yearly maximum (TP-1015.F p. 13: H = 0,06 × D, at most 1 450 $ ÷ P per period).
+  const workerDeduction = Math.min(r.workerDeduction, 0.06 * P * toDollars(taxableThisPeriod));
   const Y = P * toDollars(taxableThisPeriod) - toDollars(annualDeductions) - workerDeduction;
   if (Y <= 0) {
     return { taxCents: Math.max(0, toCents(additionalTax)), explanation: { module: "quebecTax", annualTaxable: money(0), note: "No taxable income" } };
