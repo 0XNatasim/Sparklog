@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.366 (2026-12-07).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.367 (2026-12-08).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.367 — Source documents in the repository.** The CRA T4127 (January 2027) is now in `docs/reference/`, with an index of every source document (`docs/reference/README.md`) and the pages that justify each rule; the pay-rules sheet cites them. The TP-1015.F confirms the Québec income-tax method used by the engine. Documentation only: no calculation changes.
 - **V2.4.366 — Federal tax past the yearly ceilings.** Once the QPP / EI / QPIP maximums are reached, the federal credit now keeps the annual maximum (CRA T4127 note on factor K2) instead of dropping to zero, which raised the weekly federal tax by about $10 for a high earner. Posted talons keep their amount. No migration. The Québec side is still to confirm.
 - **V2.4.365 — Talon: 2nd RRQ contribution and ceilings.** The Calcul talon now prints the « 2e Contr. Au RRQ » line (it was in the Retenues total but not itemized), stops « Gains AE » / « Gains RRQ » at their yearly ceilings and shows « Gains supplémentaires RRQ2 », like the employer's own stub. Talons already kept are rebuilt when shown. The comparison with a real talon uses the same rule. Display only: no pay amount changes, no migration.
 - **V2.4.364 — Public repository cleaned (Law 25).** Employee names and per-person pay details removed from the docs, comments and test data; a rule now forbids them in any file. Git history still holds old versions. No migration.

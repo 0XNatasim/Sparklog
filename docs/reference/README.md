@@ -1,0 +1,41 @@
+# Documents sources de la paie
+
+Index des documents officiels qui servent de référence aux règles de paie. Un document n'est cité dans le code ou
+dans `docs/rules/` que s'il est ici. **Dépôt public : seulement des documents publics** (jamais un talon, un
+cumulatif, un relevé de masse salariale ni rien qui contienne un NAS, un nom ou un montant d'une personne).
+
+## Dans ce dossier (`docs/reference/`)
+
+| Fichier | Source | Utilisé pour |
+|---|---|---|
+| `convention-collective-ici-2025-2029.pdf` | Convention collective ICI 2025-2029 (ACQ) | 8 h / 40 h, temps supp., repas, 13 %, retraite, annexe C |
+| `acq-grilles-taux-ici-2026-04-26.pdf` | ACQ — taux horaires suggérés, 26 avril 2026 | grille de salaires par niveau |
+| `TP-1015.G(2026-01).pdf` | Revenu Québec — guide de l'employeur | FSS, FDRCMO, CNT, versements |
+| `t4127-01-27f.pdf` | ARC — T4127, **janvier 2027** | facteur K2 / K2Q (crédits AE, RRQ, RQAP au maximum annuel, p. 10 et 14), F5Q (p. 12), chiffres 2027 (MGAP 76 700 $, RRQ, AE, RQAP, tableau 8.1) |
+| `ccq-industry-calendar-2026.pdf` / `.md` | CCQ — calendrier de l'industrie 2026 | fériés et congés de la construction |
+| `formation-hilo-field-2024-08-20.pdf` / `.md`, `explications-des-defis-hilo.pdf` | documents tiers (Hilo) | formation des installateurs (pas une règle de paie) |
+
+## Dans `tests/` (rangés là historiquement, à ne pas déplacer sans mettre à jour les liens du code)
+
+| Fichier | Source | Utilisé pour |
+|---|---|---|
+| `TP-1015.F(2026-01).pdf` | Revenu Québec — formules de retenue à la source | impôt du Québec (I, CSA p. 13-14, H, C et C2 p. 38-39), RRQ, RQAP |
+| `t4127-01-26f.pdf`, `t4127-jul-26f.pdf` | ARC — T4127, janvier et juillet 2026 | impôt fédéral 2026 |
+| `t4032-qc-1-26f.pdf` | ARC — T4032-QC | tables fédérales pour le Québec |
+| `Tableau-Institutionnel-Commercial-2026-2027.pdf` (+ GCV, Industriel, Résidentiel) | CCQ — avantages imposables 2026-2027 | avantage imposable MÉDIC, retenues |
+
+## Résultats de lecture à retenir
+
+- **T4127 janvier 2027, K2 / K2Q** : une fois la cotisation maximale AE / RPC-RRQ / RQAP atteinte (ou la semaine où elle
+  l'est), le crédit fédéral utilise la cotisation annuelle maximale de base, pas la cotisation de la période × P
+  (moteur : `src/payroll/statutory/federal-tax.js`, V2.4.366).
+- **TP-1015.F, p. 13-14** : le revenu imposable du Québec se calcule avec I = P × (G − F − H − CSA) − J − J1 et
+  CSA = CS × [(S3 − B2) ÷ S3], CS = C × (0,01 ÷ 0,0630) + C2 : la **2e cotisation supplémentaire (C2) est déduite**,
+  annualisée par P, comme le fait le moteur. H = 6 % du salaire brut, jusqu'à 1 450 $ par année.
+
+## À ajouter quand ils sortent ou si on les veut ici
+
+Documents publics qui ont servi mais ne sont pas encore dans le dépôt (ils sont dans le Drive du propriétaire) :
+Loi D-8.3 (fonds de développement des compétences), Sommaire 1 RLZ-1.S (2025-10) et son guide RLZ-1.S.G.
+À publier dès qu'ils paraissent : TP-1015.F 2027 (Revenu Québec, décembre), T4032-QC 2027 (ARC), grille de salaires CCQ
+applicable à partir du 25 avril 2027, taux de cotisation RRQ / RQAP / AE 2027.
