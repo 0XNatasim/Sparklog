@@ -108,7 +108,9 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     line("Équipement de sécurité", safety, n(ytd.safetyEquipment) + safety, "gain"),
     line("Impôt Québec", n(emp.quebecTax), n(ytd.quebecTax) + n(emp.quebecTax), "ded"),
     line("Impôt Fédéral", n(emp.federalTax), n(ytd.federalTax) + n(emp.federalTax), "ded"),
-    line("Contr. au RRQ", n(emp.rrq.total), n(ytd.rrqEmployee) + n(emp.rrq.total), "ded"),
+    line("Contr. au RRQ", n(emp.rrq.baseAndFirstAdditional), n(ytd.rrqEmployee) + n(emp.rrq.baseAndFirstAdditional), "ded"),
+    // 2e cotisation (above the MGA): printed on its own line once it has moved, like the employer's stub.
+    n(emp.rrq.secondAdditional) || n(ytd.rrq2Employee) ? line("2e Contr. Au RRQ", n(emp.rrq.secondAdditional), n(ytd.rrq2Employee) + n(emp.rrq.secondAdditional), "ded") : null,
     line("Contr. à AE", n(emp.ei), n(ytd.eiEmployee) + n(emp.ei), "ded"),
     line("Contr. au RQAP", n(emp.rqap), n(ytd.rqapEmployee) + n(emp.rqap), "ded"),
     line("Av. sociaux CCQ (déd.) — retraite", pension, n(ytd.ccqBenefitsDeduction) + pension, "ded"),

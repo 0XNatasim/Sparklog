@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-05, V2.4.364)
+## 6. À faire / à préciser (mis à jour 2026-12-07, V2.4.365)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.365 (technique).** Talon Calcul : 2e cotisation RRQ et plafonds (constat du 2026-12-07 en comparant le talon Sparklog et le vrai talon d'une semaine au-delà des plafonds : gains et retenues totales s'expliquaient, mais le talon Sparklog n'imprimait pas la 2e cotisation, qui était pourtant dans « Retenues », et affichait les gains AE / RRQ bruts). `src/payroll/base-gains.js` : `printedBaseGains(opening, closing, rules)` = comme le talon de l'employeur, « Gains AE » s'arrête au maximum assurable, « Gains RRQ » au MGA, et ce qui dépasse le MGA (jusqu'au MSGA) va sur « Gains supplémentaires RRQ2 ». `calcul-talon.js` : `withCeilingLines` (ligne « 2e Contr. Au RRQ » juste après « Contr. au RRQ » quand elle a bougé ou que son cumul est positif ; gains plafonnés ; ligne RRQ2), `rulesForPayWeek(début de semaine)` (barème de l'année de paie, repli sur le dernier barème antérieur comme le calcul), `CALCUL_SOMMAIRE_VERSION = 2` écrit dans `header.sommaireVersion`, `upgradeCalculTalon(talon, { opening, closing, rules })` (un talon Calcul gardé avant cette version est reconstruit à l'affichage depuis le registre : `TalonTab.jsx`, idempotent, ne touche jamais un talon importé). `paystub.js` (talon à l'écran) : « Contr. au RRQ » = 1re cotisation seulement, 2e cotisation sur sa ligne. `talon-compare.js` : `compareWithTalon({ …, rules })` compare « Gains AE / RRQ » plafonnés et la clé `rrq2Employee` ; `talon-import-core.js` : « 2e Contr. Au RRQ » → `rrq2Employee`. Aucun montant de paie ne change (affichage seulement), aucune migration, aucune fonction Edge. Tests : `base-gains.test.js`, `calcul-talon.test.js`, `talon-compare.test.js`. **Non fait (règle de paie, à valider) :** l'impôt d'une semaine au-delà des plafonds diffère du logiciel de l'employeur ; deux causes reproduites au cent près : (1) fédéral : le logiciel réel garde les crédits AE + RRQ de base au maximum annuel (0,14 × (maximum de base RRQ + maximum AE) ÷ 52 × (1 − abattement du Québec)) alors que le moteur les met à zéro quand la cotisation de la période est nulle ; (2) Québec : le logiciel réel ne déduit pas la 2e cotisation annualisée (période × 52) alors que le moteur la déduit au taux marginal. À trancher avec une source (T4127 / TP-1015.F) et un spécialiste avant de changer `calculatePayroll.js` (ADR 0001) ; fixture de parité à ajouter d'abord.
 
 **V2.4.364 (technique).** Dépôt public épuré (Loi 25) : noms d'employés et détails de paie d'une personne retirés de `CLAUDE.md`, `NOOB.md`, `README.md`, des commentaires et des données d'essai (noms inventés, mêmes comportements testés). Règle ajoutée à la « Docs rule » : jamais de nom, prénom, initiales ni heures / paie d'une personne identifiable dans un fichier du dépôt. L'historique Git garde les anciennes versions (réécriture ou dépôt privé : décision du propriétaire). Aucune migration ni fonction Edge.
 

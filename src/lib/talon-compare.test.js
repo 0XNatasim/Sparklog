@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareWithTalon, parseMoney } from "./talon-compare";
+import { QUEBEC_2026 } from "../payroll/rules/2026";
 
 const talon = {
   header: { gains: "2,555.21", retenues: "1,291.94", paieNette: "1,263.27", ref: "D0008-0009" },
@@ -82,5 +83,20 @@ describe("one-cent Québec tax tolerance (stub D0011-0007, S18)", () => {
     expect(r.exact).toBe(true);
     expect(r.qcTolerated).toBe(false);
     expect(r.acceptable).toBe(true);
+  });
+
+  it("compares the bases the way the employer prints them once the yearly ceilings are reached (V2.4.365)", () => {
+    // Invented figures: the real stub prints « Gains AE » 0,00 and « Gains RRQ » 0,00 past the ceilings (68 900 / 74 600).
+    const past = { header: {}, sommaire: [
+      { description: "Gains AE", key: "insurableIncomeEI", periode: 0, cumulatif: 68900 },
+      { description: "Gains RRQ", key: "pensionableIncomeRRQ", periode: 0, cumulatif: 74600 },
+      { description: "2e Contr. Au RRQ", key: "rrq2Employee", periode: 126.18, cumulatif: 226.18 },
+    ] };
+    const opening2 = { insurableIncomeEI: 72000, pensionableIncomeRRQ: 79000, rrq2Employee: 100 };
+    const closing2 = { insurableIncomeEI: 75000, pensionableIncomeRRQ: 82000, rrq2Employee: 226.18 };
+    const raw = compareWithTalon({ opening: opening2, closing: closing2, totals, talon: past });
+    expect(raw.lines.find((l) => l.key === "insurableIncomeEI").ok).toBe(false); // without the rules: raw totals
+    const printed = compareWithTalon({ opening: opening2, closing: closing2, totals, talon: past, rules: QUEBEC_2026 });
+    expect(printed.lines.map((l) => [l.key, l.ok])).toEqual([["insurableIncomeEI", true], ["pensionableIncomeRRQ", true], ["rrq2Employee", true]]);
   });
 });
