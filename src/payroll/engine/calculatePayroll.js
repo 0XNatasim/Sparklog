@@ -90,7 +90,11 @@ export function calculatePayroll(input) {
   // The base RRQ contribution is valued as a credit; the enhancement ("première
   // cotisation supplémentaire" + tier-2) is DEDUCTED from taxable income, for both
   // Québec and federal tax. Annualize the period enhancement to match annual income.
-  const credits = { rrqBaseCents: rrq.baseCreditCents, eiCents: ei.employeeCents, rqapCents: rqap.employeeCents };
+  const credits = {
+    rrqBaseCents: rrq.baseCreditCents, eiCents: ei.employeeCents, rqapCents: rqap.employeeCents,
+    // « Limited by the annual maximum » → the federal K2 credit uses the annual maximum (T4127 K2 note).
+    rrqMaxReached: Boolean(rrq.explanation?.tier1?.maxReached), eiMaxReached: Boolean(ei.explanation?.maxReached), rqapMaxReached: Boolean(rqap.explanation?.maxReached),
+  };
   const rrqEnhancementAnnualCents = (rrq.enhancementDeductionCents || 0) * periodsPerYear;
 
   const federal = calculateFederalTax({
