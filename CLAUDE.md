@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.368)
+## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.369)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.369 (technique).** Documentation seulement : `sources/` reçoit la Loi D-8.3, le Sommaire 1 RLZ-1.S (2025-10) et son guide RLZ-1.S.G (documents publics, copiés du Drive) ; index à jour ; copie dans le Drive (dossier « sources ») avec aussi les décisions de classification CNESST 2026 et 2027, **Drive seulement** (nom et adresse de l'entreprise).
 
 **V2.4.368 (technique).** Déduction pour travailleur du Québec : `quebec-tax.js` déduit `min(1 450 $, 6 % × brut annuel)` (TP-1015.F p. 13 : H = 0,06 × D, au plus 1 450 $ ÷ P) au lieu de `min(1 450 $, brut annuel)` ; sans effet au-dessus de 24 167 $ par an, un peu moins de déduction (donc un peu plus d'impôt) sous ce seuil ; règle à signer (ADR 0001) ; les talons déjà comptabilisés gardent leur montant ; aucune migration ni fonction Edge. Test : `quebec-worker-deduction.test.js` (valeurs inventées). **Dossier `sources/`** : tous les documents officiels (PDF) réunis à la racine du dépôt, déplacés de `docs/reference/` et de `tests/` (index : `sources/README.md`) ; liens du code (`pay-rules-reference.js`, commentaires de `ccq-benefits.js`) et des docs mis à jour ; copie dans le Drive du propriétaire, dossier « sources » (documents publics seulement, jamais un talon ni un relevé avec NAS).
 

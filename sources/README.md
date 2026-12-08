@@ -34,9 +34,12 @@ Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
   CSA = CS × [(S3 − B2) ÷ S3], CS = C × (0,01 ÷ 0,0630) + C2 : la **2e cotisation supplémentaire (C2) est déduite**,
   annualisée par P, comme le fait le moteur. H = 6 % du salaire brut, jusqu'à 1 450 $ par année.
 
+| `D-8.3.pdf` | Éditeur officiel du Québec — Loi D-8.3 (à jour au 8 août 2026) | FDRCMO : seuil, 1 %, dépenses de formation admissibles |
+| `RLZ-1.S(2025-10).pdf`, `RLZ-1.S.G(2025-10).pdf` | Revenu Québec — Sommaire 1 et son guide | masse salariale, FSS, FDRCMO |
+
+La décision de classification CNESST (taux de prime) n'est que dans le Drive du propriétaire : elle porte le nom et l'adresse de l'entreprise.
+
 ## À ajouter quand ils sortent ou si on les veut ici
 
-Documents publics qui ont servi mais ne sont pas encore dans le dépôt (ils sont dans le Drive du propriétaire) :
-Loi D-8.3 (fonds de développement des compétences), Sommaire 1 RLZ-1.S (2025-10) et son guide RLZ-1.S.G.
 À publier dès qu'ils paraissent : TP-1015.F 2027 (Revenu Québec, décembre), T4032-QC 2027 (ARC), grille de salaires CCQ
 applicable à partir du 25 avril 2027, taux de cotisation RRQ / RQAP / AE 2027.
