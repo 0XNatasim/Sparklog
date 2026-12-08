@@ -9,14 +9,14 @@
 
 ## Primary-source citations (checked 2026-10-13)
 
-Sources, filed in `docs/reference/`:
+Sources, filed in `sources/`:
 - **CC** = *Convention collective 2025-2029, secteur institutionnel et commercial* (ACQ) —
   `convention-collective-ici-2025-2029.pdf`.
 - **ACQ** = *Taux horaires suggérés de la main-d'œuvre*, 26 avril 2026 —
   `acq-grilles-taux-ici-2026-04-26.pdf` (ligne Électricien).
 - **TP-1015.G** = Revenu Québec, *Guide de l'employeur* 2026-01 — `TP-1015.G(2026-01).pdf`.
 - **CCQ-AI** = CCQ, avantages imposables ICI 2026-04-26 → 2027-04-24 —
-  `tests/Tableau-Institutionnel-Commercial-2026-2027.pdf`.
+  `sources/Tableau-Institutionnel-Commercial-2026-2027.pdf`.
 
 | Rule in the app | Source | Verdict |
 |---|---|---|

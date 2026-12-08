@@ -4,7 +4,7 @@ Index des documents officiels qui servent de référence aux règles de paie. Un
 dans `docs/rules/` que s'il est ici. **Dépôt public : seulement des documents publics** (jamais un talon, un
 cumulatif, un relevé de masse salariale ni rien qui contienne un NAS, un nom ou un montant d'une personne).
 
-## Dans ce dossier (`docs/reference/`)
+## Tous les documents sont ici (`sources/`, copie aussi dans le Drive du propriétaire, dossier « sources »)
 
 | Fichier | Source | Utilisé pour |
 |---|---|---|
@@ -15,7 +15,8 @@ cumulatif, un relevé de masse salariale ni rien qui contienne un NAS, un nom ou
 | `ccq-industry-calendar-2026.pdf` / `.md` | CCQ — calendrier de l'industrie 2026 | fériés et congés de la construction |
 | `formation-hilo-field-2024-08-20.pdf` / `.md`, `explications-des-defis-hilo.pdf` | documents tiers (Hilo) | formation des installateurs (pas une règle de paie) |
 
-## Dans `tests/` (rangés là historiquement, à ne pas déplacer sans mettre à jour les liens du code)
+
+Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
 
 | Fichier | Source | Utilisé pour |
 |---|---|---|
