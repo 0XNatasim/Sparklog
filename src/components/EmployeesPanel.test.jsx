@@ -163,9 +163,9 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
     const goto = within(alert).getAllByRole("button");
     expect(goto.length).toBeGreaterThan(0);
     expect(within(card).getAllByRole("tab")[0].querySelector("[aria-hidden]")).not.toBeNull();
-    fireEvent.click(within(alert).getByRole("button", { name: fr("employees.ccqExpirationDate") }));
+    fireEvent.click(within(alert).getByRole("button", { name: fr("employees.workRegion") }));
     const label = await waitFor(() => {
-      const found = [...card.querySelectorAll("label")].find((node) => node.textContent.includes(fr("employees.ccqExpirationDate")));
+      const found = [...card.querySelectorAll("label")].find((node) => node.textContent.includes(fr("employees.workRegion")));
       if (!found) throw new Error("field not shown yet");
       return found;
     });

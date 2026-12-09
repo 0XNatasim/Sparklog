@@ -1,11 +1,10 @@
 // The fields an employee card must have filled (CCQ employees): [profile column, label key, card tab].
+// Date de naissance and expiration de la carte CCQ are no longer required (V2.4.372: no more red for them; the fields stay on the card).
 // The tab says where the field lives, so the card can send the manager there (red outline, tab badge).
 export const REQUIRED_EMPLOYEE_FIELDS = Object.freeze([
   ["employee_number", "employees.employeeNumber", "identity"],
   ["phone", "manager.tbl.phone", "identity"],
   ["email", "manager.tbl.email", "identity"],
-  ["birth_date", "employees.birthDate", "identity"],
-  ["ccq_expiration_date", "employees.ccqExpirationDate", "ccq"],
   ["apprentice_level", "employees.level", "ccq"],
   ["work_region", "employees.workRegion", "ccq"],
   ["union_association", "employees.unionAssociation", "ccq"],

@@ -16,8 +16,12 @@ describe("employee fields still to fill", () => {
     expect(items.map((i) => [i.field, i.tab])).toEqual([["phone", "identity"], ["wage_schedule", "ccq"], ["km_rate", "pay"]]);
     expect(getMissingEmployeeFields({ ...complete, phone: "" }, t)).toEqual(["manager.tbl.phone"]);
   });
+  it("does not ask for the birth date nor the CCQ card expiry", () => {
+    const items = getMissingEmployeeItems({ ...complete, birth_date: "", ccq_expiration_date: null }, t);
+    expect(items).toEqual([]);
+  });
   it("counts the missing fields per tab", () => {
     const items = getMissingEmployeeItems({}, t);
-    expect(missingCountByTab(items)).toEqual({ identity: 4, ccq: 6, pay: 1 });
+    expect(missingCountByTab(items)).toEqual({ identity: 3, ccq: 5, pay: 1 });
   });
 });
