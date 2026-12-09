@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.371)
+## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.372)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.372 (technique).** Fiche employé : `birth_date` et `ccq_expiration_date` retirés de `REQUIRED_EMPLOYEE_FIELDS` (`employee-fields.js`) : plus de contour rouge, de pastille d'onglet ni d'alerte « à remplir » pour eux (demande du 2026-12-09). Les champs restent dans la fiche et dans `CcqCardCapture` ; les rappels de renouvellement de carte CCQ (migrations 0009 / 0013) lisent toujours la date quand elle existe. Aucune migration. Test : `employee-fields.test.js`.
 
 **V2.4.371 (technique).** Motifs de départ = codes du relevé d'emploi (demande du 2026-12-09, guide Service Canada « Marche à suivre pour remplir le relevé d'emploi » p. 34-36, ajouté à `sources/` : `ROE-Web-layout-FR.pdf`). Migration 0173 : `profiles_departure_status_chk` accepte `mise_a_pied` (A), `greve` (B), `maladie` (D), `depart_volontaire` (E), `maternite` (F), `retraite` (G), `travail_partage` (H), `apprentissage` (J), `autre` (K), `congediement` (M), `conge` (N), `conge_parental` (P), `compassion` (Z) et l'ancien `depart` (sans code). `src/lib/separation-reasons.js` (`SEPARATION_REASONS`, `DEPARTURE_STATUS_VALUES`, `roeCodeForStatus`) ; `signups.js` : `DEPARTURE_STATUSES` = ces valeurs (le sélecteur « Embauche / départ », les filtres d'Employés et les groupes les lisent déjà) ; textes `employees.status.*` avec le code. `RecordOfEmploymentTab.jsx` : liste des codes de la case 16 (A B D E F G H J K M N P Z ; l'ancien « Z = congé parental » était faux), code présélectionné d'après `departure_status` (`reasonPick` = choix manuel pour cet employé). Un statut mis à pied / départ garde la règle d'avant : compte en pause. **Appliquer la migration 0173 avant de publier le code.** Tests : `separation-reasons.test.js`.
 
