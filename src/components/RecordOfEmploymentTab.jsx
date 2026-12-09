@@ -13,26 +13,15 @@ import { useT } from "@/lib/use-t";
 import { companyDate } from "@/lib/company-time";
 import { useHolidayDates } from "@/lib/company-holidays";
 import { roeEmploymentDates } from "@/lib/signups";
+import { SEPARATION_REASONS, roeCodeForStatus } from "@/lib/separation-reasons";
 
 // Weekly payroll → the ROE reports up to the last 53 pay periods (Service Canada rule for
 // a weekly pay period, both for Block 15A hours and Block 15C per-period earnings).
 const ROE_MAX_WEEKLY_PERIODS = 53;
 
-// Block 16 — reason for issuing the ROE. Codes are Service Canada's; a layoff (licenciement)
-// is code A. Labels stay in French to match the ROE / talon documents.
-const SEPARATION_REASONS = [
-  { code: "A", label: "Manque de travail / fin de saison ou de contrat (licenciement)" },
-  { code: "B", label: "Grève ou lock-out" },
-  { code: "D", label: "Maladie ou blessure" },
-  { code: "E", label: "Départ volontaire (démission)" },
-  { code: "F", label: "Congé de maternité" },
-  { code: "G", label: "Retraite" },
-  { code: "H", label: "Travail partagé" },
-  { code: "M", label: "Congédiement" },
-  { code: "N", label: "Congé" },
-  { code: "Z", label: "Congé parental (partage des prestations)" },
-  { code: "K", label: "Autre" },
-];
+// Block 16 — reason for issuing the ROE: the Service Canada codes (src/lib/separation-reasons.js), pre-selected from the
+// « Embauche / départ » mark of the employee card.
+const ROE_REASONS = SEPARATION_REASONS;
 
 const money = (n) => (Number(n) || 0).toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
 // Hours as 8h45 (never decimal).
@@ -64,7 +53,7 @@ export default function RecordOfEmploymentTab() {
   const holidayDates = useHolidayDates();
   const [employees, setEmployees] = useState([]);
   const [selectedId, setSelectedId] = useState("");
-  const [reason, setReason] = useState("A");
+  const [reasonPick, setReasonPick] = useState({ id: "", code: "" }); // a code picked by hand for that employee
   const [recall, setRecall] = useState("");
   const [ledgerRows, setLedger] = useState([]);
   const [jobRows, setJobs] = useState([]);
@@ -85,7 +74,7 @@ export default function RecordOfEmploymentTab() {
       try {
         const { data, error: e } = await supabase
           .from("profiles")
-          .select("id, full_name, employee_number, ccq_number, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from, start_date, last_work_date, rehire_date")
+          .select("id, full_name, employee_number, ccq_number, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from, start_date, last_work_date, rehire_date, departure_status")
           .eq("role", "employee")
           .order("full_name", { ascending: true });
         if (e) throw e;
@@ -207,7 +196,8 @@ export default function RecordOfEmploymentTab() {
     return { rows, totalHours, totalEarnings, vacationFinal, firstDay, lastDay, finalPeriodEnd };
   }, [employee, ledger, jobs, history, holidayDates]);
 
-  const reasonLabel = SEPARATION_REASONS.find((r) => r.code === reason)?.label || "";
+  const reason = (reasonPick.id === selectedId && reasonPick.code) || roeCodeForStatus(employee?.departure_status) || "A";
+  const reasonLabel = ROE_REASONS.find((r) => r.code === reason)?.label || "";
 
   function handlePrint() {
     if (!employee || !roe) return;
@@ -240,10 +230,10 @@ export default function RecordOfEmploymentTab() {
             <span className="text-muted-foreground">{t("testing.roe.reason")}</span>
             <select
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => setReasonPick({ id: selectedId, code: e.target.value })}
               className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
             >
-              {SEPARATION_REASONS.map((r) => <option key={r.code} value={r.code}>{r.code} — {r.label}</option>)}
+              {ROE_REASONS.map((r) => <option key={r.code} value={r.code}>{r.code} — {r.label}</option>)}
             </select>
           </label>
           <label className="block text-xs">

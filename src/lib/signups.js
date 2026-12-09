@@ -4,9 +4,11 @@
 // (or marked as a former employee): EmployeesPanel fires SIGNUPS_EVENT so it refreshes at once.
 import { supabase } from "@/supabaseClient";
 import { withTimeout } from "@/lib/utils";
+import { DEPARTURE_STATUS_VALUES } from "@/lib/separation-reasons";
 
 export const SIGNUPS_EVENT = "sparklog:signups";
-export const DEPARTURE_STATUSES = Object.freeze(["mise_a_pied", "depart"]);
+// Former-employee marks: one per ROE reason code (separation-reasons.js) + the older generic « depart » (migration 0173).
+export const DEPARTURE_STATUSES = DEPARTURE_STATUS_VALUES;
 export const MAX_DEPARTURE_NOTE = 500;
 
 export async function fetchPendingSignups() {
