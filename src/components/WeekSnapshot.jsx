@@ -13,6 +13,7 @@ import { lazyPanel } from "@/components/lazy-panel";
 import { Button } from "@/components/ui/button";
 import WeekDownload from "@/components/manager/WeekDownload";
 import OvertimeDownload from "@/components/manager/OvertimeDownload";
+import ApproveWeek from "@/components/manager/ApproveWeek";
 
 // The employee card, loaded only when a name is clicked.
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
@@ -148,6 +149,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
           </Button>
           <WeekDownload weekOffset={offset} />
           <OvertimeDownload weekOffset={offset} />
+          <ApproveWeek weekStart={weekStart} weekEnd={days[6]} label={weekChoices.find((choice) => choice.value === offset)?.label || weekStart} onDone={() => setReloadKey((value) => value + 1)} />
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}

@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.369)
+## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.370)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.370 (technique).** Approuver une semaine pour tous les employés (demande du 2026-12-09 : seule l'approbation d'un employé à la fois existait). `src/lib/approve-week.js` : `fetchSubmittedWeek(client, { from, to })` (fiches `submitted` du dimanche au samedi, par pages `fetchAllRows`), `approveJobs(client, ids, { onProgress })` (`push_approved_batch` par paquets de `APPROVE_WEEK_CHUNK` = 100, `approvalOutcome` pour le résultat par fiche : approuvée / changée entre-temps, arrêt au premier refus). `components/manager/ApproveWeek.jsx` (une confirmation avec le nombre de fiches et d'employés, progression, résumé) branché dans `WeekSnapshot.jsx` à côté des téléchargements, avec la semaine choisie ; le tableau se recharge ensuite. Les alertes (anomalies) ne sont pas revérifiées (dit dans la confirmation). Aucune migration ni fonction Edge. Tests : `approve-week.test.js`. **Données le 2026-12-09 (demande du propriétaire) :** les 317 fiches `submitted` du 5 au 9 octobre (semaine 42) et les 16 brouillons `saved` d'avant le 10 octobre passés à `approved` + verrouillés par SQL ; `exported_to_sheet` laissé à faux (aucun écran n'envoie une fiche approuvée non exportée : à marquer exportées si elles sont déjà dans le Sheet, ou à renvoyer). Fins d'emploi saisies le même jour : cinq comptes `depart` avec `last_work_date`.
 
 **V2.4.369 (technique).** Documentation seulement : `sources/` reçoit la Loi D-8.3, le Sommaire 1 RLZ-1.S (2025-10) et son guide RLZ-1.S.G (documents publics, copiés du Drive) ; index à jour ; copie dans le Drive (dossier « sources ») avec aussi les décisions de classification CNESST 2026 et 2027, **Drive seulement** (nom et adresse de l'entreprise).
 
