@@ -36,6 +36,7 @@ Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
 
 | `D-8.3.pdf` | Éditeur officiel du Québec — Loi D-8.3 (à jour au 8 août 2026) | FDRCMO : seuil, 1 %, dépenses de formation admissibles |
 | `RLZ-1.S(2025-10).pdf`, `RLZ-1.S.G(2025-10).pdf` | Revenu Québec — Sommaire 1 et son guide | masse salariale, FSS, FDRCMO |
+| `ROE-Web-layout-FR.pdf` | Service Canada — Marche à suivre pour remplir le relevé d'emploi | relevé d'emploi : cases, case 16 (codes de motif, p. 34-37) |
 
 La décision de classification CNESST (taux de prime) n'est que dans le Drive du propriétaire : elle porte le nom et l'adresse de l'entreprise.
 

@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.370)
+## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.371)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.371 (technique).** Motifs de départ = codes du relevé d'emploi (demande du 2026-12-09, guide Service Canada « Marche à suivre pour remplir le relevé d'emploi » p. 34-36, ajouté à `sources/` : `ROE-Web-layout-FR.pdf`). Migration 0173 : `profiles_departure_status_chk` accepte `mise_a_pied` (A), `greve` (B), `maladie` (D), `depart_volontaire` (E), `maternite` (F), `retraite` (G), `travail_partage` (H), `apprentissage` (J), `autre` (K), `congediement` (M), `conge` (N), `conge_parental` (P), `compassion` (Z) et l'ancien `depart` (sans code). `src/lib/separation-reasons.js` (`SEPARATION_REASONS`, `DEPARTURE_STATUS_VALUES`, `roeCodeForStatus`) ; `signups.js` : `DEPARTURE_STATUSES` = ces valeurs (le sélecteur « Embauche / départ », les filtres d'Employés et les groupes les lisent déjà) ; textes `employees.status.*` avec le code. `RecordOfEmploymentTab.jsx` : liste des codes de la case 16 (A B D E F G H J K M N P Z ; l'ancien « Z = congé parental » était faux), code présélectionné d'après `departure_status` (`reasonPick` = choix manuel pour cet employé). Un statut mis à pied / départ garde la règle d'avant : compte en pause. **Appliquer la migration 0173 avant de publier le code.** Tests : `separation-reasons.test.js`.
 
 **V2.4.370 (technique).** Approuver une semaine pour tous les employés (demande du 2026-12-09 : seule l'approbation d'un employé à la fois existait). `src/lib/approve-week.js` : `fetchSubmittedWeek(client, { from, to })` (fiches `submitted` du dimanche au samedi, par pages `fetchAllRows`), `approveJobs(client, ids, { onProgress })` (`push_approved_batch` par paquets de `APPROVE_WEEK_CHUNK` = 100, `approvalOutcome` pour le résultat par fiche : approuvée / changée entre-temps, arrêt au premier refus). `components/manager/ApproveWeek.jsx` (une confirmation avec le nombre de fiches et d'employés, progression, résumé) branché dans `WeekSnapshot.jsx` à côté des téléchargements, avec la semaine choisie ; le tableau se recharge ensuite. Les alertes (anomalies) ne sont pas revérifiées (dit dans la confirmation). Aucune migration ni fonction Edge. Tests : `approve-week.test.js`. **Données le 2026-12-09 (demande du propriétaire) :** les 317 fiches `submitted` du 5 au 9 octobre (semaine 42) et les 16 brouillons `saved` d'avant le 10 octobre passés à `approved` + verrouillés par SQL ; `exported_to_sheet` laissé à faux (aucun écran n'envoie une fiche approuvée non exportée : à marquer exportées si elles sont déjà dans le Sheet, ou à renvoyer). Fins d'emploi saisies le même jour : cinq comptes `depart` avec `last_work_date`.
 
