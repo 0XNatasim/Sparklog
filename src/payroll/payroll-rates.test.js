@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
-  computeCcqLevies, employeePensionRateFor, employerSocialBenefitRateFor, getPayrollRateOverrides, medicRatesOn, medicTaxRateOn,
+  computeCcqBenefits, taxableBenefitPerHourOn, PAYROLL_RATE_KEYS, computeCcqLevies, employeePensionRateFor, employerSocialBenefitRateFor, getPayrollRateOverrides, medicRatesOn, medicTaxRateOn,
   payrollRateOn, setPayrollRateOverrides,
 } from "./ccq-benefits.js";
 
@@ -43,6 +44,25 @@ describe("owner-editable payroll rates (0130)", () => {
     expect(employeePensionRateFor("journeyman", "2027-01-03")).toBe(0.09);
     expect(employerSocialBenefitRateFor("journeyman", "2027-01-03")).toBe(9.5);
     expect(employerSocialBenefitRateFor("apprentice1", "2027-01-03")).toBe(7.955);
+  });
+
+  it("the MÉDIC taxable benefit follows a dated row, never an earlier week (CCQ change of 2026-12-27)", () => {
+    expect(taxableBenefitPerHourOn("2027-01-03")).toBe(3.377);
+    setPayrollRateOverrides([{ key: "taxable_benefit_per_hour", effective_from: "2027-01-03", value: 3.5 }]);
+    expect(taxableBenefitPerHourOn("2026-12-26")).toBe(3.377);
+    expect(taxableBenefitPerHourOn("2027-01-03")).toBe(3.5);
+    const before = computeCcqBenefits({ hours: 40, hourlyWage: 50, date: "2026-12-26" });
+    const after = computeCcqBenefits({ hours: 40, hourlyWage: 50, date: "2027-01-03" });
+    expect(before.taxableBenefit).toBe(135.08);
+    expect(after.taxableBenefit).toBe(140);
+    // a rate typed by a caller (test bench, old stub) still wins
+    expect(computeCcqBenefits({ hours: 40, hourlyWage: 50, date: "2027-01-03", taxableBenefitPerHour: 3 }).taxableBenefit).toBe(120);
+  });
+
+  it("the migration accepts exactly the keys the code knows", () => {
+    const sql = readFileSync(new URL("../../supabase/migrations/20261209150000_0174_taxable_benefit_rate.sql", import.meta.url), "utf8");
+    for (const key of PAYROLL_RATE_KEYS) expect(sql).toContain(`'${key}'`);
+    expect(sql).toContain("when 'taxable_benefit_per_hour' then 20");
   });
 
   it("ignores unknown keys, bad dates and non-numeric values", () => {
