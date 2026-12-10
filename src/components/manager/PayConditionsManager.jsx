@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Table2 } from "lucide-react";
 import { supabase } from "../../supabaseClient";
@@ -163,7 +164,7 @@ export default function PayConditionsManager() {
   function renderCell(column, person) {
     const state = cellState(column, person);
     if (!state.applies) return <span className="text-muted-foreground" aria-label={t("payConditions.notApplicable")}>—</span>;
-    const name = `${person.full_name || person.email} · ${label(column)}`;
+    const name = `${displayName(person)} · ${label(column)}`;
     if (column.kind === "toggle") {
       return (
         <input
@@ -302,7 +303,7 @@ export default function PayConditionsManager() {
                 {rows.map((person) => (
                   <tr key={person.id} className={person.is_paused ? "opacity-60" : undefined}>
                     <th scope="row" className={`${CELL} sticky left-0 z-10 bg-card text-left font-medium`}>
-                      <span className="block">{person.full_name || person.email}</span>
+                      <span className="block">{displayName(person)}</span>
                       <span className="block text-[10px] font-normal text-muted-foreground">
                         {person.employee_number ? `#${person.employee_number}` : t("payConditions.noNumber")}{person.is_paused ? ` · ${t("payConditions.paused")}` : ""}
                       </span>

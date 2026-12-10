@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.380)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.381)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.381 (technique).** Nom affiché dans le reste des écrans de gestion (suite de V2.4.380, demande du 2026-12-10 « passe aussi »). `displayName()` ajouté à : `NotesPanel`, `CongesManager`, `BroadcastManager` (destinataires ; `broadcast-search.js` cherche aussi dans `display_name`), `InventoryScreenshotsPanel`, `AccidentRegister` (listes seulement : le `person_name` enregistré dans le dossier reste le vrai nom), `PayConditionsManager` / `pay-conditions.js` (tri et recherche), `UnlockDayManager`, `MissingDaysPanel` (colonne lue, nom via `live-crew.js`), `MealClaimsManager`, `TravelRulesManager`, `MinuteEditPanel`, `EmergencyTimesheet`, `receipts-review.js`. Onglet OCR : `buildOcrRows` ajoute `shownName` (affichage seulement) ; `row.name` reste le vrai nom pour `OcrDownload.jsx` (noms des fichiers du ZIP et titre de l'image) ; « Par OT » / `ot-compare.js` / `ot-compare-export.js` (fichier Excel de comparaison) gardent le vrai nom. Le test `display-name.test.js` verrouille aussi `OcrDownload.jsx`, `ot-compare-export.js` et `ocr-sheet.js`. Restent au vrai nom : alertes d'inventaire serveur (`inventory-alerts.js`), fiche de paie et tout ce que V2.4.380 liste. Aucune migration (la 0178 suffit). Tests : `display-name.test.js`.
 
 **V2.4.380 (technique).** Nom affiché (demande du 2026-12-10 : rendre lisibles des noms compliqués, sans changer les données réelles téléchargées ou exportées au Sheet). Migration 0178 : `profiles.display_name` (nul ou 1–80 caractères, contrainte `profiles_display_name_chk` ; écrit par les gestionnaires via la politique de profil, l'employé reste hors de la liste blanche). `src/lib/display-name.js` : `displayName(profile, fallback)` (nom affiché, sinon `full_name`, sinon courriel), `cleanDisplayName`, `MAX_DISPLAY_NAME`. Utilisé **seulement dans les écrans de gestion** : carte et liste des employés (tri et recherche sur les deux noms : `employees-panel.js`), `ManagerDashboard` (feuille de temps, confirmations, menus), `JobCard`, `TodoInbox` / `todo-inbox.js`, `LiveCrew` / `live-crew.js`, `WeekSnapshot` / `week-rows.js` (tri et affichage ; le tableau téléchargé garde `full_name`), cloche (`use-manager-notifications.js`), `GroupsManager`. Champ « Nom affiché » en tête de `EmployeeContactSection` (vide = efface). **Vrai nom conservé** : talons, DAS, RE, Calcul, Paie de la semaine, rapport CCQ, rapports et téléchargements (`week-export`, `overtime-export`, `weekly-report`, `evidence-download`, ZIP), fonction `push_approved_batch` (donc le Sheet) : un test (`display-name.test.js`) vérifie que ces fichiers ne lisent jamais `display_name`. Pas encore : Notes, Absences, Communications (destinataires), OCR, Inventaire, Registre d'accidents, Conditions de paie (ils montrent encore le vrai nom). **Appliquer la migration 0178 avant de publier le code** (les requêtes lisent la colonne). Tests : `display-name.test.js`.
 

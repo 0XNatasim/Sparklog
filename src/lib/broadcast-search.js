@@ -16,6 +16,6 @@ export function matchesBroadcastSearch(broadcast, recipientNames, query) {
 export function matchesPickerSearch(employee, query) {
   const wanted = words(query);
   if (wanted.length === 0) return true;
-  const hay = `${plain(employee?.full_name)} ${plain(employee?.email)}`;
+  const hay = `${plain(employee?.display_name)} ${plain(employee?.full_name)} ${plain(employee?.email)}`;
   return wanted.every((word) => hay.includes(word));
 }

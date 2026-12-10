@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Download, History, Pencil, Plus, Stethoscope, X } from "lucide-react";
 import { supabase } from "../supabaseClient";
@@ -256,7 +257,7 @@ export default function CongesManager() {
       try {
         const { data: profs, error: pErr } = await supabase
           .from("profiles")
-          .select("id, full_name, role, is_paused")
+          .select("id, full_name, display_name, role, is_paused")
           .neq("role", "owner")
           .order("full_name", { ascending: true });
         if (pErr) throw pErr;
@@ -279,7 +280,7 @@ export default function CongesManager() {
     await loadRows();
   }
 
-  const nameById = useMemo(() => new Map(employees.map((e) => [e.id, e.full_name || e.id])), [employees]);
+  const nameById = useMemo(() => new Map(employees.map((e) => [e.id, displayName(e, e.id)])), [employees]);
   const selectedRows = useMemo(() => rows.filter((r) => r.user_id === selectedId), [rows, selectedId]);
 
   const history = useMemo(
@@ -324,7 +325,7 @@ export default function CongesManager() {
               className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
             >
               <option value="">{t("conges.employeePlaceholder")}</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{e.full_name || e.id}{e.is_paused ? ` — ${t("employees.paused")}` : ""}</option>)}
+              {employees.map((e) => <option key={e.id} value={e.id}>{displayName(e, e.id)}{e.is_paused ? ` — ${t("employees.paused")}` : ""}</option>)}
             </select>
           </label>
           {selectedId ? (
@@ -349,7 +350,7 @@ export default function CongesManager() {
             <label className="text-xs">
               <select value={filterEmp} onChange={(e) => setFilterEmp(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="all">{t("conges.allEmployees")}</option>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.full_name || e.id}</option>)}
+                {employees.map((e) => <option key={e.id} value={e.id}>{displayName(e, e.id)}</option>)}
               </select>
             </label>
           </div>

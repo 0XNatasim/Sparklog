@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 // « À traiter › OCR »: what the reader (Edge function process_overtime_evidence) found on each overtime proof screenshot, next
 // to what the work order says, so a manager can see every reading and the differences at a glance. Read only.
 import { companyDate } from "./company-time";
@@ -67,7 +68,7 @@ export function buildOcrRows(evidence, jobs, people, logs = null) {
     else if (nothingFound) state = "unread";
     else if (diffs.length) state = "mismatch";
     rows.push({
-      id: proof.id, jobId: proof.job_id, userId, name: (person?.full_name || "").trim(), jobDate, createdAt: proof.created_at,
+      id: proof.id, jobId: proof.job_id, userId, name: (person?.full_name || "").trim(), shownName: displayName(person), jobDate, createdAt: proof.created_at,
       readAt: proof.proof_read_at || null, storagePath: proof.storage_path || "", jobOt: job?.ot ? String(job.ot) : "", jobStatus: job?.status || "",
       ocrStatus: proof.ocr_status || "", formKind: proof.form_kind || null, readOt: proof.proof_ot ?? null, notNeeded: Boolean(proof.not_needed_at), corrected: Boolean(log?.corrected_at), logged: Boolean(log), machine: log ? { client: log.read_client ?? null, return: log.read_return ?? null } : null, job, attempts: Number(proof.ocr_attempts) || 0, nextTryAt: proof.ocr_next_try_at || null, found, expected, state, wrong: new Set(diffs.map((diff) => diff.field)),
     });

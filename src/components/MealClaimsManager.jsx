@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { supabase } from "../supabaseClient";
@@ -21,7 +22,7 @@ async function fetchMealClaims() {
   const ids = [...new Set(rows.map((claim) => claim.user_id))];
   const jobIds = [...new Set(rows.map((claim) => claim.job_id))];
   const [{ data: people }, { data: jobRows }] = await Promise.all([
-    ids.length ? supabase.from("profiles").select("id,full_name,email").in("id", ids) : Promise.resolve({ data: [] }),
+    ids.length ? supabase.from("profiles").select("id,full_name,display_name,email").in("id", ids) : Promise.resolve({ data: [] }),
     jobIds.length ? supabase.from("jobs").select("id,job_date,ot,depart,arrivee,fin,km_total,km_aller,km_retour,status").in("id", jobIds) : Promise.resolve({ data: [] }),
   ]);
   return { rows, people, jobRows };
@@ -61,7 +62,7 @@ export default function MealClaimsManager() {
   async function review(claim, status) {
     const person = profiles.get(claim.user_id);
     const ok = await confirm(t(status === "approved" ? "confirm.acceptMeal" : "confirm.rejectMeal", {
-      name: person?.full_name || person?.email || "",
+      name: displayName(person),
       date: claim.job_date ? dayjs(claim.job_date).format("ddd D MMM") : "",
       amount: `${Number(claim.amount || 0).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} $`,
     }));
@@ -105,7 +106,7 @@ export default function MealClaimsManager() {
               <span>{job?.ot || "—"} · {dayjs(claim.job_date).format("DD MMM YYYY")}</span>
               <JobCaptureIcons job={{ ...job, meal_claim_captured: true }} />
             </div>
-            <div className="mt-1 text-sm text-muted-foreground">{person?.full_name || person?.email}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{displayName(person)}</div>
           </div>
           <Badge variant={statusBadgeVariant(claim.status)} className="uppercase tracking-wide">{t(`meals.status.${claim.status}`)}</Badge>
         </div>

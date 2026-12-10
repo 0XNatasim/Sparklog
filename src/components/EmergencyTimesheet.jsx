@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { BellRing, Camera, FilePlus2, Trash2 } from "lucide-react";
@@ -62,7 +63,7 @@ export default function EmergencyTimesheet() {
   const errors = validateManagerEntry(form);
   // Night of the fall time change (0116): départ / fin in the 1:00-1:59 that happens twice.
   const repeated = repeatedHourFields(form);
-  const nameById = useMemo(() => new Map(people.map((p) => [p.id, p.full_name])), [people]);
+  const nameById = useMemo(() => new Map(people.map((p) => [p.id, displayName(p)])), [people]);
   // Submitting for the employee also works for someone already paused (left the company); a draft does not.
   const activePeople = useMemo(() => people.filter((p) => form.submit || !p.is_paused), [people, form.submit]);
   const totalLabel = useMemo(() => {
@@ -90,7 +91,7 @@ export default function EmergencyTimesheet() {
       try {
         const [{ data: profiles, error: profileError }] = await Promise.all([
           withTimeout(
-            supabase.from("profiles").select("id, full_name, role, is_paused")
+            supabase.from("profiles").select("id, full_name, display_name, role, is_paused")
               .in("role", ELIGIBLE_ROLES).order("full_name").limit(QUERY_BUDGETS.emergencyEmployees),
             12000
           ),
@@ -290,7 +291,7 @@ export default function EmergencyTimesheet() {
               <Select id="em-employee" value={form.employeeId} onChange={setField("employeeId")} disabled={busy} aria-invalid={invalid("employee")}
                 className={invalid("employee") ? "border-destructive" : ""}>
                 <option value="">{t("emergency.employeePlaceholder")}</option>
-                {activePeople.map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}
+                {activePeople.map((person) => <option key={person.id} value={person.id}>{displayName(person)}</option>)}
               </Select>
             </div>
             <div className="grid gap-1.5">

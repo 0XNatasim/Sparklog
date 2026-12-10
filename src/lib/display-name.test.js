@@ -36,7 +36,7 @@ describe("the real name stays in downloads, exports and official documents", () 
     "src/lib/week-export.js", "src/lib/overtime-export.js", "src/lib/weekly-report.js", "src/lib/ccq-export.js", "src/lib/paystub.js",
     "src/lib/calcul-talon.js", "src/lib/payroll-week.js", "src/lib/employer-cost.js", "src/lib/evidence-download.js",
     "src/components/PayStubPrint.jsx", "src/components/RecordOfEmploymentTab.jsx", "src/components/DasTab.jsx", "src/components/TalonTab.jsx",
-    "src/components/CcqJsonExport.jsx", "src/components/manager/PayrollWeek.jsx", "supabase/functions/push_approved_batch/index.ts",
+    "src/components/CcqJsonExport.jsx", "src/components/manager/OcrDownload.jsx", "src/lib/ot-compare-export.js", "src/lib/ocr-sheet.js", "src/components/manager/PayrollWeek.jsx", "supabase/functions/push_approved_batch/index.ts",
   ];
   for (const file of files) {
     it(`${file} does not use the display name`, () => {

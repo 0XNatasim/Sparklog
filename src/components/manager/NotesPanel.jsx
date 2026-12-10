@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import {
@@ -228,8 +229,8 @@ export default function NotesPanel() {
     const ids = otherIds ? otherIds.split(",").slice(0, QUERY_BUDGETS.inListChunk) : [];
     if (!ids.length) return undefined;
     let cancelled = false;
-    supabase.from("profiles").select("id, full_name, email").in("id", ids).then(({ data }) => {
-      if (!cancelled && data) setNames(new Map(data.map((p) => [p.id, p.full_name || p.email || ""])));
+    supabase.from("profiles").select("id, full_name, display_name, email").in("id", ids).then(({ data }) => {
+      if (!cancelled && data) setNames(new Map(data.map((p) => [p.id, displayName(p)])));
     });
     return () => { cancelled = true; };
   }, [otherIds]);

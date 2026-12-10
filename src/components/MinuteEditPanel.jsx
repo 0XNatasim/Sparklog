@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useRef, useState } from "react";
 import { Paperclip, Send, Trash2, TriangleAlert } from "lucide-react";
 import { supabase } from "../supabaseClient";
@@ -234,7 +235,7 @@ export default function MinuteEditPanel({ people = [] }) {
                 <Label htmlFor="me-employee">{t("emergency.employee")}</Label>
                 <Select id="me-employee" value={employeeId} onChange={(event) => { setEmployeeId(event.target.value); setInfo(""); }}>
                   <option value="">{t("emergency.employeePlaceholder")}</option>
-                  {people.map((person) => <option key={person.id} value={person.id}>{person.full_name}</option>)}
+                  {people.map((person) => <option key={person.id} value={person.id}>{displayName(person)}</option>)}
                 </Select>
               </div>
               <div className="grid gap-1.5">
