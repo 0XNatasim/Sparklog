@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.373 (2026-12-09).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.374 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.374 — SQC union dues 2026-12-27.** The SQC weekly dues follow the CCQ notice: 15.60 $ journeyman, 9.95 $ / 11.10 $ / 12.30 $ for apprentices (periods 1 / 2 / 3+), from the week of 27 December 2026; earlier weeks keep the previous amounts. Other unions unchanged. No migration.
 - **V2.4.373 — MÉDIC taxable benefit editable.** The taxable benefit per hour (3.377 $ in the code) is now a dated rate in Configuration › Rates and scales, like the other CCQ rates, for the CCQ change announced for 2026-12-27. Empty = the coded rate. **Apply migration 0174 before using it.**
 - **V2.4.372 — Less red in the employee card.** The birth date and the CCQ card expiry are no longer required: an empty field is no longer outlined in red and no longer counted in the tab badge. The fields stay on the card (and on the CCQ card capture). No migration.
 - **V2.4.371 — Departure reasons = relevé d'emploi codes.** In the employee card, « Hire / departure » now offers one choice per Service Canada ROE reason (A laid off, B strike, D illness, E voluntary departure, F maternity, G retirement, H work-sharing, J apprenticeship, K other, M dismissal, N leave, P parental, Z compassionate care). The relevé d'emploi tab pre-selects the block 16 code from it (still changeable). The older « No longer works here » mark stays and has no code. **Apply migration 0173 before using the new choices.**

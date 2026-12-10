@@ -248,9 +248,14 @@ export const CCQ_UNIONS = {
         dues: { flatByLevel: { journeyman: 14.90, apprentice1: 9.95, apprentice2: 10.50, apprentice3: 11.75, apprentice4: 11.75 } },
       },
       {
-        effectiveFrom: "2026-06-28", // nouveau mode de calcul (rapport de juillet 2026)
+        effectiveFrom: "2026-06-28", effectiveTo: "2026-12-26", // nouveau mode de calcul (rapport de juillet 2026)
         // Compagnon 15,25 $, P1 9,95 $, P2 10,75 $, P3-P5 11,95 $ (montant fixe/semaine).
         dues: { flatByLevel: { journeyman: 15.25, apprentice1: 9.95, apprentice2: 10.75, apprentice3: 11.95, apprentice4: 11.95 } },
+      },
+      {
+        effectiveFrom: "2026-12-27", // avis CCQ reçu le 2026-12-09 (« Taux de cotisations syndicales actuels »)
+        // Compagnon 15,60 $, P1 9,95 $, P2 11,10 $, P3-P5 12,30 $ (montant fixe/semaine).
+        dues: { flatByLevel: { journeyman: 15.60, apprentice1: 9.95, apprentice2: 11.10, apprentice3: 12.30, apprentice4: 12.30 } },
       },
     ],
   },

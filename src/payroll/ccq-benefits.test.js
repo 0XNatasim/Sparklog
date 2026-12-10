@@ -216,8 +216,8 @@ describe("computeUnionDues (per union)", () => {
     expect(computeUnionDues({ union: "csn", level: "apprentice1", hourlyWage: 25.40, hours })).toBe(9.90);
   });
   it("SQC: flat weekly by level (independent of hours/rate)", () => {
-    expect(computeUnionDues({ union: "sqc", level: "journeyman", hourlyWage: wage, hours })).toBe(15.25);
-    expect(computeUnionDues({ union: "sqc", level: "apprentice2", hourlyWage: 30.47, hours: 12 })).toBe(10.75);
+    expect(computeUnionDues({ union: "sqc", level: "journeyman", hourlyWage: wage, hours })).toBe(15.60);
+    expect(computeUnionDues({ union: "sqc", level: "apprentice2", hourlyWage: 30.47, hours: 12 })).toBe(11.10);
   });
   it("unknown union → 0 (no dues assumed)", () => {
     expect(computeUnionDues({ union: "nope", hourlyWage: wage, hours })).toBe(0);
@@ -228,8 +228,18 @@ describe("computeUnionDues — dated rule selection (28 June 2026 change)", () =
   const wage = 50.79, hours = 40;
   it("no date → the CURRENT rule (post-28-June for CSN/SQC)", () => {
     expect(computeUnionDues({ union: "csn", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.50 * wage, 6);
-    expect(computeUnionDues({ union: "sqc", level: "journeyman", hourlyWage: wage, hours })).toBe(15.25);
-    expect(computeUnionDues({ union: "sqc", level: "apprentice2", hourlyWage: 30.47, hours })).toBe(10.75);
+    expect(computeUnionDues({ union: "sqc", level: "journeyman", hourlyWage: wage, hours })).toBe(15.60);
+    expect(computeUnionDues({ union: "sqc", level: "apprentice2", hourlyWage: 30.47, hours })).toBe(11.10);
+  });
+  it("SQC 27 déc. 2026 : 26 déc. = ancien montant, 27 déc. = nouveau (15,60 / 9,95 / 11,10 / 12,30)", () => {
+    const at = (level, date) => computeUnionDues({ union: "sqc", level, hourlyWage: wage, hours, date });
+    expect(at("journeyman", "2026-12-26")).toBe(15.25);
+    expect(at("apprentice2", "2026-12-26")).toBe(10.75);
+    expect(at("journeyman", "2026-12-27")).toBe(15.60);
+    expect(at("apprentice1", "2026-12-27")).toBe(9.95);
+    expect(at("apprentice2", "2026-12-27")).toBe(11.10);
+    expect(at("apprentice3", "2026-12-27")).toBe(12.30);
+    expect(at("apprentice4", "2027-01-03")).toBe(12.30);
   });
   it("CSN before 28 June 2026 → prior flat rule (journeyman 19,95 $; apprentices 9,90 $)", () => {
     expect(computeUnionDues({ union: "csn", level: "journeyman", hourlyWage: wage, hours, date: "2026-06-27" })).toBe(19.95);
