@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-10 (V2.4.375).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-10 (V2.4.376).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.376 — Cloche plus calme + alertes de saisie.** La cloche ne montre plus les notifications de temps supp. ni de stationnement, sauf si vous cochez « Afficher aussi… » au bas du menu de la cloche (choix par gestionnaire et par appareil ; les soupers et renouvellements CCQ restent). Les alertes du Google Sheet (vitesse, arrivée hors de la job, route sans km, km sans route, job de plus de 10 h) sont maintenant aussi dans À traiter › « À vérifier avant d'approuver », et la cloche affiche une ligne avec leur nombre. Aucune migration.
 - 🟢 **V2.4.375 — « KM retour » dans le Google Sheet.** L'onglet Data a une colonne « KM retour » (les km du retour facturable ; « KM » reste le trajet aller) et l'onglet Stats la montre dans la section 05 (contrôle qualité). **À faire :** recoller les deux scripts dans Google (`apps-script-doPost.js` puis `apps-script-feuille3.js`) et redéployer le premier ; ensuite, Configuration › renvoi au Sheet (propriétaire) sur la période voulue pour remplir la colonne des lignes déjà là (aucun doublon).
 - 🟢 **V2.4.374 — Cotisation SQC du 27 décembre.** La cotisation syndicale SQC suit l'avis de la CCQ : 15,60 $ par semaine pour un compagnon, 9,95 $ / 11,10 $ / 12,30 $ pour les apprentis (1re, 2e, 3e période et plus), dès la semaine du 27 décembre 2026. Les autres syndicats ne changent pas. **À faire pour l'avantage imposable :** dans Configuration › Taux et barèmes, saisir 3,407 $ avec la date 2026-12-27 (après la migration 0174).
 - 🟢 **V2.4.373 — Avantage imposable modifiable.** L'avantage imposable MÉDIC (3,377 $/h) se change maintenant dans Configuration › Taux et barèmes, avec sa date d'entrée en vigueur, comme les autres taux de la CCQ (changement annoncé pour le 27 décembre 2026 : taux publiés la semaine du 14 décembre). **À faire : appliquer la migration 0174** avant de saisir le taux. Les cotisations syndicales, elles, sont dans le code : à me redonner quand la CCQ publie.

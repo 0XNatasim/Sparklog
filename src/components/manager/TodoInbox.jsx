@@ -174,6 +174,8 @@ export default function TodoInbox() {
     return t(`manager.anomalies.${anomaly.type}`, {
       duration: hm(anomaly.minutes),
       km: anomaly.km,
+      speed: anomaly.speed,
+      arrivee: anomaly.arrivee,
       ot: anomaly.ot,
       depart: String(anomaly.depart || "").slice(0, 5),
       fin: String(anomaly.fin || "").slice(0, 5),

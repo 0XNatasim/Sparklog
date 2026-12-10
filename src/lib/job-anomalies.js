@@ -11,7 +11,44 @@ export const ANOMALY_LIMITS = Object.freeze({
   longDayMinutes: 12 * 60,
   highKm: 300,
   overtimeMinutes: 8 * 60,
+  // Same checks as the « Contrôle qualité » of the Google Sheet (Stats tab): speed over the route
+  // (Départ → Arrivée, outbound km) and a job longer than 10 h.
+  maxSpeedKmh: 110,
+  longJobMinutes: 10 * 60,
 });
+
+// « H:MM » → minutes since midnight, or null.
+function clock(value) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(value ?? "").trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+// Route-time checks of one job (Départ → Arrivée = travel to the client, « KM » = outbound km only; the
+// billable return has its own km). Returns [{ type, ...extra }]. Mirrors the Stats tab of the Google Sheet.
+export function routeChecks(job, limits = ANOMALY_LIMITS) {
+  const dep = clock(job.depart);
+  let fin = clock(job.fin);
+  if (dep === null || fin === null) return [];
+  if (fin <= dep) fin += 1440; // night job
+  const out = [];
+  if (fin - dep > limits.longJobMinutes) out.push({ type: "long_job", minutes: fin - dep });
+  let arr = clock(job.arrivee);
+  if (arr === null) return out;
+  if (arr < dep) arr += 1440;
+  if (arr > fin) {
+    out.push({ type: "arrival_outside", arrivee: String(job.arrivee).slice(0, 5) });
+    return out;
+  }
+  const route = arr - dep;
+  const km = Number(job.km_aller) || 0;
+  if (route > 0) {
+    const speed = km / (route / 60);
+    if (speed > limits.maxSpeedKmh) out.push({ type: "speed", speed: Math.round(speed), km });
+  }
+  if (route >= 30 && km === 0) out.push({ type: "route_no_km", minutes: route });
+  if (km >= 20 && route === 0) out.push({ type: "km_no_route", km });
+  return out;
+}
 
 const REVIEWABLE = new Set(["submitted", "approved"]);
 
@@ -108,6 +145,7 @@ export function detectJobAnomalies(jobs, limits = ANOMALY_LIMITS, { firstTripUnp
     for (const job of dayJobs) {
       const { totalKm } = getKilometreBreakdown(job);
       if (totalKm > limits.highKm) add("high_km", [job], { km: totalKm });
+      for (const { type, ...extra } of routeChecks(job, limits)) add(type, [job], extra);
     }
   }
 
