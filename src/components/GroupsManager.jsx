@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, UserX, UsersRound, X } from "lucide-react";
 import { supabase } from "@/supabaseClient";
@@ -16,7 +17,7 @@ import { setEmployeeLocation } from "@/lib/work-zones";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 
-const personName = (person) => person.full_name || person.email || "—";
+const personName = (person) => displayName(person, "—");
 const isFormer = (person) => DEPARTURE_STATUSES.includes(person.departure_status);
 
 // Name + note of a group (new or renamed).
@@ -157,7 +158,7 @@ export default function GroupsManager({ kind = "groups" }) {
   const fetchAll = useCallback(async () => {
     const [nextGroups, { data, error }] = await Promise.all([
       fetchGroups(kind),
-      withTimeout(supabase.from("profiles").select("id, full_name, email, role, is_paused, departure_status, start_date, zone_id").order("full_name"), 12000),
+      withTimeout(supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, departure_status, start_date, zone_id").order("full_name"), 12000),
     ]);
     if (error) throw error;
     return { nextGroups, nextPeople: data || [] };

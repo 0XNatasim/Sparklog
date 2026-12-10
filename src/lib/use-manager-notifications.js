@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 // Manager notifications (overtime proofs, suppers, parking, CCQ renewals) for the bell: the 50
 // latest, the unread ones, live updates, « read » marks. Shared by the bell of the employee shell
 // (NotificationsBell, a manager on their own pages) and the bell of Gestion (ManagerBell).
@@ -15,9 +16,9 @@ async function fetchManagerNotifications(managerId) {
   ]);
   const employeeIds = [...new Set((rows || []).map((row) => row.employee_id))];
   const { data: profiles } = employeeIds.length
-    ? await supabase.from("profiles").select("id, full_name, email").in("id", employeeIds)
+    ? await supabase.from("profiles").select("id, full_name, display_name, email").in("id", employeeIds)
     : { data: [] };
-  const names = new Map((profiles || []).map((profile) => [profile.id, profile.full_name || profile.email]));
+  const names = new Map((profiles || []).map((profile) => [profile.id, displayName(profile)]));
   const readIds = new Set((reads || []).map((read) => read.notification_id));
   return (rows || []).map((row) => ({ ...row, employeeName: names.get(row.employee_id) || "Employee", read: readIds.has(row.id) }));
 }

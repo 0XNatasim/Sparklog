@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import { getKilometreBreakdown, minutesBetween } from "./payroll-calculations";
 
 // « À traiter » (Équipe en direct › V3): every submitted job grouped by employee and day,
@@ -8,7 +9,7 @@ import { getKilometreBreakdown, minutesBetween } from "./payroll-calculations";
 const dayKey = (userId, date) => `${userId}|${date}`;
 
 function personName(profile, userId) {
-  return profile?.full_name || profile?.email || String(userId || "").slice(0, 8);
+  return displayName(profile, String(userId || "").slice(0, 8));
 }
 
 // submittedJobs: jobs with status 'submitted'. anomalies: detectJobAnomalies() output.

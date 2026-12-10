@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 // Gestion › Employés: the pure parts of the panel (order of the list, CCQ rate lookups, counters and
 // filters), kept apart from the screen so they can be read and tested on their own.
 import { isManagerRole, isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
@@ -38,7 +39,7 @@ export function sortEmployees(profiles, pending, today) {
     if (byRole !== 0) return byRole;
     const byState = rank(a) - rank(b);
     if (byState !== 0) return byState;
-    return (a.full_name || a.email || "").localeCompare(b.full_name || b.email || "", undefined, { sensitivity: "base" });
+    return displayName(a).localeCompare(displayName(b), undefined, { sensitivity: "base" });
   });
 }
 
@@ -142,7 +143,7 @@ export function matchesEmployeeSearch(p, query) {
   const words = String(query || "").trim().toLocaleLowerCase("fr-CA").normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const plain = (value) => String(value || "").toLocaleLowerCase("fr-CA").normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const haystack = [p.full_name, p.email, p.employee_number].map(plain).join(" ");
+  const haystack = [p.display_name, p.full_name, p.email, p.employee_number].map(plain).join(" ");
   const phone = String(p.phone || "").replace(/\D/g, "");
   return words.every((word) => haystack.includes(word) || (/^\d{3,}$/.test(word) && phone.includes(word)));
 }

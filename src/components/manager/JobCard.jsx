@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { memo } from "react";
 import { TriangleAlert } from "lucide-react";
 import dayjs from "dayjs";
@@ -22,7 +23,7 @@ import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculation
 // V2 card, unchanged.
 function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, nameFirst = false, plainWords = false }) {
   const t = useT();
-    const employeeName = employee?.full_name || employee?.email || `User ${String(j.user_id).slice(0, 8)}…`;
+    const employeeName = displayName(employee, `User ${String(j.user_id).slice(0, 8)}…`);
 
     // Worked hours from the authoritative interval calc, which wraps past
     // midnight (overnight jobs) exactly as the payroll classification does.

@@ -3,6 +3,7 @@ import { IdCard, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isSubcontractorRole } from "@/lib/roles";
+import { MAX_DISPLAY_NAME, cleanDisplayName } from "@/lib/display-name";
 import NasField from "@/components/NasField";
 import Field from "./EmployeeField";
 
@@ -13,6 +14,19 @@ export default function EmployeeContactSection({ profile: p, panel }) {
   const card = cardViews[p.id];
   return (
     <>
+      {/* Nom affiché (0178) : pour les écrans de gestion seulement ; le vrai nom reste dans les talons, exports et le Sheet */}
+      <Field label={t("employees.displayName.label")}>
+        <Input
+          value={p.display_name || ""}
+          maxLength={MAX_DISPLAY_NAME}
+          placeholder={p.full_name || ""}
+          onChange={(e) => setLocal(p.id, "display_name", e.target.value)}
+          onBlur={(e) => saveField(p.id, "display_name", cleanDisplayName(e.target.value) || "")}
+          className="h-9"
+          aria-label={t("employees.displayName.label")}
+        />
+        <span className="text-xs font-normal normal-case tracking-normal text-muted-foreground">{t("employees.displayName.hint", { name: p.full_name || "—" })}</span>
+      </Field>
       {/* Ligne : téléphone · courriel · carte CCQ */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t("manager.tbl.phone")} name="phone">

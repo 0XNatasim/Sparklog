@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchNoteReads, isForemanOt, isNoteUnread, markNoteRead } from "@/lib/foreman-reports";
 import { Check, ChevronDown, ChevronUp, Image, ImageOff, Radio, TriangleAlert } from "lucide-react";
@@ -400,7 +401,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     (async () => {
       try {
         const { data } = await withRetry(
-          () => supabase.from("profiles").select("id, role, full_name, phone, email, ccq_number, is_paused, show_on_boards, first_trip_unpaid, ten_hour_days"),
+          () => supabase.from("profiles").select("id, role, full_name, display_name, phone, email, ccq_number, is_paused, show_on_boards, first_trip_unpaid, ten_hour_days"),
           12000
         );
         if (!cancelled) setProfiles((current) => {
@@ -451,7 +452,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
         const missingProfileIds = [...new Set(orderedJobs.map((job) => job.user_id).filter((id) => !profiles.has(id)))];
         if (missingProfileIds.length) {
           const { data: profileRows, error: profileError } = await withRetry(
-            () => supabase.from("profiles").select("id, role, full_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds),
+            () => supabase.from("profiles").select("id, role, full_name, display_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds),
             12000
           );
           if (profileError) throw profileError;
@@ -521,7 +522,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
         const missingProfileIds = [...new Set(orderedJobs.map((job) => job.user_id).filter((id) => !profiles.has(id)))];
         if (missingProfileIds.length) {
           const { data: profileRows, error: profileError } = await withRetry(
-            () => supabase.from("profiles").select("id, role, full_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds),
+            () => supabase.from("profiles").select("id, role, full_name, display_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds),
             12000
           );
           if (profileError) throw profileError;
@@ -567,7 +568,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
         const orderedRows = (rows || []).sort((a, b) => order.get(a.id) - order.get(b.id));
         const missingProfileIds = [...new Set(orderedRows.map((job) => job.user_id).filter((id) => !profilesRef.current.has(id)))];
         const { data: people } = missingProfileIds.length
-          ? await withRetry(() => supabase.from("profiles").select("id, role, full_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds), 12000)
+          ? await withRetry(() => supabase.from("profiles").select("id, role, full_name, display_name, phone, email, ccq_number, first_trip_unpaid, ten_hour_days").in("id", missingProfileIds), 12000)
           : { data: [] };
         // Every job of each supper's day: the check shows the day's work, return time and km.
         const users = [...new Set(orderedRows.map((job) => job.user_id))];
@@ -626,7 +627,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     const receipt = parkingReceipts.get(jobId);
     const who = profiles.get(receipt?.user_id);
     const ok = await confirm(t(status === "approved" ? "confirm.acceptParking" : "confirm.rejectParking", {
-      name: who?.full_name || who?.email || "",
+      name: displayName(who),
       date: receipt?.job_date ? dayjs(receipt.job_date).format("ddd D MMM") : "",
       amount: `${Number(receipt?.amount || 0).toLocaleString("fr-CA", { maximumFractionDigits: 2 })} $`,
     }));
@@ -709,7 +710,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     profiles.forEach((p, id) => {
       // Hide inactive employees and anyone opted out of the boards (e.g. the boss).
       if (p?.is_paused || p?.show_on_boards === false) return;
-      const label = p?.full_name?.trim() || p?.email?.trim() || `User ${String(id).slice(0, 8)}…`;
+      const label = displayName(p, `User ${String(id).slice(0, 8)}…`);
       arr.push({ id, label });
     });
     arr.sort((a, b) => a.label.localeCompare(b.label));
@@ -734,7 +735,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
   const sortedAll = useMemo(() => {
     const nameFor = (id) => {
       const p = profiles.get(id);
-      return (p?.full_name?.trim() || p?.email?.trim() || String(id)).toLowerCase();
+      return displayName(p, String(id)).toLowerCase();
     };
     const approvedRank = (status) => (status === "approved" ? 1 : 0);
     return [...filtered].sort((a, b) => {
@@ -782,7 +783,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
   const selectedEmployee = useMemo(() => {
     if (employeeId === "all") return null;
     const p = profiles.get(employeeId);
-    const name = p?.full_name || p?.email || `User ${String(employeeId).slice(0, 8)}…`;
+    const name = displayName(p, `User ${String(employeeId).slice(0, 8)}…`);
     const phone = p?.phone || "";
     const email = p?.email || "";
     return { id: employeeId, name, phone, email };
@@ -835,7 +836,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
 
   function employeeLabel(userId) {
     const employee = profiles.get(userId);
-    return employee?.full_name || employee?.email || `User ${String(userId).slice(0, 8)}…`;
+    return displayName(employee, `User ${String(userId).slice(0, 8)}…`);
   }
 
   function describeAnomaly(anomaly) {
@@ -889,7 +890,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     const target = [...jobs, ...overtimeJobs, ...parkingJobs, ...notificationMealJobs].find((x) => x.id === jobId);
     const who = profiles.get(target?.user_id);
     const question = t("confirm.approveJob", {
-      name: who?.full_name || who?.email || "",
+      name: displayName(who),
       date: target?.job_date ? dayjs(target.job_date).format("ddd D MMM") : "",
       ot: target?.ot || "",
     });
@@ -1134,7 +1135,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     const receipt = parkingReceipts.get(job.id);
     const hasMeal = mealJobIds.has(job.id) || notificationMealJobs.some((mealJob) => mealJob.id === job.id);
     const employee = profiles.get(job.user_id);
-    const employeeName = employee?.full_name || employee?.email || `User ${String(job.user_id).slice(0, 8)}…`;
+    const employeeName = displayName(employee, `User ${String(job.user_id).slice(0, 8)}…`);
     const totalHours = minutesBetween(job.depart, job.fin) / 60;
     const { totalKm: km } = getKilometreBreakdown(job);
     const isProofVisible = visibleProof.has(job.id);
