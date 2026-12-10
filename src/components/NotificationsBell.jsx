@@ -8,6 +8,7 @@ import { isManagerRole } from "@/lib/roles";
 import { useT } from "@/lib/use-t";
 import { formatHM } from "@/lib/time";
 import { notificationTarget, useManagerNotifications } from "@/lib/use-manager-notifications";
+import { useAlertFeed } from "@/lib/alert-feed";
 
 const TIME_FIELDS = new Set(["depart", "arrivee", "fin"]);
 
@@ -60,12 +61,36 @@ export function MarkAllReadButton({ onClick, t }) {
   );
 }
 
+// « Afficher aussi le temps supp. et le stationnement »: off by default (V2.4.376), per manager and browser.
+export function ProofNotificationsToggle({ checked, onChange, t }) {
+  return (
+    <label className="flex items-start gap-2 border-t px-3 py-2 text-xs" onClick={(event) => event.stopPropagation()}>
+      <input type="checkbox" className="mt-0.5 h-4 w-4" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span>{t("notifications.showProofs")}</span>
+    </label>
+  );
+}
+
+// The alerts row: how many entry alerts wait in À traiter (speed, arrival outside, overlap …).
+export function AlertsItem({ count, onOpen, t }) {
+  if (!count) return null;
+  return (
+    <DropdownMenuItem onSelect={onOpen} className="block border-t px-3 py-3 bg-amber-100 dark:bg-amber-950/40">
+      <div className="font-semibold">{t("notifications.alerts", { count })}</div>
+      <div className="text-xs text-muted-foreground">{t("notifications.alertsHint")}</div>
+    </DropdownMenuItem>
+  );
+}
+
 export default function NotificationsBell() {
   const { user, role } = useAuth();
   const navigate = useNavigate();
   const t = useT();
   const enabled = isManagerRole(role);
-  const { visible, unread, load, markRead } = useManagerNotifications(enabled, user?.id);
+  const { visible, load: loadNotifications, markRead, showProofs, setShowProofs, unread: unreadNotifications } = useManagerNotifications(enabled, user?.id);
+  const alerts = useAlertFeed(enabled, user?.id);
+  const unread = unreadNotifications + alerts.count;
+  const load = () => { loadNotifications(); alerts.load(); };
 
   if (!enabled) return null;
 
@@ -85,12 +110,14 @@ export default function NotificationsBell() {
       <DropdownMenuContent align="end" className="max-h-96 w-[calc(100vw-1rem)] overflow-y-auto sm:w-80">
         <div className="flex items-center justify-between gap-2 px-2 py-2">
           <span className="text-sm font-semibold">{t("notifications.title")}</span>
-          {unread > 0 && <MarkAllReadButton onClick={() => markRead(visible)} t={t} />}
+          {unreadNotifications > 0 && <MarkAllReadButton onClick={() => markRead(visible)} t={t} />}
         </div>
-        {visible.length === 0 && <div className="px-2 py-4 text-center text-xs text-muted-foreground">{t("notifications.empty")}</div>}
+        <AlertsItem count={alerts.count} onOpen={() => navigate("/manager/todo")} t={t} />
+        {visible.length === 0 && alerts.count === 0 && <div className="px-2 py-4 text-center text-xs text-muted-foreground">{t("notifications.empty")}</div>}
         {visible.map((notification) => (
           <ManagerNotificationItem key={notification.id} notification={notification} onOpen={openNotification} t={t} />
         ))}
+        <ProofNotificationsToggle checked={showProofs} onChange={setShowProofs} t={t} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

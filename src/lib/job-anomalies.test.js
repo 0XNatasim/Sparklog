@@ -65,9 +65,9 @@ describe("detectJobAnomalies", () => {
 describe("configurable limits", () => {
   it("uses the manager's thresholds and falls back to the defaults", () => {
     const jobs = [job("a", "07:00", "17:30", { km_total: 250, overtime_evidence_captured: true })];
-    expect(detectJobAnomalies(jobs)).toEqual([]);
+    expect(types(detectJobAnomalies(jobs))).toEqual(["long_job"]); // 10 h 30 > 10 h, like the Sheet
     const strict = anomalyLimitsFromSettings({ anomaly_long_day_minutes: 600, anomaly_high_km: 200 });
-    expect(types(detectJobAnomalies(jobs, strict)).sort()).toEqual(["high_km", "long_day"]);
+    expect(types(detectJobAnomalies(jobs, strict)).sort()).toEqual(["high_km", "long_day", "long_job"]);
     expect(anomalyLimitsFromSettings({})).toEqual(ANOMALY_LIMITS);
     expect(anomalyLimitsFromSettings({ anomaly_long_day_minutes: 0, anomaly_high_km: "abc" })).toEqual(ANOMALY_LIMITS);
   });
@@ -90,5 +90,26 @@ describe("mealMissingAnomalies", () => {
     expect(mealMissingAnomalies(longDay, [{ user_id: "u1", job_date: "2026-09-24" }], new Map())).toEqual([]);
     expect(mealMissingAnomalies([job("a", "08:00", "16:00")], [], new Map())).toEqual([]);
     expect(mealMissingAnomalies(longDay.map((j) => ({ ...j, status: "saved" })), [], new Map())).toEqual([]);
+  });
+});
+
+describe("route checks (same as the Stats tab of the Google Sheet)", () => {
+  const withRoute = (arrivee, km_aller, extra = {}) => detectJobAnomalies([job("a", "07:05", "07:34", { arrivee, km_aller, km_retour: 0, ...extra })]);
+
+  it("flags an impossible speed on the outbound trip only", () => {
+    const [speed] = withRoute("07:10", 13);
+    expect(speed).toMatchObject({ type: "speed", speed: 156, km: 13 });
+    expect(withRoute("07:10", 5)).toEqual([]); // 60 km/h
+  });
+  it("does not blame the billable return: its km are not counted in the speed", () => {
+    expect(withRoute("07:30", 40, { km_retour: 33, return_time_minutes: 30 })).toEqual([]);
+  });
+  it("flags an arrival outside Départ → Fin, route without km and km without route", () => {
+    expect(types(withRoute("08:00", 3))).toEqual(["arrival_outside"]);
+    expect(types(detectJobAnomalies([job("b", "07:00", "10:00", { arrivee: "07:40", km_aller: 0 })]))).toEqual(["route_no_km"]);
+    expect(types(detectJobAnomalies([job("c", "07:00", "10:00", { arrivee: "07:00", km_aller: 25 })]))).toEqual(["km_no_route"]);
+  });
+  it("says nothing without an arrival time", () => {
+    expect(withRoute(undefined, 99)).toEqual([]);
   });
 });

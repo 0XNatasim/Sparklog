@@ -30,8 +30,22 @@ export function notificationTarget(notification) {
   return `/manager/todo?tab=receipts&filter=overtime&job=${notification.job_id}`;
 }
 
+// V2.4.376: overtime and parking notifications are numerous, so the bell hides them unless this manager
+// turned them on (a per-browser choice, like a collapsed section). Suppers and CCQ renewals always show.
+export const PROOF_BELL_KEY = (userId) => `sparklog.bellProofs.${userId || "anon"}`;
+export const isProofNotification = (notification) => !["meal_claim", "ccq_renewal"].includes(notification.type);
+
+function readShowProofs(userId) {
+  try { return window.localStorage.getItem(PROOF_BELL_KEY(userId)) === "1"; } catch { return false; }
+}
+
 export function useManagerNotifications(enabled, userId) {
   const [notifications, setNotifications] = useState([]);
+  const [showProofs, setShowProofsState] = useState(() => readShowProofs(userId));
+  const setShowProofs = useCallback((value) => {
+    setShowProofsState(Boolean(value));
+    try { window.localStorage.setItem(PROOF_BELL_KEY(userId), value ? "1" : "0"); } catch { /* not remembered */ }
+  }, [userId]);
   const channelRef = useRef(null);
   const on = Boolean(enabled && userId);
 
@@ -65,7 +79,7 @@ export function useManagerNotifications(enabled, userId) {
   }, [load, on]);
 
   // Only unread notifications are listed: once opened (seen) they drop off the list.
-  const visible = on ? notifications.filter((notification) => !notification.read) : [];
+  const visible = on ? notifications.filter((notification) => !notification.read && (showProofs || !isProofNotification(notification))) : [];
 
   const markRead = useCallback(async (list) => {
     const ids = new Set(list.map((n) => n.id));
@@ -74,5 +88,5 @@ export function useManagerNotifications(enabled, userId) {
     setNotifications((current) => current.map((item) => (ids.has(item.id) ? { ...item, read: true } : item)));
   }, [userId]);
 
-  return { visible, unread: visible.length, load, markRead };
+  return { visible, unread: visible.length, load, markRead, showProofs, setShowProofs };
 }

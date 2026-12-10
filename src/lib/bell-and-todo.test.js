@@ -27,6 +27,10 @@ describe("manager notifications of the bell", () => {
       },
     });
     const { result } = renderHook(() => useManagerNotifications(true, "me"));
+    // Overtime and parking notifications are hidden by default (V2.4.376): only the supper shows.
+    await waitFor(() => expect(result.current.unread).toBe(1));
+    expect(result.current.visible.map((n) => n.id)).toEqual(["n1"]);
+    act(() => result.current.setShowProofs(true));
     await waitFor(() => expect(result.current.unread).toBe(2));
     expect(result.current.visible.map((n) => [n.id, n.employeeName])).toEqual([["n1", "Zoé"], ["n2", "Zoé"]]);
     await act(() => result.current.markRead(result.current.visible));
@@ -36,6 +40,17 @@ describe("manager notifications of the bell", () => {
       { notification_id: "n2", manager_id: "me" },
     ]);
     expect(result.current.unread).toBe(0);
+  });
+
+  it("remembers the « show overtime and parking » choice per manager, off by default", async () => {
+    window.localStorage.removeItem("sparklog.bellProofs.me");
+    state.fake = createFakeSupabase({ tables: { manager_notifications: [], manager_notification_reads: [], profiles: [] } });
+    const first = renderHook(() => useManagerNotifications(true, "me"));
+    expect(first.result.current.showProofs).toBe(false);
+    act(() => first.result.current.setShowProofs(true));
+    const second = renderHook(() => useManagerNotifications(true, "me"));
+    expect(second.result.current.showProofs).toBe(true);
+    window.localStorage.removeItem("sparklog.bellProofs.me");
   });
 
   it("reads nothing when the person may not see them", () => {

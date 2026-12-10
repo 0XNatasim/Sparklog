@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ManagerNotificationItem, MarkAllReadButton } from "@/components/NotificationsBell";
+import { AlertsItem, ManagerNotificationItem, MarkAllReadButton, ProofNotificationsToggle } from "@/components/NotificationsBell";
+import { useAlertFeed } from "@/lib/alert-feed";
 import { BroadcastDialog, BroadcastItem } from "@/components/EmployeeNotificationsBell";
 import { canAccessSection, isManagerRole } from "@/lib/roles";
 import { useT } from "@/lib/use-t";
@@ -24,10 +25,11 @@ export default function ManagerBell() {
   const showNotifications = canAccessSection(role, adminSections, "notifications");
   const showMessages = Boolean(userId) && !isManagerRole(role);
   const notifications = useManagerNotifications(showNotifications, userId);
+  const alerts = useAlertFeed(showNotifications, userId);
   const messages = useEmployeeBroadcasts(showMessages, userId);
 
   if (!showNotifications && !showMessages) return null;
-  const unread = notifications.unread + messages.unread;
+  const unread = notifications.unread + alerts.count + messages.unread;
 
   async function openNotification(notification) {
     await notifications.markRead([notification]);
@@ -42,7 +44,7 @@ export default function ManagerBell() {
   const both = showNotifications && showMessages;
   return (
     <>
-      <DropdownMenu onOpenChange={(open) => { if (open) { notifications.load(); messages.load(); } }}>
+      <DropdownMenu onOpenChange={(open) => { if (open) { notifications.load(); alerts.load(); messages.load(); } }}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className={`relative h-11 w-11 sm:h-10 sm:w-10 ${unread > 0 ? "text-destructive hover:text-destructive" : ""}`} aria-label={t("notifications.title")}>
             <Bell className="h-5 w-5" />
@@ -56,8 +58,10 @@ export default function ManagerBell() {
                 <span className="text-sm font-semibold">{t("notifications.title")}</span>
                 {notifications.unread > 0 && <MarkAllReadButton onClick={() => notifications.markRead(notifications.visible)} t={t} />}
               </div>
-              {notifications.visible.length === 0 && <div className="px-2 py-3 text-center text-xs text-muted-foreground">{t("notifications.empty")}</div>}
+              <AlertsItem count={alerts.count} onOpen={() => navigate("/manager/todo")} t={t} />
+              {notifications.visible.length === 0 && alerts.count === 0 && <div className="px-2 py-3 text-center text-xs text-muted-foreground">{t("notifications.empty")}</div>}
               {notifications.visible.map((n) => <ManagerNotificationItem key={n.id} notification={n} onOpen={openNotification} t={t} />)}
+              <ProofNotificationsToggle checked={notifications.showProofs} onChange={notifications.setShowProofs} t={t} />
             </>
           )}
           {showMessages && (
