@@ -16,6 +16,7 @@ const TodoInbox = lazyPanel(() => import("@/components/manager/TodoInbox"));
 const PayrollWeek = lazyPanel(() => import("@/components/manager/PayrollWeek"));
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
 const CongesManager = lazyPanel(() => import("@/components/CongesManager"));
+const HolidayEntryManager = lazyPanel(() => import("@/components/HolidayEntryManager"));
 const FormsManager = lazyPanel(() => import("@/components/FormsManager"));
 const ReferencesManager = lazyPanel(() => import("@/components/ReferencesManager"));
 const PresetWorkOrdersManager = lazyPanel(() => import("@/components/PresetWorkOrdersManager"));
@@ -98,7 +99,7 @@ export const PayrollWeekPage = () => <PayrollPage Component={PayrollWeek} writes
 export const InventoryPage = () => <InventoryScreenshotsPanel />;
 export const InventoryMinimumsPage = () => <InventoryMinimums />;
 export const MonthEndInventoryPage = () => <MonthEndInventory />;
-export const AbsencesPage = () => <CongesManager />;
+export const AbsencesPage = () => <><CongesManager /><HolidayEntryManager /></>;
 export const FormsPage = () => <FormsManager collapsible={false} />;
 export const ReferencesPage = () => <ReferencesManager />;
 export const MessagesPage = () => <Narrow><BroadcastManager /></Narrow>;

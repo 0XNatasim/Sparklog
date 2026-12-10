@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.383)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.384)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.384 (technique).** Qui peut entrer des fiches pendant les congés (demande du 2026-12-10 : appels d'urgence pendant les vacances de la construction). **Constat :** `enforce_job_entry_window` (et `EmployeeForm.checkEntryWindow`) refuse toute fiche d'un employé un jour de `company_holidays` sauf s'il a une ligne `job_entry_unlocks` ce jour-là (`unlocked_until` nul ou futur) ; les gestionnaires ne sont jamais bloqués. Aucune migration, aucune règle de base changée : `src/lib/holiday-entry.js` (`holidayBlocks` : jours consécutifs de `company_holidays` = UNE période quel que soit le libellé, `allowedIds` : déverrouillés tous les jours de la période, `holidayEntryChanges`, `saveHolidayEntry` : upsert d'une ligne par personne et par jour avec `reason = 'holiday-entry'`, décocher ne supprime que les lignes de cette raison, jamais un déverrouillage fait à la main) et `HolidayEntryManager.jsx` (carte sous `CongesManager` dans Équipe › Absences, personnes de terrain actives). Limite : une fiche déjà soumise n'est pas rouverte ; l'entrée garde ses règles (capture de l'OT). Tests : `holiday-entry.test.js`.
 
 **V2.4.383 (technique).** Onglet Zones fait comme Entrepôts (demande du 2026-12-10). `GroupsManager` reçoit `kind="zones"` : cartes par zone (`fetchZones`, membres = profils dont `zone_id` = la zone, `profiles` lit aussi `warehouse_group_id`), création / renommage / suppression par `createZone` / `renameZone` / `deleteZone` (pas de note), carte « Employés sans zone » (`UngroupedCard`, préfixe de textes `zones.ungrouped.*`) dont le choix appelle `setEmployeeLocation(personne, zone, son entrepôt)` (historique daté comme avant) ; `ManagerPages` : `zones` = `GroupsManager kind="zones"` ; `ZonesManager.jsx` supprimé. Aucune migration. Tests : suite complète.
 
