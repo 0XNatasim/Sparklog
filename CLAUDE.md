@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.373)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.374)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.374 (technique).** Cotisation SQC du 27 décembre 2026 (avis CCQ « Taux de cotisations syndicales actuels » reçu le 2026-12-09) : `CCQ_UNIONS.sqc` reçoit une règle `effectiveFrom: 2026-12-27` (montants fixes par semaine : compagnon 15,60 $, P1 9,95 $, P2 11,10 $, P3-P5 12,30 $) ; la règle du 2026-06-28 est fermée au 2026-12-26 (`effectiveTo`). Les autres syndicats sont confirmés inchangés par le même avis (FTQ-FIPOE 2024-06-30, 568 2023-12-31, CSD 2024-12-29, CSN 2026-06-28). Tableau « Avantages imposables du 27 décembre 2026 au 24 avril 2027 » (secteurs institutionnel et commercial) lu : électricien (220) **3,407 $ (C3 / C4-C5)** et 3,439 $ (C6 / C7-C8), contre 3,377 $ / 3,408 $ avant ; à saisir dans Taux et barèmes (`taxable_benefit_per_hour`, date 2026-12-27) après la migration 0174 : le taux unique vaut pour C3 / C4-C5 (le cas de l'entreprise). Cotisations syndicales toujours dans le code (pas dans l'écran) ; les mettre dans « Taux et barèmes » demande un écran pour des formules de formes différentes (% d'une heure, $ par heure, montant fixe par niveau) : proposé, pas fait. Aucune migration. Test : `ccq-benefits.test.js`.
 
 **V2.4.373 (technique).** Avis CCQ reçu le 2026-12-09 (en vigueur dès le 27 décembre 2026 pour les avantages imposables, certaines cotisations syndicales et salariales au régime de retraite ; nouveaux taux publiés la semaine du 14 décembre, rapport mensuel de janvier 2027). **Avantage imposable MÉDIC modifiable :** migration 0174 (clé `taxable_benefit_per_hour` dans `payroll_rates_key` et `payroll_rate_max` = 20) ; `ccq-benefits.js` : clé ajoutée à `PAYROLL_RATE_KEYS`, `taxableBenefitPerHourOn(date)` (ligne datée sinon 3,377 $), `computeCcqBenefits` : `taxableBenefitPerHour = null` = taux daté de `date` (une valeur passée par l'appelant gagne toujours : banc d'essai, vieux talons) ; `payroll-rates.js` (`PAYROLL_RATE_DEFS`) et textes `payrollRates.rate.taxable_benefit_per_hour`. Limite : un seul taux pour tous les niveaux (la CCQ en a deux colonnes, 3,377 $ C3/C4-C5 et 3,408 $ C6/C7-C8) : à séparer si le nouvel avis les écarte. **Cotisations syndicales : pas modifiables dans l'écran** (formules datées par syndicat dans `CCQ_UNIONS`, `ccq-benefits.js`, `rules[].effectiveFrom`) : à mettre à jour dans le code quand la CCQ publie ; cotisation retraite salariale, avantages sociaux patronaux, prélèvement et caisse d'éducation sont déjà dans « Taux et barèmes ». **Appliquer la migration 0174 avant de saisir le taux.** Tests : `payroll-rates.test.js`.
 
