@@ -26,6 +26,7 @@ const StatutoryRatesManager = lazyPanel(() => import("@/components/StatutoryRate
 const ContactsManager = lazyPanel(() => import("@/components/ContactsManager"));
 const MissingDaysPanel = lazyPanel(() => import("@/components/manager/MissingDaysPanel"));
 const GroupsManager = lazyPanel(() => import("@/components/GroupsManager"));
+const ZonesManager = lazyPanel(() => import("@/components/ZonesManager"));
 const BroadcastManager = lazyPanel(() => import("@/components/BroadcastManager"));
 const UnlockDayManager = lazyPanel(() => import("@/components/UnlockDayManager"));
 const SettingsPanel = lazyPanel(() => import("@/components/SettingsPanel"));
@@ -323,7 +324,7 @@ const PAY_HISTORY_TABS = {
   calcul: () => <PayrollPage Component={PayrollEngineTester} writes />,
 };
 // Employés: one card per employee with tabs (it also holds Règles de temps and the TD1 forms).
-const TEAM_TABS = { employees: () => <EmployeesPanel tabbed />, absences: AbsencesPage, groups: () => <GroupsManager /> };
+const TEAM_TABS = { employees: () => <EmployeesPanel tabbed />, absences: AbsencesPage, warehouses: () => <GroupsManager kind="warehouses" />, zones: () => <ZonesManager />, groups: () => <GroupsManager kind="groups" /> };
 // One line under each report says what it shows (Coûts, Semaine / Mois and Sommaire are easy to confuse).
 function ReportHint({ which, children }) {
   const t = useT();

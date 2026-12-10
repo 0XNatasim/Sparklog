@@ -84,19 +84,20 @@ export function memberChanges(before, after) {
   };
 }
 
-export async function fetchGroups() {
-  const { data, error } = await withTimeout(
-    supabase.from("employee_groups").select("id, name, note, employee_group_members(user_id)").order("name"),
-    12000,
-  );
+// kind: "all" (default: Communications), "warehouses" (entrepôts: is_warehouse, 0177) or "groups" (the others).
+export async function fetchGroups(kind = "all") {
+  let query = supabase.from("employee_groups").select("id, name, note, is_warehouse, employee_group_members(user_id)").order("name");
+  if (kind === "warehouses") query = query.eq("is_warehouse", true);
+  else if (kind === "groups") query = query.eq("is_warehouse", false);
+  const { data, error } = await withTimeout(query, 12000);
   if (error) throw error;
   return normalizeGroups(data);
 }
 
-export async function createGroup({ name, note }) {
+export async function createGroup({ name, note, isWarehouse = false }) {
   const { data, error } = await supabase
     .from("employee_groups")
-    .insert({ name: cleanGroupName(name), note: cleanGroupNote(note) })
+    .insert({ name: cleanGroupName(name), note: cleanGroupNote(note), is_warehouse: Boolean(isWarehouse) })
     .select("id")
     .single();
   if (error) throw error;

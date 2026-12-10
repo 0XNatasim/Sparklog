@@ -155,7 +155,7 @@ export default function InventoryMinimums() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchStockLevels(), fetchGroups(), fetchKnownEquipment(), fetchAlertFlags()])
+    Promise.all([fetchStockLevels(), fetchGroups("warehouses"), fetchKnownEquipment(), fetchAlertFlags()])
       .then(([rows, groupRows, items, alertFlags]) => {
         if (cancelled) return;
         setLevels(rows); setGroups(groupRows); setEquipment(items); setFlags(alertFlags); setError("");
