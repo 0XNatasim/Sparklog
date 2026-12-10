@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, mealMissingAnomalies } from "./job-anomalies";
+import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isClientOt, mealMissingAnomalies } from "./job-anomalies";
 
 const job = (id, depart, fin, extra = {}) => ({
   id, user_id: "u1", job_date: "2026-09-24", status: "submitted", ot: "OT-1", depart, fin, km_total: 20, ...extra,
@@ -94,7 +94,7 @@ describe("mealMissingAnomalies", () => {
 });
 
 describe("route checks (same as the Stats tab of the Google Sheet)", () => {
-  const withRoute = (arrivee, km_aller, extra = {}) => detectJobAnomalies([job("a", "07:05", "07:34", { arrivee, km_aller, km_retour: 0, ...extra })]);
+  const withRoute = (arrivee, km_aller, extra = {}) => detectJobAnomalies([job("a", "07:05", "07:34", { ot: "OT-265962", arrivee, km_aller, km_retour: 0, ...extra })]);
 
   it("flags an impossible speed on the outbound trip only", () => {
     const [speed] = withRoute("07:10", 13);
@@ -111,5 +111,22 @@ describe("route checks (same as the Stats tab of the Google Sheet)", () => {
   });
   it("says nothing without an arrival time", () => {
     expect(withRoute(undefined, 99)).toEqual([]);
+  });
+  it("does not check the speed under 5 min of route (rounded clock times)", () => {
+    expect(withRoute("07:06", 40)).toEqual([]); // 1 min
+    expect(withRoute("07:09", 40)).toEqual([]); // 4 min
+    expect(types(withRoute("07:10", 40))).toEqual(["speed"]); // 5 min: checked
+  });
+  it("does not check the speed on an internal OT without a work-order number", () => {
+    for (const ot of ["Entrepôt", "Inventaire entrepot", "FORMATION HILO EMBAUCHE", "MEETING INTERNE MESSIER", "PAUSE SÉCURITÉ", "CONTREMAÎTRE", ""]) {
+      expect(withRoute("07:15", 40, { ot })).toEqual([]);
+    }
+    expect(types(withRoute("07:15", 40, { ot: "265962" }))).toEqual(["speed"]);
+  });
+  it("tells a client work order from an internal one", () => {
+    expect(isClientOt("OT-265962")).toBe(true);
+    expect(isClientOt("265962")).toBe(true);
+    expect(isClientOt("Entrepôt")).toBe(false);
+    expect(isClientOt(null)).toBe(false);
   });
 });

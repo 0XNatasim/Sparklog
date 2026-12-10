@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.381)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.382)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.382 (technique).** Alerte de vitesse (demande du 2026-12-10 : les « 2400 km/h » venaient d'OT internes avec 1 min de route). `apps-script-feuille3.js` (v1.5.0) : `MIN_SPEED_ROUTE_MIN` = 5 et `F3_isClientOt_(ot)` (un numéro d'au moins 3 chiffres) : la vitesse n'est calculée que si la route ≥ 5 min **et** l'OT est un OT de client ; `job-anomalies.js` : même règle (`minSpeedRouteMinutes`, `isClientOt`) dans `routeChecks` (À traiter, cloche). « Route sans KM », « KM sans route », arrivée hors intervalle et job > 10 h inchangés. **À faire : recoller le script Stats dans Google** (le `doPost` ne change pas). Aucune migration ni fonction Edge. Tests : `job-anomalies.test.js`, `feuille3-km-retour.test.js`.
 
 **V2.4.381 (technique).** Nom affiché dans le reste des écrans de gestion (suite de V2.4.380, demande du 2026-12-10 « passe aussi »). `displayName()` ajouté à : `NotesPanel`, `CongesManager`, `BroadcastManager` (destinataires ; `broadcast-search.js` cherche aussi dans `display_name`), `InventoryScreenshotsPanel`, `AccidentRegister` (listes seulement : le `person_name` enregistré dans le dossier reste le vrai nom), `PayConditionsManager` / `pay-conditions.js` (tri et recherche), `UnlockDayManager`, `MissingDaysPanel` (colonne lue, nom via `live-crew.js`), `MealClaimsManager`, `TravelRulesManager`, `MinuteEditPanel`, `EmergencyTimesheet`, `receipts-review.js`. Onglet OCR : `buildOcrRows` ajoute `shownName` (affichage seulement) ; `row.name` reste le vrai nom pour `OcrDownload.jsx` (noms des fichiers du ZIP et titre de l'image) ; « Par OT » / `ot-compare.js` / `ot-compare-export.js` (fichier Excel de comparaison) gardent le vrai nom. Le test `display-name.test.js` verrouille aussi `OcrDownload.jsx`, `ot-compare-export.js` et `ocr-sheet.js`. Restent au vrai nom : alertes d'inventaire serveur (`inventory-alerts.js`), fiche de paie et tout ce que V2.4.380 liste. Aucune migration (la 0178 suffit). Tests : `display-name.test.js`.
 

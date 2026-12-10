@@ -26,7 +26,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const F3 = {
-  VERSION: '1.4.0',
+  VERSION: '1.5.0',
   SOURCE: 'Data',
   SOURCE_ALIASES: ['Data', 'Feuille 1'],   // anciens noms acceptés pour l’onglet master
   TARGET: 'Stats',
@@ -42,6 +42,7 @@ const F3 = {
   LONG_JOB_MIN: 600,        // job > 10 h
   LONG_DAY_MIN: 720,        // journée > 12 h
   MAX_SPEED_KMH: 110,
+  MIN_SPEED_ROUTE_MIN: 5,   // vitesse vérifiée seulement à partir de 5 min de route
   // B → Q (16 colonnes de contenu) + R « KM retour », S « Zone », T « Entrepôt » (tableaux de jobs 05 et 06 seulement), A et U servent de marges.
   WIDTHS: [95, 60, 70, 185, 90, 65, 65, 65, 72, 72, 72, 62, 72, 230, 115, 105, 62, 110, 110],
   C: {
@@ -433,7 +434,9 @@ function F3_buildModel_(rows, skipped) {
     if (!j.valid) { flag(j, 3, '🔴 Heures manquantes'); return; }
     if (j.arr !== null && !j.arrOk) flag(j, 3, '🔴 Arrivée hors intervalle');
     if (j.total > F3.LONG_JOB_MIN) flag(j, 2, '🟠 Job > ' + hm(F3.LONG_JOB_MIN));
-    const speed = j.route > 0 ? j.km / (j.route / 60) : 0;
+    // Vitesse : pas sous 5 min de route (heure arrondie) ni sur un OT interne sans numéro
+    // (Entrepôt, Formation, Meeting, Pause sécurité…).
+    const speed = j.route >= F3.MIN_SPEED_ROUTE_MIN && F3_isClientOt_(j.ot) ? j.km / (j.route / 60) : 0;
     if (speed > F3.MAX_SPEED_KMH) flag(j, 2, '🟠 Vitesse ' + Math.round(speed) + ' km/h');
     if (j.route >= 30 && j.km === 0) flag(j, 1, '🟡 Route sans KM');
     if (j.km >= 20 && j.arrOk && j.route === 0) flag(j, 1, '🟡 KM sans route');
@@ -1217,6 +1220,11 @@ function F3_renderZones_(sh, row, model) {
   sh.getRange(row, 15, n, 1).setNumberFormat(F3_FMT.pct);
   sh.getRange(row, 17, n, 1).setNumberFormat(F3_FMT.pct1);
   return row + n;
+}
+
+// OT de client = un numéro d’au moins 3 chiffres (« 265962 », « OT-265962 »).
+function F3_isClientOt_(ot) {
+  return /\d{3,}/.test(String(ot == null ? '' : ot));
 }
 
 // 05 — Contrôle qualité

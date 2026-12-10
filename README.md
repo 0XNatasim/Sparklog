@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.381 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.382 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.382 — Fewer false speed alerts.** In the Google Sheet (Stats, section 05) and the app's entry alerts (To do, bell), the speed is no longer checked under 5 min of route (clock times are rounded) nor on an OT without a work-order number (Entrepôt, Formation, Meeting…). Re-paste the Stats script (v1.5.0) in Google. No migration.
 - **V2.4.381 — Display name everywhere in the manager screens.** The display name now also replaces the real name in Notes, Absences, Communications (recipients, searchable), Inventory, the accident register (list), Pay conditions, Travel rules, Unlock days, Meal claims, Emergency timesheet, « Modify minutes » and the OCR tab. The OCR downloads (ZIP and image), the Britton comparison file, pay stubs, the Google Sheet and every other download keep the real name. No migration.
 - **V2.4.380 — Display name.** A manager can give a person a display name (employee card › Contact, « Display name (visual only) ») for readability: it replaces the real name in the manager screens (employee list and card, timesheets, To do, live crew, week snapshot, bell, groups) and is searchable. The real name stays on pay stubs, the record of employment, DAS, the CCQ report, every download and the Google Sheet. **Apply migration 0178 before publishing.**
 - **V2.4.379 — Team tabs split.** Team now has the tabs Employees, Absences, Warehouses, Zones and Groups (a warehouse is a group marked as such; the Groups tab keeps the other lists, Zones has its own tab). The employee card and Inventory › minimums list the warehouses only. **Apply migration 0177 before publishing.**
