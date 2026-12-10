@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.382)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.383)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.383 (technique).** Onglet Zones fait comme Entrepôts (demande du 2026-12-10). `GroupsManager` reçoit `kind="zones"` : cartes par zone (`fetchZones`, membres = profils dont `zone_id` = la zone, `profiles` lit aussi `warehouse_group_id`), création / renommage / suppression par `createZone` / `renameZone` / `deleteZone` (pas de note), carte « Employés sans zone » (`UngroupedCard`, préfixe de textes `zones.ungrouped.*`) dont le choix appelle `setEmployeeLocation(personne, zone, son entrepôt)` (historique daté comme avant) ; `ManagerPages` : `zones` = `GroupsManager kind="zones"` ; `ZonesManager.jsx` supprimé. Aucune migration. Tests : suite complète.
 
 **V2.4.382 (technique).** Majuscules dans les noms (demande du 2026-12-10 : « ça doit toujours être en majuscule la première lettre des noms »). `src/lib/person-name.js` : `formatPersonName(value)` (espaces réduits ; un mot tout en minuscules ou tout en majuscules devient « Xxxx » ; un mot en casse mixte comme « McGraw » est gardé ; majuscule après un trait d'union et une apostrophe ; particules `de` / `des` / `du` / `d'` / `la` / `le` / `van` / `von` en minuscules sauf en tête). Appliqué à la saisie : `AddEmployeeCard.jsx` (corps de `create_employee`), `Login.jsx` (inscription et `ensureProfile`). Pas de déclencheur en base ni de changement de la fonction Edge `create_employee` : un nom modifié directement en SQL n'est pas reformaté. **Données corrigées le 2026-12-10 par SQL (accord du propriétaire) :** `profiles.full_name` de deux employés, copies de nom du journal d'audit (`target_name`), du journal d'activité (`user_name`) et de `britton_overtime.employee_name` (`name_key` intact) ; l'onglet Data du Google Sheet par remplacement de cellule entière. Non touchés : `foreman_reports.audited_name` (texte libre) et le compte de test du développeur. Aucune migration. Test : `person-name.test.js`.
 

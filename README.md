@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.382 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.383 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.383 — Zones like warehouses.** The Zones tab now looks and works like Warehouses: one card per zone with its people, and a « Employees with no zone » list where each person gets a zone from a drop-down. No migration.
 - **V2.4.382 — Capital letters in names.** A name typed when adding an employee or signing up is now written with a capital on each part (« alex simard » → « Alex Simard », « Jean-Marc », « McGraw » kept; « de », « des », « du » stay in lowercase). Existing names are not changed. No migration.
 - **V2.4.381 — Display name everywhere in the manager screens.** The display name now also replaces the real name in Notes, Absences, Communications (recipients, searchable), Inventory, the accident register (list), Pay conditions, Travel rules, Unlock days, Meal claims, Emergency timesheet, « Modify minutes » and the OCR tab. The OCR downloads (ZIP and image), the Britton comparison file, pay stubs, the Google Sheet and every other download keep the real name. No migration.
 - **V2.4.380 — Display name.** A manager can give a person a display name (employee card › Contact, « Display name (visual only) ») for readability: it replaces the real name in the manager screens (employee list and card, timesheets, To do, live crew, week snapshot, bell, groups) and is searchable. The real name stays on pay stubs, the record of employment, DAS, the CCQ report, every download and the Google Sheet. **Apply migration 0178 before publishing.**
