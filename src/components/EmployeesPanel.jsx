@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Star } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
+import { fetchWarehouses, fetchZones, setEmployeeLocation } from "@/lib/work-zones";
 import { withTimeout } from "@/lib/utils";
 import { getMissingEmployeeItems } from "@/lib/employee-fields";
 import { companyDate } from "@/lib/company-time";
@@ -26,7 +27,7 @@ import { DEPARTURE_STATUSES, NEW_HIRE, SIGNUPS_EVENT, employeeStatus, employment
 // Gestion › Employés: loads the roster and owns every write; the card pieces live in
 // src/components/employees/ and the pure rules (order, CCQ rates, counters) in src/lib/employees-panel.js.
 
-const PROFILE_COLUMNS = "id, role, type_confirmed, admin_sections, full_name, phone, email, is_paused, departure_status, departure_note, start_date, last_work_date, rehire_date, employee_number, ccq_number, ccq_expiration_date, birth_date, apprentice_level, work_region, union_association, wage_schedule, hourly_rate, hourly_rate_double, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, first_trip_unpaid, ten_hour_days, foreman_from, phone_data_reimbursement, storage_compensation, storage_compensation_amount, parking_receipts_enabled, inventory_screenshots_enabled, km_apart_from_capture, overtime_first_hour_double, return_with_benefits_to_8h, ccq_card_capture_enabled, birth_date_capture_enabled, union_association_capture_enabled, ccq_card_path";
+const PROFILE_COLUMNS = "id, role, type_confirmed, admin_sections, full_name, phone, email, is_paused, departure_status, departure_note, start_date, last_work_date, rehire_date, employee_number, ccq_number, ccq_expiration_date, birth_date, apprentice_level, work_region, union_association, wage_schedule, hourly_rate, hourly_rate_double, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, first_trip_unpaid, ten_hour_days, foreman_from, phone_data_reimbursement, storage_compensation, storage_compensation_amount, parking_receipts_enabled, inventory_screenshots_enabled, km_apart_from_capture, overtime_first_hour_double, return_with_benefits_to_8h, ccq_card_capture_enabled, birth_date_capture_enabled, union_association_capture_enabled, ccq_card_path, zone_id, warehouse_group_id";
 
 // Everything the panel shows: profiles (in list order), current CCQ rates, sign-ups waiting for
 // activation, two-factor / notification / NAS presence (ids only) and the dry-run rate suggestions.
@@ -92,6 +93,8 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
   // Inactive accounts waiting for activation (0109): id → { email_confirmed }.
   const [pendingById, setPendingById] = useState(() => new Map());
   const [statusFilter, setStatusFilter] = useState("all"); // all · pending · new_hire · former · noPush
+  const [zones, setZones] = useState([]); // work zones (0175)
+  const [warehouses, setWarehouses] = useState([]); // entrepôts = employee groups (0114)
   const [search, setSearch] = useState(""); // V3 only
   const [leadersOnly, setLeadersOnly] = useState(false); // V3 only
   // « Nouvel(le) employé(e) » picked, first day of work not entered yet (nothing saved until then).
@@ -166,6 +169,30 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
     ).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [applyLoaded, privileged, today]);
+
+  // Zones and entrepôts for the two selects of the card; a failure leaves the lists empty (the card still works).
+  useEffect(() => {
+    let alive = true;
+    Promise.all([fetchZones(), fetchWarehouses()]).then(([z, w]) => { if (alive) { setZones(z); setWarehouses(w); } }, () => {});
+    return () => { alive = false; };
+  }, []);
+
+  // Zone and / or principal entrepôt of a person (null clears one); the database keeps the group in step and audits it.
+  async function saveLocation(profile, change) {
+    const next = {
+      zoneId: "zoneId" in change ? change.zoneId : profile.zone_id || null,
+      groupId: "groupId" in change ? change.groupId : profile.warehouse_group_id || null,
+    };
+    const before = { zone_id: profile.zone_id || null, warehouse_group_id: profile.warehouse_group_id || null };
+    setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, zone_id: next.zoneId, warehouse_group_id: next.groupId } : x)));
+    try {
+      await setEmployeeLocation(profile.id, next.zoneId, next.groupId);
+      setInfo("✓"); setTimeout(() => setInfo(""), 1500);
+    } catch (e) {
+      setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, ...before } : x)));
+      setErr(e?.message || "location");
+    }
+  }
 
   function setLocal(id, field, value) {
     setProfiles((prev) =>
@@ -381,7 +408,7 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
     t, user, role, privileged, today, nasSet, annexes, newHireDraft, mgmtOpen, cardViews,
     confirmDelete, deleting, navigate, setLocal, saveField, saveEmploymentDate, saveEmployment, chooseType,
     toggleManagement, toggleAdminSection, saveClassification, saveAnnex, toggleCard, setCcqEdit, setConfirmDelete,
-    handleDelete, signupsChanged, savePayToggle, savePayAmount,
+    handleDelete, signupsChanged, savePayToggle, savePayAmount, zones, warehouses, saveLocation,
   };
 
   return (
