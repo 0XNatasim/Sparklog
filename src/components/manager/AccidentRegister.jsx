@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Download, Paperclip, Plus, ShieldAlert } from "lucide-react";
@@ -72,7 +73,7 @@ function AccidentForm({ initial, people, onSave, onCancel, onFileCount, busy }) 
         <Field id="acc-employee" label={t("accidents.field.employee")}>
           <Select id="acc-employee" value={form.employee_id} onChange={pickEmployee} disabled={busy}>
             <option value="">{t("accidents.field.otherPerson")}</option>
-            {people.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.id}</option>)}
+            {people.map((p) => <option key={p.id} value={p.id}>{displayName(p, p.id)}</option>)}
           </Select>
         </Field>
         <Field id="acc-person" label={t("accidents.field.person")} error={bad("person_name") && t("accidents.errors.fields")} className="sm:col-span-3">
@@ -143,7 +144,7 @@ export default function AccidentRegister() {
     let cancelled = false;
     Promise.all([
       fetchAccidents(),
-      withTimeout(supabase.from("profiles").select("id, full_name").order("full_name").limit(QUERY_BUDGETS.inventoryPeople), 12000),
+      withTimeout(supabase.from("profiles").select("id, full_name, display_name").order("full_name").limit(QUERY_BUDGETS.inventoryPeople), 12000),
     ])
       .then(([list, profiles]) => { if (!cancelled) { setRows(list); setPeople(profiles.data || []); setError(""); } })
       .catch((loadError) => { if (!cancelled) setError(friendlyErrorMessage(loadError, t, "accidents.errors.load")); })

@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export default function UnlockDayManager({ plainWords = false }) {
   const [busy, setBusy] = useState(false);
 
   const fetchUnlocks = () => Promise.all([
-    supabase.from("profiles").select("id, full_name, email, is_paused").order("full_name"),
+    supabase.from("profiles").select("id, full_name, display_name, email, is_paused").order("full_name"),
     supabase.from("job_entry_unlocks").select("id, user_id, job_date, unlocked_until").order("job_date", { ascending: false }),
   ]);
   function applyUnlocks([{ data: employeeRows }, { data: unlockRows }]) {
@@ -44,7 +45,7 @@ export default function UnlockDayManager({ plainWords = false }) {
 
   const employeeName = (id) => {
     const e = employees.find((row) => row.id === id);
-    return e?.full_name || e?.email || id;
+    return displayName(e, id);
   };
 
   async function unlockDay() {
@@ -165,7 +166,7 @@ export default function UnlockDayManager({ plainWords = false }) {
               <option value="">{t("timeRules.chooseEmployee")}</option>
               <option value={ALL}>{t(word("timeRules.allEmployees"))}</option>
               {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>{employee.full_name || employee.email}</option>
+                <option key={employee.id} value={employee.id}>{displayName(employee)}</option>
               ))}
             </Select>
           </label>

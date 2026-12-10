@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { ArrowDown, ArrowUp, Bell, BookmarkPlus, CalendarClock, Check, ChevronDown, EyeOff, FileText, History, Image as ImageIcon, Paperclip, Pencil, RotateCcw, Send, Trash2, X } from "lucide-react";
@@ -217,7 +218,7 @@ export default function BroadcastManager() {
     let alive = true;
     // Include managers too (a manager is a valid recipient / selectable target),
     // but never inactive (paused) accounts.
-    supabase.from("profiles").select("id, full_name, email, is_paused, departure_status, start_date").order("full_name")
+    supabase.from("profiles").select("id, full_name, display_name, email, is_paused, departure_status, start_date").order("full_name")
       .then(({ data }) => { if (alive) setEmployees((data || []).filter((employee) => !employee.is_paused)); });
     // Optional: without groups (or if they cannot be read) the « Groupes » choice is simply hidden.
     fetchGroups().then(
@@ -271,7 +272,7 @@ export default function BroadcastManager() {
 
   const employeeName = (id) => {
     const e = employees.find((row) => row.id === id);
-    return e?.full_name || e?.email || id;
+    return displayName(e, id);
   };
   // « Notifications envoyées » search: the text or a recipient's name.
   const visibleBroadcasts = broadcasts.filter((b) => matchesBroadcastSearch(b, (recipientsByBroadcast.get(b.id) || []).map((r) => employeeName(r.employee_id)), logSearch));
@@ -503,7 +504,7 @@ export default function BroadcastManager() {
                 {employees.filter((employee) => matchesPickerSearch(employee, pickerSearch)).map((employee) => (
                   <label key={employee.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted">
                     <input type="checkbox" checked={selected.has(employee.id)} onChange={() => toggleEmployee(employee.id)} className="h-4 w-4 accent-primary" />
-                    <span>{employee.full_name || employee.email}</span>
+                    <span>{displayName(employee)}</span>
                   </label>
                 ))}
               </div>
@@ -756,7 +757,7 @@ export default function BroadcastManager() {
           <ul className="space-y-1 text-sm">
             {(newHireQuestion?.people || []).map((person) => (
               <li key={person.id}>
-                <span className="font-medium">{person.full_name || person.email}</span>
+                <span className="font-medium">{displayName(person)}</span>
                 <span className="text-muted-foreground"> · {t("broadcast.newHireStarts", { date: dayjs(person.start_date).format("YYYY-MM-DD") })}</span>
               </li>
             ))}

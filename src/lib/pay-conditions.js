@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import { hasPayRules, parsePayAmount, payRuleToggles, reimbursements } from "@/lib/pay-options";
 import { isAdminEmployee, isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
 import { TRAVEL_RULE_SECTIONS, travelRuleEmployees } from "@/lib/travel-rules";
@@ -8,7 +9,7 @@ import { TRAVEL_RULE_SECTIONS, travelRuleEmployees } from "@/lib/travel-rules";
 
 // Columns read from `profiles` (the screen selects exactly these).
 export const PAY_CONDITION_PROFILE_COLUMNS = Object.freeze([
-  "id", "full_name", "email", "role", "is_paused", "employee_number",
+  "id", "full_name", "display_name", "email", "role", "is_paused", "employee_number",
   "first_trip_unpaid", "return_with_benefits_to_8h", "overtime_first_hour_double", "ten_hour_days", "team_leader_premium_overtime",
   "team_leader_premium", "team_leader_premium_ccq",
   "km_rate", "phone_data_reimbursement", "storage_compensation", "storage_compensation_amount",
@@ -121,13 +122,13 @@ export function payConditionRows(profiles, { search = "", groupId = "", memberId
     if (!p || (!showPaused && p.is_paused)) return false;
     if (groupId && !(memberIds && memberIds.has(p.id))) return false;
     if (!needle) return true;
-    return [p.full_name, p.email, p.employee_number].some((value) => String(value || "").toLocaleLowerCase("fr-CA").includes(needle));
+    return [p.display_name, p.full_name, p.email, p.employee_number].some((value) => String(value || "").toLocaleLowerCase("fr-CA").includes(needle));
   });
   const numberOf = (p) => {
     const text = String(p.employee_number ?? "").trim();
     return /^\d+$/.test(text) ? Number(text) : Number.POSITIVE_INFINITY; // « ST-1 » and the unnumbered come after, by name
   };
-  return rows.sort((a, b) => numberOf(a) - numberOf(b) || String(a.full_name || a.email || "").localeCompare(String(b.full_name || b.email || ""), "fr-CA"));
+  return rows.sort((a, b) => numberOf(a) - numberOf(b) || displayName(a).localeCompare(displayName(b), "fr-CA"));
 }
 
 // Everyone of `rows` a bulk change reaches for this column (the cell applies and is not locked).

@@ -150,7 +150,7 @@ export default function OcrReadings() {
       const userIds = [...new Set((evidence || []).map((row) => row.user_id).filter(Boolean))];
       const dates = [...new Set((evidence || []).map((row) => String(row.job_date).slice(0, 10)).filter(Boolean))];
       const [people, jobs] = await Promise.all([
-        inChunks(userIds, (part) => supabase.from("profiles").select("id, full_name, first_trip_unpaid, ten_hour_days").in("id", part)),
+        inChunks(userIds, (part) => supabase.from("profiles").select("id, full_name, display_name, first_trip_unpaid, ten_hour_days").in("id", part)),
         inChunks(userIds, (part) => supabase.from("jobs").select(JOB_COLUMNS).in("user_id", part).in("job_date", dates).limit(QUERY_BUDGETS.anomalyApprovedPeers)),
       ]);
       const brittonRows = await fetchBrittonRows(supabase, OCR_FIRST_DAY).catch(() => []); // a failure here never hides the proofs
@@ -166,7 +166,7 @@ export default function OcrReadings() {
   // becomes editable again, so the proof can be replaced from the Historique clock). Refused if the job changed since it was read.
   async function sendBack(row) {
     if (!row.job || row.job.status !== "submitted" || sendingBack) return;
-    if (!(await confirm(t("ocr.sendBackConfirm", { name: row.name || "—", ot: row.jobOt || "—" })))) return;
+    if (!(await confirm(t("ocr.sendBackConfirm", { name: row.shownName || row.name || "—", ot: row.jobOt || "—" })))) return;
     setSendingBack(row.id);
     setError("");
     try {
@@ -175,7 +175,7 @@ export default function OcrReadings() {
       if (rpcError) throw rpcError;
       const broadcastId = (Array.isArray(data) ? data[0] : data)?.broadcast_id;
       if (broadcastId) notifyBroadcastPush(broadcastId); // phone push, best effort: the bell and the pop-up already have it
-      setNotice(t("ocr.sentBack", { name: row.name || "—", ot: row.jobOt || "—" }));
+      setNotice(t("ocr.sentBack", { name: row.shownName || row.name || "—", ot: row.jobOt || "—" }));
       setPreview(null);
       setReload((value) => value + 1);
     } catch (failure) {
@@ -192,7 +192,7 @@ export default function OcrReadings() {
     setError("");
     try {
       await correctProofReading(supabase, row.id, values);
-      setNotice(t("ocr.correct.done", { name: row.name || "—" }));
+      setNotice(t("ocr.correct.done", { name: row.shownName || row.name || "—" }));
       setPreview(null);
       setReload((value) => value + 1);
     } catch (failure) {
@@ -283,14 +283,14 @@ export default function OcrReadings() {
                     {row.name && row.userId ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button type="button" className={`font-medium hover:underline ${allAgree(row) ? "text-primary" : "text-foreground"}`}>{row.name}</button>
+                          <button type="button" className={`font-medium hover:underline ${allAgree(row) ? "text-primary" : "text-foreground"}`}>{row.shownName || row.name}</button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
                           <DropdownMenuItem onSelect={() => setCardId(row.userId)}>{t("ocr.link.card")}</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => navigate(timesheetLink(row))}>{t("ocr.link.timesheet")}</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    ) : (row.name || "—")}
+                    ) : (row.shownName || row.name || "—")}
                     {opts.total > 1 && (opts.merged ? [1, 2, 3].slice(0, opts.total) : [opts.photoIndex + 1]).map((n) => (
                       <span key={n} className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground" title={t("ocr.photo", { n, total: opts.total })} aria-label={t("ocr.photo", { n, total: opts.total })}>{n}</span>
                     ))}
@@ -498,7 +498,7 @@ export default function OcrReadings() {
             <>
               <DialogHeader>
                 <DialogTitle>{t("ocr.preview.title")}{preview.row.jobOt ? ` · OT ${preview.row.jobOt}` : ""}</DialogTitle>
-                <DialogDescription>{preview.row.name || "—"} · {preview.row.jobDate ? dayjs(preview.row.jobDate).format("DD MMM YYYY") : "—"}</DialogDescription>
+                <DialogDescription>{preview.row.shownName || preview.row.name || "—"} · {preview.row.jobDate ? dayjs(preview.row.jobDate).format("DD MMM YYYY") : "—"}</DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 md:grid-cols-[1fr,20rem]">
                 <div className={`grid gap-2 ${(preview.urls || []).length > 1 ? "grid-cols-2" : ""}`}>
@@ -537,7 +537,7 @@ export default function OcrReadings() {
         <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("ocr.link.card")}</DialogTitle>
-            <DialogDescription>{(rows || []).find((row) => row.userId === cardId)?.name || ""}</DialogDescription>
+            <DialogDescription>{(rows || []).find((row) => row.userId === cardId)?.shownName || (rows || []).find((row) => row.userId === cardId)?.name || ""}</DialogDescription>
           </DialogHeader>
           {cardId && <EmployeesPanel tabbed onlyId={cardId} />}
         </DialogContent>

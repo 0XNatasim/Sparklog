@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Car, Info, RefreshCw, Users } from "lucide-react";
 import { supabase } from "../../supabaseClient";
@@ -34,7 +35,7 @@ export default function TravelRulesManager() {
     let cancelled = false;
     (async () => {
       const [peopleRes, rulesRes] = await Promise.all([
-        supabase.from("profiles").select("id, full_name, email, role, is_paused").order("full_name"),
+        supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused").order("full_name"),
         supabase.from("travel_pay_rules").select("user_id, rule_key, effective_from, choice, billed_to_britton, threshold_km"),
       ]);
       if (cancelled) return;
@@ -160,7 +161,7 @@ export default function TravelRulesManager() {
                               const v = travelRuleValue(current, e.id, rule.key);
                               return (
                                 <li key={e.id} className="flex justify-between gap-2">
-                                  <span className="truncate">{e.full_name || e.email}</span>
+                                  <span className="truncate">{displayName(e)}</span>
                                   <span className={v.isSet ? "" : "text-muted-foreground"}>
                                     {choiceLabel(v.choice)}{v.isSet ? "" : ` (${t("travel.defaultShort")})`}
                                     {rule.thresholdKm != null && v.choice !== "unpaid" ? ` · ${v.thresholdKm} km` : ""}
@@ -255,7 +256,7 @@ export default function TravelRulesManager() {
                                   if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
                                   return { ...ed, selected: next };
                                 })} />
-                              <span className="flex-1 truncate">{e.full_name || e.email}</span>
+                              <span className="flex-1 truncate">{displayName(e)}</span>
                               <span className="text-xs text-muted-foreground">{choiceLabel(v.choice)}{v.isSet ? "" : ` (${t("travel.defaultShort")})`}</span>
                             </label>
                           </li>
