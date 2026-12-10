@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React, { useEffect, useState, useMemo } from "react";
 import dayjs from "dayjs";
 import { Card, CardContent } from "@/components/ui/card";
@@ -106,7 +107,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
           <Button type="button" variant="outline" onClick={() => { setFicheId(null); setReloadKey((k) => k + 1); }}>
             <ChevronLeft className="mr-1 h-4 w-4" />{t("live.week.backToSnapshot")}
           </Button>
-          <span className="text-sm text-muted-foreground">{fiche?.full_name || fiche?.email || ""}</span>
+          <span className="text-sm text-muted-foreground">{displayName(fiche)}</span>
         </div>
         <EmployeesPanel tabbed onlyId={ficheId} />
       </div>
@@ -180,7 +181,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                       title={t("live.week.openCard")}
                       className="max-w-full truncate text-left underline decoration-dotted underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      {employee.full_name || employee.email}
+                      {displayName(employee)}
                     </button>
                   </td>
                   {cells.filter((cell) => visibleDays.includes(cell.date)).map((cell) => (

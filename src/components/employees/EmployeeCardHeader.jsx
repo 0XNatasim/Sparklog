@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import React from "react";
 import dayjs from "dayjs";
 import { BellOff, BellRing, Briefcase, ChevronDown, Crown, ShieldAlert, ShieldCheck, Star, TriangleAlert, Trophy } from "lucide-react";
@@ -39,7 +40,7 @@ export default function EmployeeCardHeader({ profile: p, status, expanded, onTog
               ? <Briefcase className="h-4 w-4 shrink-0 text-violet-500" aria-label={t("manager.adminLabel")} />
               : p.role === "manager" && <Trophy className="h-4 w-4 shrink-0 text-warning" aria-label={t("manager.roleLabel")} />}
           {Number(p.team_leader_premium) > 0 && <Star className="h-4 w-4 shrink-0 fill-warning text-warning" aria-label={t("employees.teamLeader")} />}
-          <span className="min-w-0 break-words">{p.full_name || p.email || t("manager.employee")}</span>
+          <span className="min-w-0 break-words">{displayName(p, t("manager.employee"))}</span>
           {mfa === "on" && (
             <ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-label={t("employees.mfaOn")}><title>{t("employees.mfaOn")}</title></ShieldCheck>
           )}

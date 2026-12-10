@@ -1,3 +1,4 @@
+import { displayName } from "@/lib/display-name";
 import dayjs from "dayjs";
 import { supabase } from "@/supabaseClient";
 import { hoursBetween } from "@/lib/time";
@@ -27,7 +28,7 @@ function foremanDayTopUp(date, jobCount, hours, holidays) {
 // [profiles, jobs, time off, rounding counters] of the Sunday → Saturday week.
 export function loadWeekData(weekStart, weekEnd) {
   return Promise.all([
-      supabase.from("profiles").select("id, full_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
+      supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
       // A week holds more than 1000 jobs: one request would silently drop the rest (hours missing on some days), so read it by pages.
       fetchAllRows(() => supabase.from("jobs").select("id, user_id, status, depart, arrivee, fin, job_date, km_total, km_aller, km_retour, overtime_evidence_captured").gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
       supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", weekEnd).or(`end_date.gte.${weekStart},end_date.is.null`),
@@ -82,5 +83,5 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
         foremanPaid: employee.role === "foreman" && cells.some((c) => c.foremanTopUp)
           ? cells.reduce((sum, c) => sum + (c.foremanTopUp ? FOREMAN_MIN_HOURS : c.hours), 0) : null,
       };
-    }).sort((a, b) => (a.employee.full_name || a.employee.email || "").localeCompare(b.employee.full_name || b.employee.email || ""));
+    }).sort((a, b) => displayName(a.employee).localeCompare(displayName(b.employee)));
 }
