@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/use-t";
 import { NEW_HIRE } from "@/lib/signups";
+import { formatPersonName } from "@/lib/person-name";
 
 const EMPTY_FORM = { full_name: "", email: "", phone: "", password: "" };
 
@@ -29,7 +30,7 @@ export default function AddEmployeeCard({ counts, statusFilter, onFilter, onCrea
       const accessToken = sessionData?.session?.access_token;
       if (!accessToken) throw new Error(t("auth.failed"));
       const { data, error } = await supabase.functions.invoke("create_employee", {
-        body: { full_name: addForm.full_name, email: addForm.email, phone: addForm.phone, password: addForm.password || undefined },
+        body: { full_name: formatPersonName(addForm.full_name), email: addForm.email, phone: addForm.phone, password: addForm.password || undefined },
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (error) {
