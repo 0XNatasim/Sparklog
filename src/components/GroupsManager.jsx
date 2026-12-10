@@ -12,6 +12,7 @@ import {
   saveGroupMembers, ungroupedPeople, updateGroup,
 } from "@/lib/employee-groups";
 import { DEPARTURE_STATUSES, isNewHire } from "@/lib/signups";
+import ZonesManager from "@/components/ZonesManager";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 
@@ -304,6 +305,7 @@ export default function GroupsManager() {
           </Card>
         );
       })}
+      <ZonesManager />
     </div>
   );
 }

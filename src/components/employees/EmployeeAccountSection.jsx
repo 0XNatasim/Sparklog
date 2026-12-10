@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { isManagerRole } from "@/lib/roles";
 import { canSetEmployment, roleName } from "@/lib/employees-panel";
 import { DEPARTURE_STATUSES, MAX_DEPARTURE_NOTE, NEW_HIRE, employmentChoice, startsToday } from "@/lib/signups";
+import { missingLocation, needsLocation } from "@/lib/work-zones";
 import Field from "./EmployeeField";
 
 // Pieces of the top of an open employee card, used by the V2 card (EmployeeAccountSection below) and
@@ -134,16 +135,40 @@ export function EmployeeRoleField({ profile: p, panel }) {
   );
 }
 
+// Zone + principal entrepôt (0175): both are chosen before a field account is activated, and can change any time.
+export function EmployeeLocationField({ profile: p, panel }) {
+  const { t, zones = [], warehouses = [], saveLocation } = panel;
+  const missing = missingLocation(p);
+  const box = (name) => `h-9 ${missing.includes(name) ? "border-destructive ring-1 ring-destructive/40" : ""}`;
+  return (
+    <Field label={t("employees.location.label")}>
+      <div className="grid grid-cols-2 gap-2">
+        <Select value={p.warehouse_group_id || ""} onChange={(e) => saveLocation(p, { groupId: e.target.value || null })} className={box("warehouse")} aria-label={t("employees.location.warehouse")}>
+          <option value="">{t("employees.location.warehouse")}</option>
+          {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </Select>
+        <Select value={p.zone_id || ""} onChange={(e) => saveLocation(p, { zoneId: e.target.value || null })} className={box("zone")} aria-label={t("employees.location.zone")}>
+          <option value="">{t("employees.location.zone")}</option>
+          {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+        </Select>
+      </div>
+      <span className="text-xs font-normal normal-case tracking-normal text-muted-foreground">{t("employees.location.hint")}</span>
+    </Field>
+  );
+}
+
 export function EmployeePauseField({ profile: p, panel }) {
   const { t, setLocal, saveField, signupsChanged } = panel;
+  const needsPlace = Boolean(p.is_paused) && missingLocation(p).length > 0;
+  const locked = !p.type_confirmed || needsPlace;
   return (
     <Field label={t("employees.pauseAccount")}>
-      <label className={`flex h-9 items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning/5 px-3 ${p.type_confirmed ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
+      <label className={`flex h-9 items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning/5 px-3 ${locked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
         <span className="flex items-center gap-2 text-sm font-medium"><PauseCircle className="h-4 w-4 text-warning" />{p.is_paused ? t("employees.paused") : t("employees.active")}</span>
         <input
           type="checkbox"
           checked={Boolean(p.is_paused)}
-          disabled={!p.type_confirmed}
+          disabled={locked}
           onChange={async (e) => {
             const checked = e.target.checked;
             setLocal(p.id, "is_paused", checked);
@@ -156,6 +181,7 @@ export function EmployeePauseField({ profile: p, panel }) {
         />
       </label>
       {!p.type_confirmed && <span className="text-xs text-warning">{t("employees.activateNeedsType")}</span>}
+      {p.type_confirmed && needsPlace && <span className="text-xs text-warning">{t("employees.activateNeedsLocation")}</span>}
     </Field>
   );
 }
@@ -220,6 +246,7 @@ export default function EmployeeAccountSection({ profile: p, missingFields, pane
         <EmployeeNumberField profile={p} panel={panel} />
         <EmployeeRoleField profile={p} panel={panel} />
         <EmployeePauseField profile={p} panel={panel} />
+        {needsLocation(p) && <EmployeeLocationField profile={p} panel={panel} />}
         {canSetEmployment(p, panel) && <EmployeeEmploymentField profile={p} panel={panel} />}
       </div>
     </>

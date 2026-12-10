@@ -6,8 +6,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
 import { canSetEmployment, employeeCardTabs } from "@/lib/employees-panel";
 import { hasPayRules } from "@/lib/pay-options";
+import { needsLocation } from "@/lib/work-zones";
 import {
-  EmployeeEmploymentField, EmployeeNumberField, EmployeePauseField, EmployeeRoleField, EmployeeTypeGate,
+  EmployeeEmploymentField, EmployeeLocationField, EmployeeNumberField, EmployeePauseField, EmployeeRoleField, EmployeeTypeGate,
   MissingFieldsAlert, ViewAsButton,
 } from "./EmployeeAccountSection";
 import EmployeeContactSection from "./EmployeeContactSection";
@@ -128,6 +129,7 @@ function AccessTab({ profile: p, panel, status }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <EmployeeRoleField profile={p} panel={panel} />
           <EmployeePauseField profile={p} panel={panel} />
+          {needsLocation(p) && <EmployeeLocationField profile={p} panel={panel} />}
         </div>
         <ul className="space-y-1 text-sm">
           {status.mfa === "on" && <li className="flex items-center gap-2 text-success"><ShieldCheck className="h-4 w-4" />{t("employees.mfaOn")}</li>}
