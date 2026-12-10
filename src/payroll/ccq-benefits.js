@@ -95,6 +95,7 @@ export const PAYROLL_RATE_KEYS = Object.freeze([
   "ccq_prelevement_rate", "caisse_education_per_hour",
   "pension_rate_journeyman", "pension_rate_apprentice",
   "social_benefit_journeyman", "social_benefit_apprentice",
+  "taxable_benefit_per_hour",
 ]);
 
 let rateOverrides = [];
@@ -118,6 +119,11 @@ export function payrollRateOn(key, date, fallback) {
   let found = null;
   for (const r of rateOverrides) if (r.key === key && r.effectiveFrom <= d) found = r;
   return found ? found.value : fallback;
+}
+
+// Avantage imposable MÉDIC per hour for a pay week: the latest dated row of « Taux et barèmes » that has started, else the coded rate.
+export function taxableBenefitPerHourOn(date) {
+  return payrollRateOn("taxable_benefit_per_hour", date, CCQ_ELECTRICIAN_IC_C3.taxableBenefitPerHour);
 }
 
 const levelGroup = (level) => (level === "journeyman" || !CCQ_ELECTRICIAN_IC_C3.levels[level] ? "journeyman" : "apprentice");
@@ -405,7 +411,8 @@ export function computeCcqBenefits({
   overtime150Hours = 0, // temps et demi (for the 13 % indemnity base)
   overtime200Hours = 0, // temps double
   employeePensionRate = CCQ_ELECTRICIAN_IC_C3.levels.journeyman.employeePensionRate,
-  taxableBenefitPerHour = CCQ_ELECTRICIAN_IC_C3.taxableBenefitPerHour,
+  // null = the dated rate in force for `date` (« Taux et barèmes », key taxable_benefit_per_hour; else the coded 3,377 $/h).
+  taxableBenefitPerHour = null,
   vacationHolidaySickRate = CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate,
   // null = the dated rate in force for `date` (MEDIC_RATES).
   medicEmployeePerHour = null,
@@ -448,7 +455,7 @@ export function computeCcqBenefits({
   // overtime this equals baseWage × 13 %.
   const vacation = round2((vacationableWage({ hours: h, hourlyWage: wage, overtime150Hours, overtime200Hours }) + (Number(ccqPremiumPay) || 0)) * vacationHolidaySickRate);
   // Avantage imposable MÉDIC (assurance vie + maladie) — the CCQ taxable benefit.
-  const taxableBenefit = round2(h * taxableBenefitPerHour);
+  const taxableBenefit = round2(h * (taxableBenefitPerHour ?? taxableBenefitPerHourOn(date)));
   // Employee pension contribution — on wage + indemnity; reduces taxable income.
   // The employer (and CCQ) rounds the pensionable hourly base to the cent BEFORE
   // applying the rate: 50,79 × 1,13 = 57,3927 → 57,39 → × 9 % × 40 h = 206,60 $.

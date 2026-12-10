@@ -24,6 +24,7 @@ export const PAYROLL_RATE_DEFS = Object.freeze([
   { key: "pension_rate_apprentice", kind: "percent", max: 0.3, coded: () => CCQ_ELECTRICIAN_IC_C3.levels.apprentice1.employeePensionRate },
   { key: "social_benefit_journeyman", kind: "money", max: 50, coded: () => CCQ_ELECTRICIAN_IC_C3.levels.journeyman.employerSocialBenefitPerHour },
   { key: "social_benefit_apprentice", kind: "money", max: 50, coded: () => CCQ_ELECTRICIAN_IC_C3.levels.apprentice1.employerSocialBenefitPerHour },
+  { key: "taxable_benefit_per_hour", kind: "money", max: 20, coded: () => CCQ_ELECTRICIAN_IC_C3.taxableBenefitPerHour },
 ]);
 
 // Input text ↔ stored value: percentages are typed as « 9,975 » and stored as 0.09975.

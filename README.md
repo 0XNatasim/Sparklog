@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.372 (2026-12-09).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.373 (2026-12-09).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.373 — MÉDIC taxable benefit editable.** The taxable benefit per hour (3.377 $ in the code) is now a dated rate in Configuration › Rates and scales, like the other CCQ rates, for the CCQ change announced for 2026-12-27. Empty = the coded rate. **Apply migration 0174 before using it.**
 - **V2.4.372 — Less red in the employee card.** The birth date and the CCQ card expiry are no longer required: an empty field is no longer outlined in red and no longer counted in the tab badge. The fields stay on the card (and on the CCQ card capture). No migration.
 - **V2.4.371 — Departure reasons = relevé d'emploi codes.** In the employee card, « Hire / departure » now offers one choice per Service Canada ROE reason (A laid off, B strike, D illness, E voluntary departure, F maternity, G retirement, H work-sharing, J apprenticeship, K other, M dismissal, N leave, P parental, Z compassionate care). The relevé d'emploi tab pre-selects the block 16 code from it (still changeable). The older « No longer works here » mark stays and has no code. **Apply migration 0173 before using the new choices.**
 - **V2.4.370 — Approve a whole week for everyone.** In the week snapshot (Team › Week), the new « Approve the week (everyone) » button approves every submitted job of the selected week for all employees at once, after one confirmation (approved and exported to the Google Sheet like any approval; a row already in the sheet is skipped, a job edited meanwhile is left to review). No migration.

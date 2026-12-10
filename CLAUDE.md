@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.372)
+## 6. À faire / à préciser (mis à jour 2026-12-08, V2.4.373)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.373 (technique).** Avis CCQ reçu le 2026-12-09 (en vigueur dès le 27 décembre 2026 pour les avantages imposables, certaines cotisations syndicales et salariales au régime de retraite ; nouveaux taux publiés la semaine du 14 décembre, rapport mensuel de janvier 2027). **Avantage imposable MÉDIC modifiable :** migration 0174 (clé `taxable_benefit_per_hour` dans `payroll_rates_key` et `payroll_rate_max` = 20) ; `ccq-benefits.js` : clé ajoutée à `PAYROLL_RATE_KEYS`, `taxableBenefitPerHourOn(date)` (ligne datée sinon 3,377 $), `computeCcqBenefits` : `taxableBenefitPerHour = null` = taux daté de `date` (une valeur passée par l'appelant gagne toujours : banc d'essai, vieux talons) ; `payroll-rates.js` (`PAYROLL_RATE_DEFS`) et textes `payrollRates.rate.taxable_benefit_per_hour`. Limite : un seul taux pour tous les niveaux (la CCQ en a deux colonnes, 3,377 $ C3/C4-C5 et 3,408 $ C6/C7-C8) : à séparer si le nouvel avis les écarte. **Cotisations syndicales : pas modifiables dans l'écran** (formules datées par syndicat dans `CCQ_UNIONS`, `ccq-benefits.js`, `rules[].effectiveFrom`) : à mettre à jour dans le code quand la CCQ publie ; cotisation retraite salariale, avantages sociaux patronaux, prélèvement et caisse d'éducation sont déjà dans « Taux et barèmes ». **Appliquer la migration 0174 avant de saisir le taux.** Tests : `payroll-rates.test.js`.
 
 **V2.4.372 (technique).** Fiche employé : `birth_date` et `ccq_expiration_date` retirés de `REQUIRED_EMPLOYEE_FIELDS` (`employee-fields.js`) : plus de contour rouge, de pastille d'onglet ni d'alerte « à remplir » pour eux (demande du 2026-12-09). Les champs restent dans la fiche et dans `CcqCardCapture` ; les rappels de renouvellement de carte CCQ (migrations 0009 / 0013) lisent toujours la date quand elle existe. Aucune migration. Test : `employee-fields.test.js`.
 
