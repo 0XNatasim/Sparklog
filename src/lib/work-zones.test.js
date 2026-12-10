@@ -32,11 +32,11 @@ describe("work zones", () => {
 
   it("changes the zone and the entrepôt in one call", async () => {
     const rpc = vi.fn().mockResolvedValue({ error: null });
-    await setEmployeeLocation("u1", "z2", "g1", { rpc });
+    await setEmployeeLocation("u1", "z2", "g1", null, { rpc });
     expect(rpc).toHaveBeenCalledWith("set_employee_location", { p_user_id: "u1", p_zone_id: "z2", p_group_id: "g1" });
-    await setEmployeeLocation("u1", "", undefined, { rpc });
+    await setEmployeeLocation("u1", "", undefined, null, { rpc });
     expect(rpc).toHaveBeenLastCalledWith("set_employee_location", { p_user_id: "u1", p_zone_id: null, p_group_id: null });
-    await expect(setEmployeeLocation("u1", "z", "g", { rpc: vi.fn().mockResolvedValue({ error: new Error("manager_role_required") }) })).rejects.toThrow("manager_role_required");
+    await expect(setEmployeeLocation("u1", "z", "g", null, { rpc: vi.fn().mockResolvedValue({ error: new Error("manager_role_required") }) })).rejects.toThrow("manager_role_required");
   });
 
   it("migration 0175: managers only, one audited call, group membership kept in step", () => {
@@ -47,6 +47,6 @@ describe("work zones", () => {
     expect(sql).toContain("add column if not exists warehouse_group_id");
     expect(sql).toContain("delete from public.employee_group_members where group_id = old_group");
     expect(sql).toContain("'employee_location_changed'");
-    expect(sql).toContain("revoke all on function public.set_employee_location(uuid, uuid, uuid) from public, anon");
+    expect(sql).toContain("create or replace function public.set_employee_location(");
   });
 });

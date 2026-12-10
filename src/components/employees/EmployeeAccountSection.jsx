@@ -137,21 +137,33 @@ export function EmployeeRoleField({ profile: p, panel }) {
 
 // Zone + principal entrepôt (0175): both are chosen before a field account is activated, and can change any time.
 export function EmployeeLocationField({ profile: p, panel }) {
-  const { t, zones = [], warehouses = [], saveLocation } = panel;
+  const { t, zones = [], warehouses = [], saveLocation, upcoming = {} } = panel;
+  const [from, setFrom] = React.useState("");
   const missing = missingLocation(p);
   const box = (name) => `h-9 ${missing.includes(name) ? "border-destructive ring-1 ring-destructive/40" : ""}`;
+  const nameOf = (list, id) => list.find((x) => x.id === id)?.name || "—";
+  const later = upcoming[p.id] || [];
   return (
     <Field label={t("employees.location.label")}>
       <div className="grid grid-cols-2 gap-2">
-        <Select value={p.warehouse_group_id || ""} onChange={(e) => saveLocation(p, { groupId: e.target.value || null })} className={box("warehouse")} aria-label={t("employees.location.warehouse")}>
+        <Select value={p.warehouse_group_id || ""} onChange={(e) => saveLocation(p, { groupId: e.target.value || null }, from)} className={box("warehouse")} aria-label={t("employees.location.warehouse")}>
           <option value="">{t("employees.location.warehouse")}</option>
           {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </Select>
-        <Select value={p.zone_id || ""} onChange={(e) => saveLocation(p, { zoneId: e.target.value || null })} className={box("zone")} aria-label={t("employees.location.zone")}>
+        <Select value={p.zone_id || ""} onChange={(e) => saveLocation(p, { zoneId: e.target.value || null }, from)} className={box("zone")} aria-label={t("employees.location.zone")}>
           <option value="">{t("employees.location.zone")}</option>
           {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
         </Select>
       </div>
+      <label className="mt-1 flex items-center gap-2 text-xs font-normal normal-case tracking-normal text-muted-foreground">
+        {t("employees.location.from")}
+        <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-40" aria-label={t("employees.location.from")} />
+      </label>
+      {later.map((row) => (
+        <span key={row.effective_from} className="block text-xs font-normal normal-case tracking-normal text-warning">
+          {t("employees.location.planned", { date: row.effective_from, warehouse: nameOf(warehouses, row.warehouse_group_id), zone: nameOf(zones, row.zone_id) })}
+        </span>
+      ))}
       <span className="text-xs font-normal normal-case tracking-normal text-muted-foreground">{t("employees.location.hint")}</span>
     </Field>
   );

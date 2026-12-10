@@ -8,6 +8,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { profileOn, RETURN_WITH_BENEFITS } from "../_shared/payroll_engine.js";
 import { isAal2 } from "../_shared/mfa.js";
+import { locationOn } from "../_shared/location.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -252,7 +253,28 @@ serve(async (req) => {
       return prof?.role === "foreman" && weekday >= 1 && weekday <= 5 && !holidayDates.has(date) ? 480 : 0;
     };
 
+    // Zone and entrepôt IN FORCE ON EACH JOB'S DAY (migration 0176): a person who changes zone keeps the old zone on the old days.
+    // Any failure leaves both empty: the export never waits on them.
+    const zoneNames = new Map<string, string>();
+    const warehouseNames = new Map<string, string>();
+    let locationHistory: Array<{ user_id: string; zone_id: string | null; warehouse_group_id: string | null; effective_from: string }> = [];
+    try {
+      const { data: hist } = await admin.from("employee_location_history").select("user_id, zone_id, warehouse_group_id, effective_from").in("user_id", userIds);
+      locationHistory = hist || [];
+      const zoneIds = [...new Set(locationHistory.map((h) => h.zone_id).filter(Boolean))] as string[];
+      const groupIds = [...new Set(locationHistory.map((h) => h.warehouse_group_id).filter(Boolean))] as string[];
+      if (zoneIds.length) {
+        const { data: zs } = await admin.from("work_zones").select("id, name").in("id", zoneIds);
+        for (const z of zs || []) zoneNames.set(z.id, String(z.name || "").trim());
+      }
+      if (groupIds.length) {
+        const { data: gs } = await admin.from("employee_groups").select("id, name").in("id", groupIds);
+        for (const g of gs || []) warehouseNames.set(g.id, String(g.name || "").trim());
+      }
+    } catch (_e) { locationHistory = []; }
+
     const rows = claimedJobs.map((j) => {
+      const place = locationOn(locationHistory, j.user_id, j.job_date);
       const prof = profileOn(profileMap.get(j.user_id), j.job_date); // foreman rules only from profiles.foreman_from
       const depart = j.depart ? String(j.depart).slice(0, 5) : "";
       const arrivee = j.arrivee ? String(j.arrivee).slice(0, 5) : "";
@@ -268,6 +290,8 @@ serve(async (req) => {
         km_aller: j.km_aller ?? "",
         return_time_minutes: j.return_time_minutes ?? 0,
         km_retour: j.km_retour ?? 0,
+        zone: place?.zone_id ? zoneNames.get(place.zone_id) || "" : "",
+        warehouse: place?.warehouse_group_id ? warehouseNames.get(place.warehouse_group_id) || "" : "",
         employee_name: (prof?.full_name || "").trim(),
         employee_email: emails.get(j.user_id) || "",
         employee_phone: (prof?.phone || "").trim(),
