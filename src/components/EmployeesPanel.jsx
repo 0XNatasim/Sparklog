@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Star } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
-import { fetchWarehouses, fetchZones, setEmployeeLocation } from "@/lib/work-zones";
+import { fetchUpcomingLocations, fetchWarehouses, fetchZones, setEmployeeLocation } from "@/lib/work-zones";
 import { withTimeout } from "@/lib/utils";
 import { getMissingEmployeeItems } from "@/lib/employee-fields";
 import { companyDate } from "@/lib/company-time";
@@ -95,6 +95,7 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
   const [statusFilter, setStatusFilter] = useState("all"); // all · pending · new_hire · former · noPush
   const [zones, setZones] = useState([]); // work zones (0175)
   const [warehouses, setWarehouses] = useState([]); // entrepôts = employee groups (0114)
+  const [upcoming, setUpcoming] = useState({}); // dated zone / entrepôt changes still to come (0176)
   const [search, setSearch] = useState(""); // V3 only
   const [leadersOnly, setLeadersOnly] = useState(false); // V3 only
   // « Nouvel(le) employé(e) » picked, first day of work not entered yet (nothing saved until then).
@@ -173,23 +174,27 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
   // Zones and entrepôts for the two selects of the card; a failure leaves the lists empty (the card still works).
   useEffect(() => {
     let alive = true;
-    Promise.all([fetchZones(), fetchWarehouses()]).then(([z, w]) => { if (alive) { setZones(z); setWarehouses(w); } }, () => {});
+    Promise.all([fetchZones(), fetchWarehouses(), fetchUpcomingLocations(today).catch(() => ({}))])
+      .then(([z, w, u]) => { if (alive) { setZones(z); setWarehouses(w); setUpcoming(u); } }, () => {});
     return () => { alive = false; };
-  }, []);
+  }, [today]);
 
   // Zone and / or principal entrepôt of a person (null clears one); the database keeps the group in step and audits it.
-  async function saveLocation(profile, change) {
+  async function saveLocation(profile, change, effectiveFrom = "") {
     const next = {
       zoneId: "zoneId" in change ? change.zoneId : profile.zone_id || null,
       groupId: "groupId" in change ? change.groupId : profile.warehouse_group_id || null,
     };
+    const later = Boolean(effectiveFrom) && effectiveFrom > today;
     const before = { zone_id: profile.zone_id || null, warehouse_group_id: profile.warehouse_group_id || null };
-    setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, zone_id: next.zoneId, warehouse_group_id: next.groupId } : x)));
+    // A change that starts later does not touch the card today: the database applies it that day.
+    if (!later) setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, zone_id: next.zoneId, warehouse_group_id: next.groupId } : x)));
     try {
-      await setEmployeeLocation(profile.id, next.zoneId, next.groupId);
+      await setEmployeeLocation(profile.id, next.zoneId, next.groupId, effectiveFrom || null);
+      if (later) fetchUpcomingLocations(today).then(setUpcoming, () => {});
       setInfo("✓"); setTimeout(() => setInfo(""), 1500);
     } catch (e) {
-      setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, ...before } : x)));
+      if (!later) setProfiles((prev) => prev.map((x) => (x.id === profile.id ? { ...x, ...before } : x)));
       setErr(e?.message || "location");
     }
   }
@@ -408,7 +413,7 @@ export default function EmployeesPanel({ tabbed = false, onlyId = null }) {
     t, user, role, privileged, today, nasSet, annexes, newHireDraft, mgmtOpen, cardViews,
     confirmDelete, deleting, navigate, setLocal, saveField, saveEmploymentDate, saveEmployment, chooseType,
     toggleManagement, toggleAdminSection, saveClassification, saveAnnex, toggleCard, setCcqEdit, setConfirmDelete,
-    handleDelete, signupsChanged, savePayToggle, savePayAmount, zones, warehouses, saveLocation,
+    handleDelete, signupsChanged, savePayToggle, savePayAmount, zones, warehouses, saveLocation, upcoming,
   };
 
   return (

@@ -10,17 +10,36 @@ describe("Stats script — KM retour column (section 05)", () => {
     expect(src).toContain("kmRetour: -1");
     expect(src).toContain("kmRet: c.kmRetour >= 0");
   });
-  it("adds it as the LAST column of the job tables, so every other column keeps its index", () => {
-    expect(src).toMatch(/'Approuvé par', 'JobID', 'KM retour'\];/);
-    expect(src).toContain("j.id, j.kmRet || 0]");
+  it("adds it after JobID in the job tables, so every other column keeps its index", () => {
+    expect(src).toMatch(/'Approuvé par', 'JobID', 'KM retour'/);
+    expect(src).toContain("j.id, j.kmRet || 0");
     expect(src).toContain("const F3_JOB_COLS = F3_DATA_HEADERS.length;");
   });
   it("sizes the explorer block, the section 05 rows and the column widths for it", () => {
     expect(src).toContain("F3.DATA_COL + F3_JOB_COLS - 1");
     expect(src).toContain("F3_bodyRows_(sh, row, n, F3_JOB_COLS)");
-    expect(src).toMatch(/WIDTHS: \[[^\]]*105, 62\]/);
+    expect(src).toMatch(/WIDTHS: \[[^\]]*105, 62/);
   });
   it("leaves the speed alert on the outbound km only (KM = km_aller)", () => {
     expect(src).toContain("const speed = j.route > 0 ? j.km / (j.route / 60) : 0;");
+  });
+});
+
+describe("Stats script — Zone and Entrepôt (V2.4.378)", () => {
+  it("reads the Data columns by title (absent = empty)", () => {
+    expect(src).toContain("zone: ['zone'], entrepot: ['entrepot']");
+    expect(src).toContain("zone: c.zone >= 0");
+    expect(src).toContain("wh: c.entrepot >= 0");
+  });
+  it("adds both after KM retour in the job tables, the explorer block and the margins", () => {
+    expect(src).toMatch(/'JobID', 'KM retour', 'Zone', 'Entrepôt'\];/);
+    expect(src).toContain("j.kmRet || 0, j.zone || '', j.wh || '']");
+    expect(src).toContain("sh.hideColumns(F3_JOB_COLS + 2");
+  });
+  it("filters the explorer by zone and totals each zone in its own section", () => {
+    expect(src).toContain("label(18, 'ZONE')");
+    expect(src).toContain("col(17)");
+    expect(src).toContain("function F3_renderZones_(sh, row, model)");
+    expect(src).toContain("F3_renderZones_(sh, row + 1, model)");
   });
 });

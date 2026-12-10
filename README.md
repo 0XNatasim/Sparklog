@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.377 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.378 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.378 — Zone and warehouse by date, in the Google Sheet.** A zone / warehouse change now has a first day (the card has a « From » date; a future date is applied that day). Each job keeps the zone and warehouse in force on ITS day, so a person who moves in January keeps the old zone on the old months. The Data tab gets « Zone » and « Entrepôt » columns, and the Stats tab shows them in the job tables, adds a Zone filter to the explorer and a section « Statistiques par zone » (employees, jobs, hours, km, % route, alerts per zone). **Apply migration 0176, redeploy `push_approved_batch`, paste both Google scripts again, then re-send.**
 - **V2.4.377 — Work zones.** A zone is not a warehouse (the Montréal South Shore has 3 zones and 2 warehouses). Each field employee now has one zone (list kept in Team › Groups) and one principal warehouse, chosen before an account is activated and editable any time in the employee card (Access). Ratios and stats are not switched to zones yet. **Apply migration 0175 before publishing.**
 - **V2.4.376 — Quieter bell, entry alerts in the bell.** The bell no longer lists overtime and parking notifications unless the manager ticks « Also show overtime and parking notifications » at the bottom of the bell menu (per manager and browser; suppers and CCQ renewals always show). The same entry checks as the Google Sheet « Contrôle qualité » (speed over the outbound trip, arrival outside Départ → Fin, route without km, km without route, job over 10 h) now appear in To do › « Check before approving », and the bell shows one row with the number of alerts to check. No migration.
 - **V2.4.375 — « KM retour » in the Google Sheet.** The Data tab gets a « KM retour » column (billable return km; « KM » stays the outbound km) and the Stats tab shows it in section 05 (quality control) and the explorer. **Both Google scripts must be pasted again** (`apps-script-doPost.js`, `apps-script-feuille3.js`); an owner re-send fills the column of the rows already in the sheet.

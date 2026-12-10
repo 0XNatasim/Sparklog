@@ -70,7 +70,11 @@ var COLUMNS = [
   ["Heures payées", "_paid"],
   ["Minimum 8 h (min)", "_min"],
   ["KM retour", "km_retour"], // billable return km (KM = outbound only); the Stats tab shows it beside KM
+  ["Zone", "zone"],           // work zone in force on the job's day (frozen by date, migration 0176)
+  ["Entrepôt", "warehouse"],  // principal warehouse in force on the job's day
 ];
+// Columns an older row may lack: a re-send fills the empty cell of a row already in the sheet (nothing else is touched).
+var BACKFILL = ["KM retour", "Zone", "Entrepôt"];
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -102,7 +106,7 @@ function doPost(e) {
     // (date, employee, Départ, current unpaid minutes).
     var existing = {};
     var rowOf = {};      // job_id -> sheet row
-    var retEmpty = {};   // job_id -> true when its "KM retour" cell is still empty (older rows)
+    var emptyCells = {}; // job_id -> { header: true } for the BACKFILL cells still empty (older rows)
     var lastRow = sheet.getLastRow();
     var tz = ss.getSpreadsheetTimeZone();
     var sheetJobs = [];
@@ -114,7 +118,9 @@ function doPost(e) {
         if (v !== "" && v !== null) {
           existing[String(v)] = true;
           rowOf[String(v)] = i + 2;
-          if (vals[i][col["KM retour"] - 1] === "") retEmpty[String(v)] = true;
+          var empties = {};
+          for (var b = 0; b < BACKFILL.length; b++) if (vals[i][col[BACKFILL[b]] - 1] === "") empties[BACKFILL[b]] = true;
+          emptyCells[String(v)] = empties;
         }
         sheetJobs.push({
           row: i + 2,
@@ -137,10 +143,19 @@ function doPost(e) {
       var jobId = d.job_id != null ? String(d.job_id) : "";
       if (jobId && existing[jobId]) {
         skippedIds.push(jobId);
-        // Older rows predate the "KM retour" column: a re-send fills it (nothing else is touched).
-        if (retEmpty[jobId] && rowOf[jobId] && d.km_retour != null && d.km_retour !== "") {
-          sheet.getRange(rowOf[jobId], col["KM retour"]).setValue(Number(d.km_retour) || 0);
-          retEmpty[jobId] = false;
+        // Older rows predate these columns: a re-send fills the empty ones (never overwrites a value).
+        var gaps = emptyCells[jobId];
+        if (gaps && rowOf[jobId]) {
+          for (var g = 0; g < BACKFILL.length; g++) {
+            var head = BACKFILL[g];
+            var field = null;
+            for (var cc = 0; cc < COLUMNS.length; cc++) if (COLUMNS[cc][0] === head) field = COLUMNS[cc][1];
+            var incoming = d[field];
+            if (gaps[head] && incoming != null && incoming !== "") {
+              sheet.getRange(rowOf[jobId], col[head]).setValue(head === "KM retour" ? (Number(incoming) || 0) : incoming);
+              gaps[head] = false;
+            }
+          }
         }
         continue;
       }

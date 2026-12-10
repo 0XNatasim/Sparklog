@@ -64,10 +64,22 @@ export async function deleteZone(id, client = supabase) {
   if (error) throw error;
 }
 
-// Sets both at once (null clears one). The database keeps the group membership in step and writes the audit line.
-export async function setEmployeeLocation(userId, zoneId, groupId, client = supabase) {
-  const { error } = await withTimeout(client.rpc("set_employee_location", { p_user_id: userId, p_zone_id: zoneId || null, p_group_id: groupId || null }), 12000);
+// Sets both at once (null clears one) from `effectiveFrom` (YYYY-MM-DD, empty = today). The history keeps the earlier days on the
+// earlier zone / entrepôt (0176); a future date is applied by the database that day. It keeps the group membership in step and audits.
+export async function setEmployeeLocation(userId, zoneId, groupId, effectiveFrom = null, client = supabase) {
+  const args = { p_user_id: userId, p_zone_id: zoneId || null, p_group_id: groupId || null };
+  if (effectiveFrom) args.p_effective_from = effectiveFrom;
+  const { error } = await withTimeout(client.rpc("set_employee_location", args), 12000);
   if (error) throw error;
+}
+
+// Changes already recorded for a later day, one list per person: { [userId]: [{ zone_id, warehouse_group_id, effective_from }] }.
+export async function fetchUpcomingLocations(today, client = supabase) {
+  const { data, error } = await withTimeout(client.from("employee_location_history").select("user_id, zone_id, warehouse_group_id, effective_from").gt("effective_from", today).order("effective_from").limit(500), 12000);
+  if (error) throw error;
+  const out = {};
+  for (const row of data || []) (out[row.user_id] = out[row.user_id] || []).push(row);
+  return out;
 }
 
 // Head-counts per zone (active and paused accounts alike): { [zoneId]: n }.

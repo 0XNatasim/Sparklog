@@ -96,3 +96,19 @@ describe("Google script — KM retour column", () => {
     expect(rows[0]["KM retour"]).toBe(5);
   });
 });
+
+describe("Google script — Zone and Entrepôt columns", () => {
+  const job = (id, extra = {}) => row(id, "08:00", "11:00", "3h00", { employee_day_minimum_minutes: 0, ...extra });
+
+  it("writes the zone and the entrepôt of the job's day", () => {
+    const [a] = run([[job("a", { zone: "Rive-Sud 1", warehouse: "Entrepôt Laval" })]]);
+    expect(a["Zone"]).toBe("Rive-Sud 1");
+    expect(a["Entrepôt"]).toBe("Entrepôt Laval");
+  });
+  it("a re-send fills the empty zone of an older row, never overwrites one", () => {
+    const rows = run([[job("a")], [job("a", { zone: "Rive-Sud 1", warehouse: "Entrepôt Laval" })], [job("a", { zone: "Autre", warehouse: "Autre" })]]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["Zone"]).toBe("Rive-Sud 1");
+    expect(rows[0]["Entrepôt"]).toBe("Entrepôt Laval");
+  });
+});
