@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-10 (V2.4.382).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-10 (V2.4.383).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.383 — Zones comme les entrepôts.** L'onglet Zones est maintenant fait comme l'onglet Entrepôts : une carte par zone avec ses employés, et une liste « Employés sans zone » où vous choisissez la zone de chacun dans un menu. Aucune migration.
 - 🟢 **V2.4.382 — Majuscules dans les noms.** Quand vous ajoutez un employé (ou qu'une personne s'inscrit), le nom est écrit automatiquement avec une majuscule à chaque partie : « alex simard » devient « Alex Simard », « Jean-Marc » et « McGraw » restent bien écrits, « de », « des » et « du » restent en minuscules. Les noms déjà dans l'app ne changent pas (ils ont été corrigés à la main). Aucune migration.
 - 🟢 **V2.4.381 — Nom affiché partout dans la gestion.** Le nom affiché remplace maintenant aussi le vrai nom dans Notes, Absences, Communications (choix des destinataires, recherche), Inventaire, Registre d'accidents (la liste), Conditions de paie, Trajets et frais, Déverrouiller une journée, Soupers, Feuille d'urgence, Modifier les minutes et l'onglet OCR. Les téléchargements de l'onglet OCR, le fichier de comparaison Britton, les talons, le Google Sheet et tous les autres téléchargements gardent le vrai nom. Aucune migration.
 - 🟢 **V2.4.380 — Nom affiché.** Dans la fiche d'un employé, onglet Contact, la case « Nom affiché (visuel seulement) » : tu y écris le nom comme tu veux le voir (ex. « Éric Schultz » au lieu de « ERIC SCHULTZ-DUBOIS »). Il remplace le vrai nom dans tes écrans de gestion (liste des employés, feuille de temps, À traiter, équipe du jour, snapshot, cloche, groupes) et on peut le chercher. **Le vrai nom ne change jamais là où ça compte** : talons de paie, relevés d'emploi, DAS, rapport CCQ, tous les téléchargements et le Google Sheet. Vide = le vrai nom. **À faire : appliquer la migration 0178.**
