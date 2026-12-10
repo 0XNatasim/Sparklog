@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.374)
+## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.375)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.375 (technique).** Colonne « KM retour » du Google Sheet (demande du 2026-12-10 : des alertes « Vitesse … km/h » de la section 05 sembraient fausses). **Constat :** la colonne « KM » de Data est `km_aller` seulement (jamais le retour) et « Route » = Départ → Arrivée ; sur les exemples vérifiés en base le retour est à 0 et ce sont les heures d'arrivée saisies trop près du départ qui donnent la vitesse (ex. 13 km en 5 min) : l'alerte vise donc la saisie, pas le retour ; règle de vitesse inchangée (`MAX_SPEED_KMH` 110, `j.km` = aller). `apps-script-doPost.js` : colonne `KM retour` (`km_retour`) en fin de `COLUMNS` ; un envoi qui revoit un JobID déjà présent dont la case « KM retour » est vide la remplit (une fois, jamais écrasée ; aucun doublon) : le renvoi du propriétaire (`resend`) rattrape les anciennes lignes. `apps-script-feuille3.js` (v1.3.0) : `kmRet` lu par le titre « KM retour » (absent = 0), 17e colonne `R` des tableaux de jobs (section 05 et explorateur 06, registre masqué `AA` → `AQ`, `F3_JOB_COLS`), aucun indice existant ne bouge. **À faire : recoller les deux scripts dans Google, redéployer le `doPost`, puis lancer le renvoi** ; aucune migration ni fonction Edge. Tests : `apps-script-foreman.test.js`, `feuille3-km-retour.test.js`.
 
 **V2.4.374 (technique).** Cotisation SQC du 27 décembre 2026 (avis CCQ « Taux de cotisations syndicales actuels » reçu le 2026-12-09) : `CCQ_UNIONS.sqc` reçoit une règle `effectiveFrom: 2026-12-27` (montants fixes par semaine : compagnon 15,60 $, P1 9,95 $, P2 11,10 $, P3-P5 12,30 $) ; la règle du 2026-06-28 est fermée au 2026-12-26 (`effectiveTo`). Les autres syndicats sont confirmés inchangés par le même avis (FTQ-FIPOE 2024-06-30, 568 2023-12-31, CSD 2024-12-29, CSN 2026-06-28). Tableau « Avantages imposables du 27 décembre 2026 au 24 avril 2027 » (secteurs institutionnel et commercial) lu : électricien (220) **3,407 $ (C3 / C4-C5)** et 3,439 $ (C6 / C7-C8), contre 3,377 $ / 3,408 $ avant ; à saisir dans Taux et barèmes (`taxable_benefit_per_hour`, date 2026-12-27) après la migration 0174 : le taux unique vaut pour C3 / C4-C5 (le cas de l'entreprise). Cotisations syndicales toujours dans le code (pas dans l'écran) ; les mettre dans « Taux et barèmes » demande un écran pour des formules de formes différentes (% d'une heure, $ par heure, montant fixe par niveau) : proposé, pas fait. Aucune migration. Test : `ccq-benefits.test.js`.
 

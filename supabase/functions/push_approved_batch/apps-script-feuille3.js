@@ -26,7 +26,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const F3 = {
-  VERSION: '1.2.0',
+  VERSION: '1.3.0',
   SOURCE: 'Data',
   SOURCE_ALIASES: ['Data', 'Feuille 1'],   // anciens noms acceptés pour l’onglet master
   TARGET: 'Stats',
@@ -42,8 +42,8 @@ const F3 = {
   LONG_JOB_MIN: 600,        // job > 10 h
   LONG_DAY_MIN: 720,        // journée > 12 h
   MAX_SPEED_KMH: 110,
-  // B → Q (16 colonnes de contenu), A et R servent de marges.
-  WIDTHS: [95, 60, 70, 185, 90, 65, 65, 65, 72, 72, 72, 62, 72, 230, 115, 105],
+  // B → Q (16 colonnes de contenu) + R « KM retour » (tableaux de jobs 05 et 06 seulement), A et S servent de marges.
+  WIDTHS: [95, 60, 70, 185, 90, 65, 65, 65, 72, 72, 72, 62, 72, 230, 115, 105, 62],
   C: {
     ink: '#0F172A', text: '#1E293B', muted: '#64748B', faint: '#94A3B8',
     line: '#E2E8F0', panel: '#F8FAFC', head: '#F1F5F9',
@@ -253,11 +253,11 @@ function F3_columns_(header) {
   const want = {
     date: ['date'], employe: ['employe', 'employee'], courriel: ['courriel', 'email'],
     tel: ['telephone', 'tel', 'phone'],
-    ot: ['ot'], depart: ['depart'], arrivee: ['arrivee'], fin: ['fin'], km: ['km'],
+    ot: ['ot'], depart: ['depart'], arrivee: ['arrivee'], fin: ['fin'], km: ['km'], kmRetour: ['km retour'],
     par: ['approuve par'], le: ['approuve le'], id: ['jobid', 'job id'],
   };
   const fallback = { date: 0, employe: 1, courriel: 2, tel: 3, ot: 4, depart: 5, arrivee: 6, fin: 7,
-                     km: 9, par: 10, le: 11, id: 12 };
+                     km: 9, kmRetour: -1, par: 10, le: 11, id: 12 };
   const normed = header.map(F3_norm_);
   const cols = {};
   Object.keys(want).forEach(k => {
@@ -356,6 +356,8 @@ function F3_parseRows_(values, display, fmtDate) {
       ot: String(t[c.ot] || '').trim(),
       dep: dep, arr: arr, fin: fin,
       km: F3_parseKm_(v[c.km], t[c.km]),
+      // KM du retour facturable (colonne « KM retour » de Data) ; absente = 0. « KM » = aller seulement.
+      kmRet: c.kmRetour >= 0 ? F3_parseKm_(v[c.kmRetour], t[c.kmRetour]) : 0,
       par: String(t[c.par] || '').trim(),
       le: String(t[c.le] || '').trim(),
       id: String(t[c.id] || '').trim(),
@@ -559,12 +561,12 @@ function F3_render_(ss, model) {
   // Toile de fond
   sh.setHiddenGridlines(true);
   sh.setTabColor(C.blue);
-  sh.getRange(1, 1, sh.getMaxRows(), 18)
+  sh.getRange(1, 1, sh.getMaxRows(), 19)
     .setFontFamily(F3.FONT).setFontSize(10).setFontColor(C.text)
     .setVerticalAlignment('middle').setBackground('#FFFFFF');
   sh.setColumnWidth(1, 22);
   F3.WIDTHS.forEach((w, i) => sh.setColumnWidth(i + 2, w));
-  sh.setColumnWidth(18, 22);
+  sh.setColumnWidth(19, 22);
 
   F3_writeDataBlock_(sh, model);
   F3_detectFormulaSyntax_(sh);
@@ -628,7 +630,8 @@ function F3_readFilters_(sh) {
 // ── Registre masqué (AA → AP) + séries des graphiques ─────────────────────────
 
 const F3_DATA_HEADERS = ['Date', 'Jour', 'Sem.', 'Employé', 'OT', 'Départ', 'Arrivée', 'Fin',
-  'Route', 'Sur site', 'Total', 'KM', '% route', 'Alertes', 'Approuvé par', 'JobID'];
+  'Route', 'Sur site', 'Total', 'KM', '% route', 'Alertes', 'Approuvé par', 'JobID', 'KM retour'];
+const F3_JOB_COLS = F3_DATA_HEADERS.length;
 
 function F3_writeDataBlock_(sh, model) {
   const col = F3.DATA_COL;
@@ -650,9 +653,10 @@ function F3_writeDataBlock_(sh, model) {
     j.alerts.join(' · '),
     j.par,
     j.id,
+    j.kmRet || 0,
   ]);
-  sh.getRange(1, col, 1, 16).setValues([F3_DATA_HEADERS]);
-  if (rows.length) sh.getRange(2, col, rows.length, 16).setValues(rows);
+  sh.getRange(1, col, 1, F3_JOB_COLS).setValues([F3_DATA_HEADERS]);
+  if (rows.length) sh.getRange(2, col, rows.length, F3_JOB_COLS).setValues(rows);
 
   model.dataRows = rows.length;
 }
@@ -684,8 +688,8 @@ function F3_fx_(formula) {
 
 // ── Blocs visuels ─────────────────────────────────────────────────────────────
 
-function F3_band_(sh, row, n) {
-  return sh.getRange(row, 2, n || 1, 16);
+function F3_band_(sh, row, n, width) {
+  return sh.getRange(row, 2, n || 1, width || 16);
 }
 
 function F3_renderHeader_(sh, row, model) {
@@ -729,6 +733,7 @@ function F3_sectionTitle_(sh, row, num, title, hint) {
 }
 
 function F3_tableHeader_(sh, row, labels, spans) {
+  const width = Math.max(16, labels.length);
   const C = F3.C;
   let col = 2;
   labels.forEach((label, i) => {
@@ -738,20 +743,21 @@ function F3_tableHeader_(sh, row, labels, spans) {
     rg.setValue(label);
     col += span;
   });
-  F3_band_(sh, row).setBackground(C.head).setFontSize(8).setFontWeight('bold')
+  F3_band_(sh, row, 1, width).setBackground(C.head).setFontSize(8).setFontWeight('bold')
     .setFontColor(C.muted).setWrap(true).setHorizontalAlignment('center')
     .setBorder(true, null, true, null, null, null, C.line, SpreadsheetApp.BorderStyle.SOLID);
   sh.setRowHeight(row, 34);
 }
 
-function F3_bodyRows_(sh, row, n) {
+function F3_bodyRows_(sh, row, n, width) {
+  width = width || 16;
   const C = F3.C;
   if (n <= 0) return;
-  const rg = F3_band_(sh, row, n);
+  const rg = F3_band_(sh, row, n, width);
   rg.setFontSize(10).setHorizontalAlignment('center')
     .setBorder(null, null, true, null, null, true, C.line, SpreadsheetApp.BorderStyle.SOLID);
   const bg = [];
-  for (let i = 0; i < n; i++) bg.push(new Array(16).fill(i % 2 ? C.panel : '#FFFFFF'));
+  for (let i = 0; i < n; i++) bg.push(new Array(width).fill(i % 2 ? C.panel : '#FFFFFF'));
   rg.setBackgrounds(bg);
   sh.setRowHeights(row, n, 26);
 }
@@ -1166,14 +1172,14 @@ function F3_renderAlerts_(sh, row, model, n) {
   F3_tableHeader_(sh, row, F3_DATA_HEADERS);
   row++;
   if (!n) return F3_emptyRow_(sh, row, '✅  Aucune anomalie détectée — toutes les entrées sont cohérentes.', C.green);
-  F3_bodyRows_(sh, row, n);
+  F3_bodyRows_(sh, row, n, F3_JOB_COLS);
   const empName = new Map(model.emps.map(e => [e.key, e.name]));
   const list = model.alertJobs.slice(0, n);
-  sh.getRange(row, 2, n, 16).setValues(list.map(j => [
+  sh.getRange(row, 2, n, F3_JOB_COLS).setValues(list.map(j => [
     j.serial, F3.JOURS[j.dow], 'S' + j.week.no, empName.get(j.empKey), j.ot,
     j.dep === null ? '' : j.dep / 1440, j.arr === null ? '' : j.arr / 1440, j.fin === null ? '' : j.fin / 1440,
     j.route / 1440, j.onsite / 1440, j.total / 1440, j.km,
-    j.arrOk && j.total ? j.route / j.total : '', j.alerts.join(' · '), j.par, j.id]));
+    j.arrOk && j.total ? j.route / j.total : '', j.alerts.join(' · '), j.par, j.id, j.kmRet || 0]));
   F3_formatJobColumns_(sh, row, n);
   const colors = list.map(j => [j.sev === 3 ? C.red : j.sev === 2 ? C.amber : '#A16207']);
   sh.getRange(row, 15, n, 1).setFontColors(colors).setFontWeight('bold');
@@ -1195,6 +1201,7 @@ function F3_formatJobColumns_(sh, row, n) {
   sh.getRange(row, 16, n, 1).setFontColor(C.muted).setFontSize(9);
   sh.getRange(row, 17, n, 1).setFontColor(C.faint).setFontSize(8).setHorizontalAlignment('left')
     .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+  sh.getRange(row, 18, n, 1).setNumberFormat(F3_FMT.int).setFontWeight('bold');
 }
 
 function F3_emptyRow_(sh, row, text, color) {
@@ -1256,7 +1263,7 @@ function F3_renderExplorer_(sh, row, model, saved) {
       '&" "&' + col(14) + '&" "&' + col(15) + ')))',
     '(NOT(' + only + ')+(' + col(13) + '<>""))',
   ].join(',');
-  const block = '$' + F3_colLetter_(F3.DATA_COL) + '$2:$' + F3_colLetter_(F3.DATA_COL + 15) + '$' + (n + 1);
+  const block = '$' + F3_colLetter_(F3.DATA_COL) + '$2:$' + F3_colLetter_(F3.DATA_COL + F3_JOB_COLS - 1) + '$' + (n + 1);
   const sumOf = i => 'SUM(FILTER(' + col(i) + ',' + conds + '))';
 
   // Résumé dynamique
@@ -1285,7 +1292,7 @@ function F3_renderExplorer_(sh, row, model, saved) {
   F3_tableHeader_(sh, h, F3_DATA_HEADERS);
   const r0 = h + 1;
   const rows = Math.max(model.dataRows, 1);
-  F3_bodyRows_(sh, r0, rows);
+  F3_bodyRows_(sh, r0, rows, F3_JOB_COLS);
   F3_formatJobColumns_(sh, r0, rows);
   sh.getRange(r0, 2).setFormula(F3_fx_('=IFERROR(SORT(FILTER(' + block + ',' + conds + '),1,0,6,1),' +
     '"Aucun job ne correspond aux filtres.")'));
