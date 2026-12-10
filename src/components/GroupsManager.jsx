@@ -12,7 +12,7 @@ import {
   saveGroupMembers, ungroupedPeople, updateGroup,
 } from "@/lib/employee-groups";
 import { DEPARTURE_STATUSES, isNewHire } from "@/lib/signups";
-import ZonesManager from "@/components/ZonesManager";
+import { setEmployeeLocation } from "@/lib/work-zones";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 
@@ -136,8 +136,11 @@ function UngroupedCard({ people, groups, today, busy, onAdd }) {
   );
 }
 
-export default function GroupsManager() {
+// kind: "groups" (the lists of employees) or "warehouses" (entrepôts: each field employee has one, chosen in the card; members are shown, not ticked).
+export default function GroupsManager({ kind = "groups" }) {
   const t = useT();
+  const warehouses = kind === "warehouses";
+  const k = warehouses ? "warehouses" : "groups";
   const [confirm, confirmDialog] = useConfirmDialog();
   const today = companyDate();
   const [groups, setGroups] = useState([]);
@@ -153,12 +156,12 @@ export default function GroupsManager() {
   // Groups and the people that can be ticked; throws on a read error.
   const fetchAll = useCallback(async () => {
     const [nextGroups, { data, error }] = await Promise.all([
-      fetchGroups(),
-      withTimeout(supabase.from("profiles").select("id, full_name, email, role, is_paused, departure_status, start_date").order("full_name"), 12000),
+      fetchGroups(kind),
+      withTimeout(supabase.from("profiles").select("id, full_name, email, role, is_paused, departure_status, start_date, zone_id").order("full_name"), 12000),
     ]);
     if (error) throw error;
     return { nextGroups, nextPeople: data || [] };
-  }, []);
+  }, [kind]);
 
   const apply = useCallback(({ nextGroups, nextPeople }) => {
     setGroups(nextGroups);
@@ -205,9 +208,9 @@ export default function GroupsManager() {
 
   async function create(values) {
     let newId = "";
-    if (await run(async () => { newId = await createGroup(values); }, t("groups.created", { name: values.name }))) {
+    if (await run(async () => { newId = await createGroup({ ...values, isWarehouse: warehouses }); }, t("groups.created", { name: values.name }))) {
       setCreating(false);
-      setMembersId(newId);
+      if (!warehouses) setMembersId(newId);
     }
   }
 
@@ -222,11 +225,13 @@ export default function GroupsManager() {
   async function addToGroup(person, groupId) {
     const group = groups.find((item) => item.id === groupId);
     if (!group) return;
+    // An entrepôt is the person's principal one (kept with their zone, dated from today); a group is just a list.
+    if (warehouses) { await run(() => setEmployeeLocation(person.id, person.zone_id || null, group.id), t("groups.ungrouped.added", { name: personName(person), group: group.name })); return; }
     await run(() => saveGroupMembers(group.id, group.memberIds, [...group.memberIds, person.id]), t("groups.ungrouped.added", { name: personName(person), group: group.name }));
   }
 
   async function remove(group) {
-    if (!(await confirm(t("groups.deleteConfirm", { name: group.name, count: group.memberIds.length })))) return;
+    if (!(await confirm(t(`${k}.deleteConfirm`, { name: group.name, count: group.memberIds.length })))) return;
     await run(() => deleteGroup(group.id), t("groups.deleted", { name: group.name }));
   }
 
@@ -237,12 +242,12 @@ export default function GroupsManager() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold"><UsersRound className="h-5 w-5" />{t("groups.title")}</h2>
-              <p className="text-sm text-muted-foreground">{t("groups.hint")}</p>
+              <h2 className="flex items-center gap-2 text-base font-semibold"><UsersRound className="h-5 w-5" />{t(`${k}.title`)}</h2>
+              <p className="text-sm text-muted-foreground">{t(`${k}.hint`)}</p>
             </div>
             {!creating && (
               <Button type="button" size="sm" onClick={() => { setCreating(true); setInfo(""); }}>
-                <Plus className="mr-1 h-4 w-4" />{t("groups.add")}
+                <Plus className="mr-1 h-4 w-4" />{t(`${k}.add`)}
               </Button>
             )}
           </div>
@@ -254,8 +259,8 @@ export default function GroupsManager() {
       {info && <div className="rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm text-primary" role="status">{info}</div>}
 
       {loading && <p className="text-sm text-muted-foreground">{t("common.loading")}</p>}
-      {!loading && groups.length === 0 && !err && <p className="text-sm text-muted-foreground">{t("groups.empty")}</p>}
-      {!loading && !err && <UngroupedCard people={ungrouped} groups={groups} today={today} busy={busy} onAdd={addToGroup} />}
+      {!loading && groups.length === 0 && !err && <p className="text-sm text-muted-foreground">{t(`${k}.empty`)}</p>}
+      {!loading && !err && warehouses && <UngroupedCard people={ungrouped} groups={groups} today={today} busy={busy} onAdd={addToGroup} />}
 
       {groups.map((group) => {
         const members = byName.get(group.id) || [];
@@ -272,9 +277,11 @@ export default function GroupsManager() {
                     <div className="text-sm text-muted-foreground">{t("groups.memberCount", { count: members.length })}</div>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    <Button type="button" size="sm" variant={membersId === group.id ? "default" : "outline"} onClick={() => setMembersId(membersId === group.id ? "" : group.id)}>
-                      <UsersRound className="mr-1 h-4 w-4" />{t("groups.editMembers")}
-                    </Button>
+                    {!warehouses && (
+                      <Button type="button" size="sm" variant={membersId === group.id ? "default" : "outline"} onClick={() => setMembersId(membersId === group.id ? "" : group.id)}>
+                        <UsersRound className="mr-1 h-4 w-4" />{t("groups.editMembers")}
+                      </Button>
+                    )}
                     <Button type="button" size="icon" variant="ghost" aria-label={t("groups.rename")} title={t("groups.rename")} onClick={() => setEditingId(group.id)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -305,7 +312,6 @@ export default function GroupsManager() {
           </Card>
         );
       })}
-      <ZonesManager />
     </div>
   );
 }

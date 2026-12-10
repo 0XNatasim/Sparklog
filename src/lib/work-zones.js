@@ -39,7 +39,7 @@ export async function fetchZones(client = supabase) {
 }
 
 export async function fetchWarehouses(client = supabase) {
-  const { data, error } = await withTimeout(client.from("employee_groups").select("id, name").order("name"), 12000);
+  const { data, error } = await withTimeout(client.from("employee_groups").select("id, name").eq("is_warehouse", true).order("name"), 12000);
   if (error) throw error;
   return (data || []).sort((a, b) => a.name.localeCompare(b.name, "fr-CA", { sensitivity: "base" }));
 }

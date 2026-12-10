@@ -74,7 +74,9 @@ const MENU_ONLY_ITEMS = Object.freeze([
   { id: "v3-team", path: "v3/team", grant: null, labelKey: "mgr.nav.employees", tabs: [
     tab("employees", "employees", "mgr.nav.employees"),
     tab("absences", "absences", "mgr.nav.absences"),
-    // Groupes d'employés (0114): same rule as the Employés page.
+    // Entrepôts (0177), zones de travail (0175) et groupes d'employés (0114): same rule as the Employés page.
+    tab("warehouses", "employees", "mgr.nav3.tab.warehouses"),
+    tab("zones", "employees", "mgr.nav3.tab.zones"),
     tab("groups", "employees", "mgr.nav3.tab.groups"),
   ] },
   { id: "v3-reports", path: "v3/reports", grant: null, labelKey: "mgr.nav3.reports", tabs: [
@@ -140,7 +142,9 @@ function tabRule(t) {
 // A page with this many tabs or more shows them nested under its entry in the sidebar instead of a
 // row of horizontal tabs (Rapports, Configuration, Historique paie); fewer keep the horizontal tabs.
 export const NESTED_TABS_MIN = 4;
-export const hasNestedTabs = (item) => (item?.tabs?.length || 0) >= NESTED_TABS_MIN;
+// Équipe keeps its row of tabs on top (Employés, Absences, Entrepôts, Zones, Groupes) whatever their number (V2.4.379).
+export const HORIZONTAL_TABS_PAGES = new Set(["v3-team"]);
+export const hasNestedTabs = (item) => !HORIZONTAL_TABS_PAGES.has(item?.id) && (item?.tabs?.length || 0) >= NESTED_TABS_MIN;
 
 // Sidebar children of an entry for this user: its allowed tabs when it nests them, else none.
 export function nestedTabs(item, role, adminSections) {

@@ -52,7 +52,7 @@ describe("Gestion menu", () => {
       .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
-    expect(reached.filter((id) => id === "employees")).toHaveLength(2); // Employés · Groupes (same rule, 0114)
+    expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)
     expect(reached.filter((id) => id === "advanced-audit")).toHaveLength(2); // Journal · Temps › Jours sans saisie
   });
 
@@ -250,5 +250,15 @@ describe("Configuration › OT prédéfinis", () => {
   it("is a tab for the manager and the owner, never for an office admin", () => {
     for (const role of ["manager", "owner"]) expect(visibleTabs(byId("v3-config"), role, []).map((tab) => tab.key), role).toContain("ot-presets");
     expect(visibleTabs(byId("v3-config"), "admin", [...GRANTABLE_ADMIN_SECTIONS]).map((tab) => tab.key)).not.toContain("ot-presets");
+  });
+});
+
+describe("Équipe tabs (V2.4.379)", () => {
+  it("shows Employés, Absences, Entrepôts, Zones and Groupes as a row of tabs on top, not nested in the sidebar", () => {
+    const team = byId("v3-team");
+    expect(team.tabs.map((x) => x.key)).toEqual(["employees", "absences", "warehouses", "zones", "groups"]);
+    expect(team.tabs.length).toBeGreaterThanOrEqual(4);
+    expect(hasNestedTabs(team)).toBe(false);
+    expect(nestedTabs(team, "manager", [])).toEqual([]);
   });
 });

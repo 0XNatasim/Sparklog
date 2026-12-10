@@ -49,4 +49,11 @@ describe("work zones", () => {
     expect(sql).toContain("'employee_location_changed'");
     expect(sql).toContain("create or replace function public.set_employee_location(");
   });
+
+  it("migration 0177 marks the entrepôts, keeping the other groups as they are", () => {
+    const sql = readFileSync(new URL("../../supabase/migrations/20261210180000_0177_warehouse_flag.sql", import.meta.url), "utf8");
+    expect(sql).toContain("add column if not exists is_warehouse boolean not null default false");
+    expect(sql).toContain("inventory_min_ratios");
+    expect(sql).toContain("^entrep");
+  });
 });
