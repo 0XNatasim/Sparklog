@@ -69,6 +69,7 @@ var COLUMNS = [
   ["Trajet non payé (min)", "_unpaid"],
   ["Heures payées", "_paid"],
   ["Minimum 8 h (min)", "_min"],
+  ["KM retour", "km_retour"], // billable return km (KM = outbound only); the Stats tab shows it beside KM
 ];
 
 function doPost(e) {
@@ -100,6 +101,8 @@ function doPost(e) {
     // job_ids already in the sheet + the rows needed to find each day's first job
     // (date, employee, Départ, current unpaid minutes).
     var existing = {};
+    var rowOf = {};      // job_id -> sheet row
+    var retEmpty = {};   // job_id -> true when its "KM retour" cell is still empty (older rows)
     var lastRow = sheet.getLastRow();
     var tz = ss.getSpreadsheetTimeZone();
     var sheetJobs = [];
@@ -108,7 +111,11 @@ function doPost(e) {
       var disp = sheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
       for (var i = 0; i < vals.length; i++) {
         var v = vals[i][col["JobID"] - 1];
-        if (v !== "" && v !== null) existing[String(v)] = true;
+        if (v !== "" && v !== null) {
+          existing[String(v)] = true;
+          rowOf[String(v)] = i + 2;
+          if (vals[i][col["KM retour"] - 1] === "") retEmpty[String(v)] = true;
+        }
         sheetJobs.push({
           row: i + 2,
           key: empKey(disp[i][col["Employé"] - 1], disp[i][col["Courriel"] - 1]) + "|" + dateKey(vals[i][col["Date"] - 1], tz),
@@ -128,7 +135,15 @@ function doPost(e) {
     for (var j = 0; j < inputRows.length; j++) {
       var d = inputRows[j];
       var jobId = d.job_id != null ? String(d.job_id) : "";
-      if (jobId && existing[jobId]) { skippedIds.push(jobId); continue; }
+      if (jobId && existing[jobId]) {
+        skippedIds.push(jobId);
+        // Older rows predate the "KM retour" column: a re-send fills it (nothing else is touched).
+        if (retEmpty[jobId] && rowOf[jobId] && d.km_retour != null && d.km_retour !== "") {
+          sheet.getRange(rowOf[jobId], col["KM retour"]).setValue(Number(d.km_retour) || 0);
+          retEmpty[jobId] = false;
+        }
+        continue;
+      }
       if (jobId) existing[jobId] = true;
       toWrite.push({ d: d, jobId: jobId });
     }

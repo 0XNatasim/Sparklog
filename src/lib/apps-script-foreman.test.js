@@ -75,3 +75,24 @@ describe("Google script — foreman minimum day", () => {
     expect(rows[2]["Heures payées"]).toBe("2h00");
   });
 });
+
+describe("Google script — KM retour column", () => {
+  const base = (id, extra = {}) => row(id, "08:00", "11:00", "3h00", { employee_day_minimum_minutes: 0, ...extra });
+
+  it("writes the return km beside the outbound km", () => {
+    const [a] = run([[base("a", { km_aller: 97, km_retour: 33 })]]);
+    expect(a["KM"]).toBe(97);
+    expect(a["KM retour"]).toBe(33);
+  });
+
+  it("a re-send fills the empty return km of an older row, once, without a duplicate row", () => {
+    const rows = run([[base("a")], [base("a", { km_retour: 12 })], [base("a", { km_retour: 99 })]]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["KM retour"]).toBe(12);
+  });
+
+  it("never overwrites a return km already written", () => {
+    const rows = run([[base("a", { km_retour: 5 })], [base("a", { km_retour: 8 })]]);
+    expect(rows[0]["KM retour"]).toBe(5);
+  });
+});
