@@ -14,6 +14,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 import { authErrorKey } from "@/lib/mfa";
+import { formatPersonName } from "@/lib/person-name";
 
 // Turn a Supabase auth error into a message an employee can act on. Under load the
 // auth server times out talking to Postgres and returns a 5xx whose body serialises
@@ -93,7 +94,7 @@ export default function Login() {
     const { error } = await withTimeout(supabase.from("profiles").upsert(
       {
         id: userId,
-        full_name: name || null,
+        full_name: formatPersonName(name) || null,
         phone: phoneNorm || null,
         email: emailValue || null,
       },
@@ -123,7 +124,7 @@ export default function Login() {
           options: {
             emailRedirectTo: `${window.location.origin}/login`,
             data: {
-              full_name: fullName.trim(),
+              full_name: formatPersonName(fullName),
               phone: normalizePhone(phone),
             },
           },
