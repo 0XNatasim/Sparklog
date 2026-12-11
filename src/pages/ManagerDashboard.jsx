@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import { supabase } from "../supabaseClient";
+import { saveJobSector } from "@/lib/ccq-sectors";
 import { useAuth } from "../contexts/AuthContext";
 import { clockOrDash as fmtTimeHHmm, formatHM } from "../lib/time";
 import { Card, CardContent } from "@/components/ui/card";
@@ -946,6 +947,21 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     }
   }
 
+  // CCQ sector of one sheet (migration 0180). Only the sector changes; the list keeps its place.
+  async function changeSector(jobId, sector) {
+    setActionLoadingId(jobId);
+    setErr(""); setInfo("");
+    try {
+      const row = await saveJobSector(supabase, jobId, sector);
+      setJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, ...row } : job)));
+      setInfo(t("sectors.saved"));
+    } catch (e) {
+      setErr(e?.message || t("sectors.saveFailed"));
+    } finally {
+      setActionLoadingId(null);
+    }
+  }
+
   async function unlock(jobId) {
     const ok = await confirm(t(plainWords ? "manager.confirm.unlock.plain" : "manager.confirm.unlock"));
     if (!ok) return;
@@ -992,10 +1008,11 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
 
   // Stable handlers for the memoized JobCards: they always call the latest approve/unlock
   // without changing identity on every render.
-  const actionsRef = useRef({ approve, unlock });
-  useLayoutEffect(() => { actionsRef.current = { approve, unlock }; });
+  const actionsRef = useRef({ approve, unlock, changeSector });
+  useLayoutEffect(() => { actionsRef.current = { approve, unlock, changeSector }; });
   const approveStable = useCallback((jobId) => actionsRef.current.approve(jobId), []);
   const unlockStable = useCallback((jobId) => actionsRef.current.unlock(jobId), []);
+  const sectorStable = useCallback((jobId, sector) => actionsRef.current.changeSector(jobId, sector), []);
 
   async function approveWeekAll() {
     if (!selectedEmployee) return;
@@ -1125,6 +1142,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       busy: actionLoadingId === j.id,
       onApprove: approveStable,
       onUnlock: unlockStable,
+      onSectorChange: sectorStable,
       nameFirst,
       plainWords,
     };
