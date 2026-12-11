@@ -14,6 +14,7 @@ import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
+import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
 // the row's own objects and stable callbacks, so approving, filtering or loading one
@@ -21,7 +22,7 @@ import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculation
 // nameFirst (Gestion V3): the employee's full name heads the card with the OT number and the
 // date under it, in a fixed-width column the pills and buttons cannot squeeze. Without it, the
 // V2 card, unchanged.
-function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, nameFirst = false, plainWords = false }) {
+function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, nameFirst = false, plainWords = false }) {
   const t = useT();
     const employeeName = displayName(employee, `User ${String(j.user_id).slice(0, 8)}…`);
 
@@ -138,6 +139,22 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
             <Badge variant={statusBadgeVariant(j.status)} className="uppercase tracking-wide">
               {t(`status.${j.status}`)}
             </Badge>
+
+            {/* CCQ sector (migration 0180): IC by default, a manager marks the rare sheet done in another sector. */}
+            {onSectorChange && (
+              <label className="flex items-center gap-1 text-xs text-muted-foreground" title={sectorPaidAsCommercial(j.sector) ? t("sectors.paidAsCommercial") : undefined}>
+                <span>{t("sectors.label")}</span>
+                <select
+                  aria-label={t("sectors.label")}
+                  value={sectorOf(j.sector)}
+                  disabled={busy}
+                  onChange={(e) => onSectorChange(j.id, e.target.value)}
+                  className={cn("h-7 rounded-md border bg-background px-1 text-xs", sectorPaidAsCommercial(j.sector) && "border-warning font-semibold text-warning")}
+                >
+                  {CCQ_SECTORS.map((sector) => <option key={sector.code} value={sector.code}>{t(sector.shortKey)}</option>)}
+                </select>
+              </label>
+            )}
 
             {/* Action buttons */}
             <div className="flex flex-wrap gap-1.5">

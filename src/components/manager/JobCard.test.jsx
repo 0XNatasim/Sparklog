@@ -40,3 +40,19 @@ describe("JobCard foreman note", () => {
     expect(screen.queryByText(fr("foremanNotes.returnedBadge"))).toBeNull();
   });
 });
+
+describe("JobCard CCQ sector", () => {
+  it("has no sector menu without the manager handler", () => {
+    render(<JobCard {...props} />);
+    expect(screen.queryByRole("combobox", { name: fr("sectors.label") })).toBeNull();
+  });
+
+  it("shows IC by default and sends the sector a manager picks", () => {
+    const onSectorChange = vi.fn();
+    render(<JobCard {...props} onSectorChange={onSectorChange} />);
+    const menu = screen.getByRole("combobox", { name: fr("sectors.label") });
+    expect(menu.value).toBe("IC");
+    fireEvent.change(menu, { target: { value: "GCV" } });
+    expect(onSectorChange).toHaveBeenCalledWith("j1", "GCV");
+  });
+});

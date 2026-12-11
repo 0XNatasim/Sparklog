@@ -21,13 +21,12 @@ import { requiresMfa } from "@/lib/mfa";
 import { Radio } from "lucide-react";
 import { CcqCalendarCard } from "@/components/CcqCalendarCard";
 import { useCcqCalendar } from "@/lib/use-ccq-calendar";
-import { sectorLabelKey } from "@/lib/ccq-sectors";
 
 // The profile shown (the employee viewed), the forms the signed-in account may open and the published
 // references. { error } when one of them cannot be read.
 async function fetchProfilePage(profileId, signedInId) {
   const [profileResult, formsResult, accessResult, referencesResult] = await Promise.all([
-    supabase.from("profiles").select("full_name, phone, email, sector, work_region, union_association, ccq_expiration_date, birth_date, ccq_card_path, show_on_boards").eq("id", profileId).single(),
+    supabase.from("profiles").select("full_name, phone, email, work_region, union_association, ccq_expiration_date, birth_date, ccq_card_path, show_on_boards").eq("id", profileId).single(),
     supabase.from("employee_forms").select("form_id, name_fr, name_en, url, employee_specific, sort_order").eq("enabled", true).order("sort_order").limit(QUERY_BUDGETS.managedForms),
     supabase.from("employee_form_access").select("form_id").eq("employee_id", signedInId),
     supabase.from("profile_references").select("id, section, title, description, blocks").eq("published", true).order("sort_order").order("created_at").limit(QUERY_BUDGETS.profileReferences),
@@ -111,7 +110,7 @@ export default function Profile() {
                 <Info label={t("auth.email")} value={profile?.email || (!isViewMode ? user?.email : "")} icon={Mail} href={profile?.email ? `mailto:${profile.email}` : undefined} />
                 <Info label={t("profile.region")} value={QUEBEC_REGIONS.find((region) => region.code === profile?.work_region)?.name} icon={MapPin} />
                 <Info label={t("profile.unionAssociation")} value={UNION_ASSOCIATIONS.find((association) => association.code === profile?.union_association)?.employeeLabel} icon={Users} />
-                <Info label={t("profile.sector")} value={t(sectorLabelKey(profile?.sector))} icon={Building2} />
+                <Info label={t("profile.sector")} value={t("employees.commercialSector")} icon={Building2} />
               </div>
               {showBoardsToggle && (
                 <div className="mt-4 border-t pt-4">
