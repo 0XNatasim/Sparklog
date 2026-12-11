@@ -27,7 +27,7 @@ describe("Gestion menu", () => {
 
   it("has 15 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(16);
+    expect(entryIds).toHaveLength(17);
     expect(new Set(entryIds).size).toBe(entryIds.length);
     expect(firstAllowedPath("owner", [])).toBe("todo");
     expect(firstAllowedPath("manager", [])).toBe("todo");
@@ -43,13 +43,16 @@ describe("Gestion menu", () => {
 
   it("opens only Aujourd'hui and Paie by default", () => {
     expect(MANAGER_NAV.filter((group) => group.open).map((group) => group.id)).toEqual(["today", "payroll"]);
+    const ids = MANAGER_NAV.map((group) => group.id);
+    expect(ids.indexOf("downloads")).toBe(ids.indexOf("team") + 1);
+    expect(ids.indexOf("reports")).toBe(ids.indexOf("downloads") + 1);
   });
 
   it("reaches every page, as an entry or as a tab (reports-period, references, employees and the journal as 2)", () => {
     const reached = reachable("owner", []);
     const unique = [...new Set(reached)];
     expect(unique.filter((id) => !id.startsWith("inline:")).sort())
-      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents").sort());
+      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
     expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)
@@ -90,7 +93,7 @@ describe("Gestion menu", () => {
     const all = [...GRANTABLE_ADMIN_SECTIONS];
     for (const role of ["employee", "subcontractor_1", "admin", "manager"]) expect(ids(role, all), role).not.toContain("advanced-emergency");
     expect(ids("owner", [])).toContain("advanced-emergency");
-    for (const id of ["payroll-week", "v3-pay-history", "v3-reports", "advanced-audit", "advanced-health", "inventory", "notes", "accidents"]) {
+    for (const id of ["payroll-week", "v3-pay-history", "v3-reports", "advanced-audit", "advanced-health", "inventory", "notes", "accidents", "downloads"]) {
       expect(ids("admin", all), id).not.toContain(id);
     }
     expect(visibleTabs(byId("v3-config"), "admin", all).map((t) => t.key)).toEqual(["forms"]);

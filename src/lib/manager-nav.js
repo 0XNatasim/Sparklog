@@ -58,6 +58,9 @@ const MENU_ONLY_ITEMS = Object.freeze([
   // Trajets, km et frais: one setting per employee and per line (NOOB.md étape 6). Manager / owner only.
   // Registre d'accidents (0120): managers / owner only; a badge counts the open files.
   { id: "accidents", path: "accidents", grant: null, labelKey: "mgr.nav3.accidents" },
+  // Téléchargements (V2.4.386): the week summary, the overtime and the Justificatifs of one week, alone or in one ZIP.
+  // Manager / owner only (it holds the pictures and the hours of everyone).
+  { id: "downloads", path: "downloads", grant: null, labelKey: "mgr.nav.downloads" },
   { id: "advanced-travel-rules", path: "advanced/travel-rules", grant: null, labelKey: "mgr.nav3.travelRules" },
   { id: "v3-time", path: "v3/time", grant: null, labelKey: "mgr.nav.timesheets", tabs: [
     tab("timesheets", "timesheets", "mgr.nav.timesheets"),
@@ -120,6 +123,7 @@ export const MANAGER_NAV = Object.freeze([
   { id: "time", labelKey: "mgr.group.time", open: false, items: [entry("v3-time")] },
   { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("v3-pay-history")] },
   { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("inventory"), entry("accidents"), entry("messages")] },
+  { id: "downloads", labelKey: "mgr.nav.downloads", open: false, items: [entry("downloads")] },
   { id: "reports", labelKey: "mgr.group.reports", open: false, items: [entry("v3-reports")] },
   { id: "config", labelKey: "mgr.group.config", open: false, items: [entry("v3-config")] },
   { id: "advanced", labelKey: "mgr.nav3.group.admin", open: false, items: [

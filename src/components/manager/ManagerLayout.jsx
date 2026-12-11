@@ -3,7 +3,7 @@ import { useLogPageView } from "@/lib/page-views";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BarChart3, BookOpen, Calculator, CalendarCheck, CalendarDays, ChevronDown, ClipboardList, Clock3, Coins,
-  Contact, FileCheck, FileDown, FilePlus2, FileText, HeartPulse, History, Landmark, LayoutGrid, ListChecks, LogOut, Megaphone,
+  Contact, Download, FileCheck, FileDown, FilePlus2, FileText, HeartPulse, History, Landmark, LayoutGrid, ListChecks, LogOut, Megaphone,
   Menu, Moon, Package, PanelLeftClose, PanelLeftOpen, Percent, Radio, Receipt, RefreshCw, Scale, ScrollText, Settings,
   ShieldAlert, ShieldCheck, StickyNote, SlidersHorizontal, Sun, UserCircle, Users, Wallet, Wrench, X,
 } from "lucide-react";
@@ -43,6 +43,7 @@ const ICONS = {
   todo: ListChecks,
   notes: StickyNote,
   accidents: ShieldAlert,
+  downloads: Download,
   "payroll-week": CalendarCheck,
   "v3-time": Clock3,
   "v3-pay-history": History,
