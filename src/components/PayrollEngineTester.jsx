@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, engineYtdFromOpening } from "@/payroll";
+import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -335,7 +335,7 @@ export default function PayrollEngineTester({ messier = false }) {
       // has the « prime majorée en temps sup. » option.
       setPay((s) => ({
         ...s,
-        baseRate: Number(profile.hourly_rate) || 0,
+        baseRate: payrollBaseRate(profile, dayjs().format("YYYY-MM-DD")).rate, // CCQ employee: CCQ rate (« CCQ seulement »)
         premium: Number(profile.team_leader_premium) || 0,
         ccqPremium: Number(profile.team_leader_premium_ccq) || 0,
         premiumOnOvertime: Boolean(profile.team_leader_premium_overtime),
@@ -567,7 +567,10 @@ export default function PayrollEngineTester({ messier = false }) {
     if (!w) return;
     const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     setFrequency("weekly");
-    setPay((s) => ({ ...s, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay) }));
+    // The base rate of the week: a CCQ employee takes the CCQ rate in force that week, like the talons.
+    const weekProfile = employees.find((e) => e.id === selectedId);
+    const weekRate = weekProfile ? { baseRate: payrollBaseRate(weekProfile, w.start).rate } : {};
+    setPay((s) => ({ ...s, ...weekRate, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay) }));
     const opening = openingForWeekStart(w.start);
     setYtd(opening.snapshot);
     setAsOfDate(opening.date);
@@ -657,7 +660,7 @@ export default function PayrollEngineTester({ messier = false }) {
       setTestRates((s) => ({ ...s, enabled: true, safety: String(p.safety), social: String(p.social), pensionPerHour: String(p.pensionPerHour), unionDues: "" }));
     } else {
       const profile = employees.find((e) => e.id === selectedId);
-      const p = afterPreset({ baseRate: Number(profile?.hourly_rate) || 50.79 });
+      const p = afterPreset({ baseRate: (profile && payrollBaseRate(profile, dayjs().format("YYYY-MM-DD")).rate) || 50.79 });
       setPay((s) => ({ ...s, baseRate: p.baseRate, premium: p.premium }));
       setCcq((s) => ({
         ...s, vacationRatePct: p.vacationPct, medicTaxPct: p.medicTaxPct,
