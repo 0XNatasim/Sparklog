@@ -6,15 +6,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 const h = vi.hoisted(() => ({ downloads: [], marked: [] }));
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
-vi.mock("@/lib/download-file", () => ({ downloadFile: (...args) => h.downloads.push(args), XLSX_TYPE: "xlsx" }));
+vi.mock("@/lib/download-file", () => ({ downloadFile: (...args) => h.downloads.push(args), XLSX_TYPE: "xlsx", PDF_TYPE: "pdf" }));
 vi.mock("@/lib/company-holidays", () => ({ loadHolidayDates: () => Promise.resolve([]) }));
 vi.mock("@/lib/downloads-hub", async () => {
   const actual = await vi.importActual("@/lib/downloads-hub");
   return {
     ...actual,
-    weekSummaryWorkbook: () => Promise.resolve({ bytes: new Uint8Array([1]), name: "semaine.xlsx" }),
+    weekSummaryWorkbook: ({ format = "xlsx" } = {}) => Promise.resolve({ bytes: new Uint8Array([1]), name: `semaine.${format}` }),
     loadOvertimeLines: () => Promise.resolve({ lines: [], weekStart: "a", weekEnd: "b" }),
-    overtimeWorkbook: () => ({ bytes: new Uint8Array([2]), name: "temps supp.xlsx" }),
+    overtimeWorkbook: ({ format = "xlsx" } = {}) => ({ bytes: new Uint8Array([2]), name: `temps supp.${format}` }),
   };
 });
 const file = (path, kind = "overtime") => ({ bucket: kind === "overtime" ? "overtime-evidence" : "parking-receipts", path, kind, date: "2026-11-30", userId: "u1", employee: "Personne Exemple", ot: "190403", index: 1, count: 1 });
@@ -73,5 +73,19 @@ describe("DownloadsHub", () => {
     await waitFor(() => expect(h.marked).toEqual([["b.jpg"]]));
     expect(h.downloads[0][1]).toMatch(/^justificatifs Sem\d+\.zip$/);
     expect(new TextDecoder().decode(h.downloads[0][0])).not.toContain("Justificatifs/");
+  });
+
+  it("gives the tables as PDF when PDF is chosen", async () => {
+    render(<DownloadsHub />);
+    await screen.findByText(/2 photo\(s\)/);
+    fireEvent.click(screen.getByRole("radio", { name: "PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Télécharger seulement : Temps supp." }));
+    await waitFor(() => expect(h.downloads).toHaveLength(1));
+    expect(h.downloads[0][1]).toBe("temps supp.pdf");
+    fireEvent.click(screen.getByRole("button", { name: /Télécharger \(3 section/ }));
+    await waitFor(() => expect(h.downloads).toHaveLength(2));
+    const text = new TextDecoder().decode(h.downloads[1][0]);
+    expect(text).toContain("semaine.pdf");
+    expect(text).toContain("temps supp.pdf");
   });
 });
