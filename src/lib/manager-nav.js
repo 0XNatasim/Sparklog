@@ -148,7 +148,7 @@ function tabRule(t) {
 // row of horizontal tabs (Rapports, Configuration, Historique paie); fewer keep the horizontal tabs.
 export const NESTED_TABS_MIN = 4;
 // Équipe keeps its row of tabs on top (Employés, Absences, Entrepôts, Zones, Groupes) whatever their number (V2.4.379);
-// so does À traiter (À approuver, Justificatifs, OCR, Dépenses: V2.4.393).
+// so does À traiter (À approuver, Justificatifs, OCR, Dépenses: V2.4.394).
 export const HORIZONTAL_TABS_PAGES = new Set(["v3-team", "todo"]);
 export const hasNestedTabs = (item) => !HORIZONTAL_TABS_PAGES.has(item?.id) && (item?.tabs?.length || 0) >= NESTED_TABS_MIN;
 

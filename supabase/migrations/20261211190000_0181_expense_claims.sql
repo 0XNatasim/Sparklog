@@ -1,4 +1,4 @@
--- 0181: comptes de dépenses (V2.4.393).
+-- 0181: comptes de dépenses (V2.4.394).
 --
 -- A manager turns the option on for the people of his choice (profiles.expenses_enabled; managers and the owner may always
 -- enter their own). Such a person enters an expense (date, amount, description) with 1 to 5 receipts (photo or PDF) kept in

@@ -1,4 +1,4 @@
-// Comptes de dépenses (migration 0181, V2.4.393). A person the manager allowed (profiles.expenses_enabled; managers and the
+// Comptes de dépenses (migration 0181, V2.4.394). A person the manager allowed (profiles.expenses_enabled; managers and the
 // owner always) enters an expense with 1 to 5 receipts (photo or PDF) in the private « expense-receipts » bucket
 // (<user id>/<claim id>/<uuid>.<ext>). A manager approves or refuses it; an approved claim is paid back on the employee's next
 // talon posted in « Paie de la semaine » (non-taxable line), which stamps it paid_period_end. Keep the limits in step with 0181.
