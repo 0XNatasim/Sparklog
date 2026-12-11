@@ -22,7 +22,7 @@ import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
 import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
-import { TAX_YEAR, lastCompletedWeekEnd, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
+import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
 
 const PROFILE_COLUMNS = "id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from";
 const LEDGER_COLUMNS = ["user_id", "period_end", "period_start", "talon_seq", "boss_approved", ...[...YTD_COLUMN_TO_KEY, ...YTD_CCQ_COLUMN_TO_KEY].map(([, col]) => col)].join(", ");
@@ -78,12 +78,13 @@ export default function PayrollWeek({ messier = false }) {
   const load = useCallback(async () => {
     try {
       const { end } = weekBounds(weekEnd);
+      const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
       const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
-        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", `${TAX_YEAR}-01-01`).lte("job_date", end).order("id")).then(unwrap),
-        supabase.from("payroll_ytd").select("*").eq("tax_year", TAX_YEAR).then(unwrap),
-        fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", TAX_YEAR).order("period_end").order("user_id")).then(unwrap),
-        supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", TAX_YEAR).eq("period_end", end).then(unwrap),
+        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
+        supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
+        fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", payYear).order("period_end").order("user_id")).then(unwrap),
+        supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", payYear).eq("period_end", end).then(unwrap),
         loadEmployerSettings(),
         loadTaxProfiles(),
         loadHolidayDates(),
