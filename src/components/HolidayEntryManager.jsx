@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarCheck } from "lucide-react";
 import { supabase } from "@/supabaseClient";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import Fold from "@/components/ui/fold";
 import { Input } from "@/components/ui/input";
 import { companyDate } from "@/lib/company-time";
 import { displayName } from "@/lib/display-name";
@@ -69,12 +69,9 @@ export default function HolidayEntryManager() {
 
   if (blocks.length === 0) return null;
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold"><CalendarCheck className="h-5 w-5" />{t("holidayEntry.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("holidayEntry.hint")}</p>
-        </div>
+    <Fold icon={CalendarCheck} title={t("holidayEntry.title")}>
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">{t("holidayEntry.hint")}</p>
         {err && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</div>}
         {info && <div role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm text-primary">{info}</div>}
         <ul className="space-y-2">
@@ -110,7 +107,7 @@ export default function HolidayEntryManager() {
             );
           })}
         </ul>
-      </CardContent>
-    </Card>
+      </div>
+    </Fold>
   );
 }

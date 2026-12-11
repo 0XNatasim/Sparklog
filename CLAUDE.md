@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-10, V2.4.384)
+## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.385)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.385 (technique).** Onglet Absences : cartes repliables et registre téléchargeable (demande du 2026-12-11). `CongesManager.jsx` et `HolidayEntryManager.jsx` : les quatre cartes (ajouter une absence, registre, qui peut entrer pendant les congés, historique) sont des `Fold` (`ui/fold.jsx`, `<details>` natif) **fermés par défaut**. Registre : `SickLeaveRegister` devient `AbsenceRegister` (texte `conges.sickTitle` = « Registre d'absences ») ; `timeoff.js` : `absenceRegister(rows, { year, holidays, categories })` et `absenceYears` (`categories` nul = les cinq types ; les règles récurrentes restent exclues ; chaque entrée porte sa `category`), `sickLeaveRegister` / `sickLeaveYears` gardés comme cas « maladie » ; menu « Type » (tous par défaut) + année. Téléchargement (`conges.sickExport` = « Télécharger », remplace l'export CSV) : `src/lib/absence-export.js` (`absenceRows` : une ligne par entrée triée par nom, `absenceTotals`, `absenceTable` + `ABSENCE_WIDTHS` pour `buildXlsx`, `absenceHtml` page paysage échappée, `absenceFileName`) ; Excel par `downloadFile` + `XLSX_TYPE`, PDF par `printOvertime` (fenêtre ouverte dans le clic, comme le téléchargement du temps supp.). Aucune migration. Tests : `absence-export.test.js`, `timeoff.test.js`.
 
 **V2.4.384 (technique).** Qui peut entrer des fiches pendant les congés (demande du 2026-12-10 : appels d'urgence pendant les vacances de la construction). **Constat :** `enforce_job_entry_window` (et `EmployeeForm.checkEntryWindow`) refuse toute fiche d'un employé un jour de `company_holidays` sauf s'il a une ligne `job_entry_unlocks` ce jour-là (`unlocked_until` nul ou futur) ; les gestionnaires ne sont jamais bloqués. Aucune migration, aucune règle de base changée : `src/lib/holiday-entry.js` (`holidayBlocks` : jours consécutifs de `company_holidays` = UNE période quel que soit le libellé, `allowedIds` : déverrouillés tous les jours de la période, `holidayEntryChanges`, `saveHolidayEntry` : upsert d'une ligne par personne et par jour avec `reason = 'holiday-entry'`, décocher ne supprime que les lignes de cette raison, jamais un déverrouillage fait à la main) et `HolidayEntryManager.jsx` (carte sous `CongesManager` dans Équipe › Absences, personnes de terrain actives). Limite : une fiche déjà soumise n'est pas rouverte ; l'entrée garde ses règles (capture de l'OT). Tests : `holiday-entry.test.js`.
 

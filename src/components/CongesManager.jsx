@@ -1,17 +1,22 @@
 import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Download, History, Pencil, Plus, Stethoscope, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Download, History, Pencil, Plus, Stethoscope, X } from "lucide-react";
 import { supabase } from "../supabaseClient";
-import { Card, CardContent } from "@/components/ui/card";
+import Fold from "@/components/ui/fold";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
-import { formatTimeOff, categoryLabel, matchesRecurrence, sickLeaveRegister, sickLeaveYears, TIME_OFF_CATEGORIES, TIME_OFF_COLUMNS, WEEKDAY_KEYS, WEEKDAY_PICKER } from "@/lib/timeoff";
+import { formatTimeOff, categoryLabel, matchesRecurrence, absenceRegister, absenceYears, TIME_OFF_CATEGORIES, TIME_OFF_COLUMNS, WEEKDAY_KEYS, WEEKDAY_PICKER } from "@/lib/timeoff";
 import { useHolidayDates } from "@/lib/company-holidays";
 import { companyDate } from "@/lib/company-time";
 import { fetchFollowUps, saveFollowUp, FOLLOW_UP_MAX } from "@/lib/time-off-notes";
 import TimeOffControls from "@/components/TimeOffControls";
+import { ABSENCE_WIDTHS, absenceFileName, absenceHtml, absenceRows, absenceTable } from "@/lib/absence-export";
+import { printOvertime } from "@/lib/overtime-export";
+import { buildXlsx } from "@/lib/xlsx-write";
+import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
 
 const hm = (value) => (value ? String(value).slice(0, 5) : "");
 
@@ -118,60 +123,81 @@ const entryDates = (entry) => {
   return entry.startTime && entry.endTime ? `${dates} ${hm(entry.startTime)}–${hm(entry.endTime)}` : dates;
 };
 
-// Sick-leave register (« Maladie »): per employee and per calendar year, how many sick entries,
-// how many work days they cover and the hours of partial days, with every date. Built from the
-// rows the tab already loaded (no extra query); informational, no pay effect.
-function SickLeaveRegister({ rows, nameById }) {
+// Absence register: per employee and per calendar year (and per type: leave, vacation, absence, sick, part-time),
+// how many entries, how many work days they cover and the hours of partial days, with every date. Built from the
+// rows the tab already loaded (no extra query); informational, no pay effect. Downloadable as Excel or PDF.
+function AbsenceRegister({ rows, nameById }) {
   const t = useT();
   const holidays = useHolidayDates();
   const currentYear = Number(companyDate().slice(0, 4));
-  const years = useMemo(() => sickLeaveYears(rows, currentYear), [rows, currentYear]);
+  const [type, setType] = useState("all");
+  const categories = type === "all" ? null : [type];
+  const years = useMemo(() => absenceYears(rows, currentYear, categories), [rows, currentYear, type]); // eslint-disable-line react-hooks/exhaustive-deps
   const [year, setYear] = useState(currentYear);
+  const [exportError, setExportError] = useState("");
   const nameOf = useCallback((id) => nameById.get(id) || id, [nameById]);
   const lines = useMemo(
-    () => sickLeaveRegister(rows, { year, holidays }).sort((a, b) => String(nameOf(a.userId)).localeCompare(String(nameOf(b.userId)), "fr")),
-    [rows, year, holidays, nameOf],
+    () => absenceRegister(rows, { year, holidays, categories }).sort((a, b) => String(nameOf(a.userId)).localeCompare(String(nameOf(b.userId)), "fr")),
+    [rows, year, holidays, nameOf, type], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const total = lines.reduce((sum, line) => ({
     occurrences: sum.occurrences + line.occurrences,
     days: sum.days + line.days,
     hours: Math.round((sum.hours + line.hours) * 100) / 100,
   }), { occurrences: 0, days: 0, hours: 0 });
+  const typeLabel = type === "all" ? t("conges.absAllTypes") : categoryLabel(type, t);
 
-  function exportCsv() {
-    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const out = [[t("conges.sickEmployee"), t("conges.sickDetail"), t("conges.sickDays"), t("conges.sickHours"), t("conges.sickNote")].map(esc).join(",")];
-    for (const line of lines) {
-      for (const entry of line.entries) {
-        out.push([nameOf(line.userId), entryDates(entry), entry.days || "", fmtHours(entry.hours), entry.note].map(esc).join(","));
+  function download(kind) {
+    setExportError("");
+    // The print window is opened inside the click so the browser does not block it.
+    const win = kind === "pdf" ? window.open("", "_blank", "width=1100,height=800") : null;
+    if (kind === "pdf" && !win) { setExportError(t("weeklyReport.popupBlocked")); return; }
+    try {
+      const flat = absenceRows(lines, nameOf, t);
+      if (kind === "pdf") {
+        printOvertime(win, absenceHtml({ rows: flat, year, typeLabel, t }));
+      } else {
+        const { headers, rows: body } = absenceTable(flat, t);
+        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 1, widths: ABSENCE_WIDTHS, sheetName: `${t("conges.sickTitle")} ${year}`.slice(0, 31) }), absenceFileName(year, "xlsx"), XLSX_TYPE);
       }
+    } catch (e) {
+      try { win?.close(); } catch { /* already closed */ }
+      setExportError(e?.message || t("conges.absFailed"));
     }
-    const blob = new Blob(["\uFEFF" + out.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `registre-maladie-${year}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   return (
-    <Card>
-      <CardContent className="p-0">
+    <Fold icon={Stethoscope} title={t("conges.sickTitle")}>
+      <div className="-m-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-semibold"><Stethoscope className="h-4 w-4 text-primary" />{t("conges.sickTitle")}</div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs">
+              <span className="text-muted-foreground">{t("conges.absTypeFilter")}</span>
+              <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
+                <option value="all">{t("conges.absAllTypes")}</option>
+                {TIME_OFF_CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c, t)}</option>)}
+              </select>
+            </label>
             <label className="flex items-center gap-1.5 text-xs">
               <span className="text-muted-foreground">{t("conges.sickYear")}</span>
               <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
                 {years.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
             </label>
-            <Button type="button" size="sm" variant="outline" disabled={lines.length === 0} onClick={exportCsv}>
-              <Download className="mr-1 h-4 w-4" />{t("conges.sickExport")}
-            </Button>
           </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" variant="outline" disabled={lines.length === 0}>
+                <Download className="mr-1 h-4 w-4" />{t("conges.sickExport")}<ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => download("xlsx")}>{t("conges.absExcel")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => download("pdf")}>{t("conges.absPdf")}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
+        {exportError && <p role="alert" className="border-b px-4 py-2 text-xs text-destructive">{exportError}</p>}
         <p className="border-b px-4 py-2 text-xs text-muted-foreground">{t("conges.sickHint")}</p>
         {lines.length === 0 ? (
           <div className="p-4 text-sm text-muted-foreground">{t("conges.sickEmpty", { year })}</div>
@@ -197,6 +223,7 @@ function SickLeaveRegister({ rows, nameById }) {
                     <td className="px-4 py-2 text-xs text-muted-foreground">
                       {line.entries.map((entry) => (
                         <div key={entry.id}>
+                          {type === "all" && <span className="font-semibold">{categoryLabel(entry.category, t)} · </span>}
                           {entryDates(entry)}
                           {entry.note && <span className="italic"> — {entry.note}</span>}
                         </div>
@@ -217,8 +244,8 @@ function SickLeaveRegister({ rows, nameById }) {
             </table>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Fold>
   );
 }
 
@@ -314,9 +341,8 @@ export default function CongesManager() {
     <div className="space-y-3">
       {/* Add / manage for one employee — first. */}
         {confirmDialog}
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold"><Plus className="h-4 w-4 text-primary" />{t("conges.addTitle")}</div>
+      <Fold icon={Plus} title={t("conges.addTitle")}>
+        <div className="space-y-3">
           <label className="block text-xs sm:max-w-sm">
             <span className="text-muted-foreground">{t("conges.employee")}</span>
             <select
@@ -336,17 +362,16 @@ export default function CongesManager() {
             <p className="flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-4 w-4" />{t("conges.selectPrompt")}</p>
           )}
           {error && <p className="text-xs text-destructive">{error}</p>}
-        </CardContent>
-      </Card>
+        </div>
+      </Fold>
 
-      {/* Sick-leave register (« Maladie »), per employee and year. */}
-      {!loading && <SickLeaveRegister rows={rows} nameById={nameById} />}
+      {/* Sick-leave register (all absence types), per employee, type and year. */}
+      {!loading && <AbsenceRegister rows={rows} nameById={nameById} />}
 
       {/* History of everyone — below the add card. */}
-      <Card>
-        <CardContent className="p-0">
+      <Fold icon={History} title={t("conges.historyTitle")}>
+        <div className="-m-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-            <div className="flex items-center gap-2 text-sm font-semibold"><History className="h-4 w-4 text-primary" />{t("conges.historyTitle")}</div>
             <label className="text-xs">
               <select value={filterEmp} onChange={(e) => setFilterEmp(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
                 <option value="all">{t("conges.allEmployees")}</option>
@@ -400,8 +425,8 @@ export default function CongesManager() {
             </div>
           ))}
           {loading && <div className="p-4 text-sm text-muted-foreground">{t("common.working")}</div>}
-        </CardContent>
-      </Card>
+        </div>
+      </Fold>
     </div>
   );
 }

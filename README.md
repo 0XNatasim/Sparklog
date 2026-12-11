@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.384 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.385 (2026-12-10).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.385 — Absences tab: folded cards and downloadable register.** In Team › Absences every card (add an absence, absence register, who may enter jobs on holidays, all leave — history) is foldable and folded by default. « Sick leave register » becomes « Absence register »: pick the type (all, leave, vacation, absence, sick, part-time) and the year, and download it as Excel (opens in Google Sheets) or PDF (print dialog). No migration.
 - **V2.4.384 — Who may enter jobs on holidays.** Team › Absences has a new card: for each holiday or construction-vacation period, tick the employees who may still enter jobs (emergency calls); everyone else stays blocked. It uses the existing day unlocks, so removing a person is one click. No migration.
 - **V2.4.383 — Zones like warehouses.** The Zones tab now looks and works like Warehouses: one card per zone with its people, and a « Employees with no zone » list where each person gets a zone from a drop-down. No migration.
 - **V2.4.382 — Capital letters in names.** A name typed when adding an employee or signing up is now written with a capital on each part (« alex simard » → « Alex Simard », « Jean-Marc », « McGraw » kept; « de », « des », « du » stay in lowercase). Existing names are not changed. No migration.
