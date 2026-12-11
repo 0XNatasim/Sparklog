@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.389 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.390 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.390 — CCQ sector choice.** The employee card (CCQ tab) lets a manager pick one of the four CCQ sectors: institutional-commercial (default), industrial, residential, civil engineering and roads (migration 0180: `profiles.sector`, `jobs.sector` copied from the employee by the server when a sheet is created, changed only by a manager). Pay, CCQ rates, benefits and the monthly CCQ report still use the institutional-commercial rules for every sector; the card says so. Apply migration 0180 before publishing.
 - **V2.4.389 — Google Sheet: return beside KM, return time, zone filter.** The Data tab gets a « Temps retour (min) » column (`return_time_minutes`, already sent by `push_approved_batch`; a re-send fills it on older rows). In Stats (v1.6.0) the job tables of sections 05 and 06 show « KM retour » and « Temps retour » right after « KM », and a « ZONE » picker beside « VUE » limits the whole tab to one zone (04B still compares every zone). Re-paste both scripts in Google.
 - **V2.4.388 — Downloads page.** A « Téléchargements » entry in the manager sidebar (between Team and Reports) gathers the downloads of one week: pick the week (last week by default), tick the sections (week summary .xlsx, overtime per OT .xlsx, Justificatifs = overtime and parking pictures) and get one ZIP, or press « Seulement celle-ci » on a line for that section alone (a spreadsheet alone comes as the .xlsx itself). Pictures are marked as downloaded like the Justificatifs button; an option keeps only the new ones. A « Format des tableaux » choice gives the summary and overtime tables as Excel or PDF (real .pdf files written without a dependency, `pdf-table.js`, so they go in the ZIP too). The existing buttons stay.
 - **V2.4.387 — Foreman notes: no forged « Returned by ».** Migration 0179 empties `returned_at`, `returned_by`, `returned_by_name` and `return_reason` on every new `foreman_reports` row (trigger `foreman_reports_clear_return_on_insert`), so a foreman cannot set a fake return label on his own note with a hand-made request; only `return_foreman_note_sheet` writes them. Apply migration 0179.

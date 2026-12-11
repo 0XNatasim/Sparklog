@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/select";
 import { isAdminEmployee, isSubcontractorRole } from "@/lib/roles";
 import { QUEBEC_REGIONS } from "@/lib/ccq-regions";
 import { COMMERCIAL_RATE_SECTOR } from "@/lib/ccq-rates";
+import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors";
 import { UNION_ASSOCIATIONS } from "@/lib/union-associations";
 import { LEVELS } from "@/lib/employees-panel";
 import Field from "./EmployeeField";
@@ -34,8 +35,17 @@ export function CcqDataFields({ profile: p, panel, className = "space-y-4 border
             {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </Select>
         </Field>
-        <Field label={t("employees.sector")}>
-          <Input value={t("employees.commercialSector")} readOnly className="h-9 bg-muted" />
+        <Field label={t("employees.sector")} name="sector">
+          <Select
+            value={sectorOf(p.sector)}
+            onChange={(e) => { setLocal(p.id, "sector", e.target.value); saveField(p.id, "sector", e.target.value); }}
+            className="h-9"
+          >
+            {CCQ_SECTORS.map((sector) => <option key={sector.code} value={sector.code}>{t(sector.labelKey)}</option>)}
+          </Select>
+          {sectorPaidAsCommercial(p.sector) && (
+            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{t("sectors.paidAsCommercial")}</p>
+          )}
         </Field>
       </div>
 
