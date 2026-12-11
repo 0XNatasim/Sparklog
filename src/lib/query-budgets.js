@@ -43,6 +43,8 @@ export const QUERY_BUDGETS = Object.freeze({
   evidenceDownload: 1500,
   // Inventaire › Inventaire fin de mois (0142): the requests read at once (a few people a month, several months).
   monthEndInventory: 300,
+  // Comptes de dépenses (0181): the claims read at once (own list or the managers' list).
+  expenseClaims: 500,
 });
 
 // A narrowed timesheet search must be complete, not merely filtered from the

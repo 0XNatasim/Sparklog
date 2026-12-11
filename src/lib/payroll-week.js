@@ -179,6 +179,9 @@ export function ledgerRowFor({ row, weekEnd, weekNo, talonSeq, keepsRealStub = f
     period_end: end,
     period_start: start,
     talon_seq: talonSeq ?? null,
+    // Expense claims this talon pays back (0181): a trigger stamps them paid on this week. A week that keeps a real imported
+    // stub did not pay them: they wait for the next talon.
+    expense_claim_ids: keepsRealStub ? [] : row.talon.expenseIds || [],
     ...(importedTalon ? { imported_talon: importedTalon } : {}),
     ...Object.fromEntries(LEDGER_COLUMNS.map(([key, col]) => [col, n(closing[key])])),
   };

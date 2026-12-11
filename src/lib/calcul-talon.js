@@ -112,6 +112,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     lines.ot200CcqPremium ? tx("Prime chef d'équipe CCQ — temps double", n(pay.ot200Hours), round2(n(pay.ccqPremium) * 2), lines.ot200CcqPremium) : null,
     phone ? tx("Remboursement données cellulaire", phoneUnits, phoneUnits === 1 ? phone : 7, phone) : null,
     n(reimb.storage) ? tx("Entreposage", 1, n(reimb.storage), reimb.storage) : null,
+    n(reimb.expense) ? tx("Remboursement de dépenses", 1, n(reimb.expense), reimb.expense) : null,
     n(pay.baseOnlyHours) ? tx("Régulier à taux horaire", n(pay.baseOnlyHours), base, lines.baseOnly) : null,
   ].filter(Boolean);
 

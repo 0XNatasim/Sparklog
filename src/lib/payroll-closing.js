@@ -27,7 +27,7 @@ export function payTotals(result, ccq, reimb) {
   const withheld = statutory + (ccq ? ccq.netWithholdings : 0);
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues; // includes the paid safety allowance
-  const extraReimb = reimb ? (reimb.km || 0) + (reimb.phone || 0) + (reimb.storage || 0) + (reimb.other || 0) : 0;
+  const extraReimb = reimb ? (reimb.km || 0) + (reimb.phone || 0) + (reimb.storage || 0) + (reimb.other || 0) + (reimb.expense || 0) : 0;
   return { grossUp, totalRetenues, net, extraReimb, gains: grossUp + extraReimb, netPlusReimb: net + extraReimb };
 }
 

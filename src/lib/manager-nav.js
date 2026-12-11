@@ -47,6 +47,7 @@ const MENU_ONLY_ITEMS = Object.freeze([
     tab("receipts", "receipts", "mgr.nav.receipts"),
     // OCR: what the reader found on each overtime proof, next to the work order (same rule as Justificatifs).
     tab("ocr", "receipts", "mgr.nav.ocr"),
+    tab("expenses", "receipts", "mgr.nav.expenses"),
   ] },
   { id: "payroll-week", path: "payroll/week", grant: null, labelKey: "mgr.nav.payrollWeek" },
   // My own notes and reminders (0111): private to each manager / owner.
@@ -146,8 +147,9 @@ function tabRule(t) {
 // A page with this many tabs or more shows them nested under its entry in the sidebar instead of a
 // row of horizontal tabs (Rapports, Configuration, Historique paie); fewer keep the horizontal tabs.
 export const NESTED_TABS_MIN = 4;
-// Équipe keeps its row of tabs on top (Employés, Absences, Entrepôts, Zones, Groupes) whatever their number (V2.4.379).
-export const HORIZONTAL_TABS_PAGES = new Set(["v3-team"]);
+// Équipe keeps its row of tabs on top (Employés, Absences, Entrepôts, Zones, Groupes) whatever their number (V2.4.379);
+// so does À traiter (À approuver, Justificatifs, OCR, Dépenses: V2.4.393).
+export const HORIZONTAL_TABS_PAGES = new Set(["v3-team", "todo"]);
 export const hasNestedTabs = (item) => !HORIZONTAL_TABS_PAGES.has(item?.id) && (item?.tabs?.length || 0) >= NESTED_TABS_MIN;
 
 // Sidebar children of an entry for this user: its allowed tabs when it nests them, else none.

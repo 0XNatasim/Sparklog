@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, Building2, ChevronDown, ClipboardList, ExternalLink, Mail, MapPin, Phone, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BookOpen, Building2, ChevronDown, ClipboardList, Receipt, ExternalLink, Mail, MapPin, Phone, ShieldCheck, UserRound, Users } from "lucide-react";
 import { supabase } from "@/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import AppShell from "@/components/AppShell";
@@ -21,6 +21,8 @@ import { requiresMfa } from "@/lib/mfa";
 import { Radio } from "lucide-react";
 import { CcqCalendarCard } from "@/components/CcqCalendarCard";
 import { useCcqCalendar } from "@/lib/use-ccq-calendar";
+import ExpensesPanel from "@/components/ExpensesPanel";
+import { fetchExpensesAllowed } from "@/lib/expenses";
 
 // The profile shown (the employee viewed), the forms the signed-in account may open and the published
 // references. { error } when one of them cannot be read.
@@ -55,6 +57,15 @@ export default function Profile() {
 
   const signedInId = user?.id;
   const calendar = useCcqCalendar();
+  // Comptes de dépenses (0181): shown only to someone the manager allowed (managers / owner always), never in « Vue en tant que ».
+  const [expensesAllowedFor, setExpensesAllowedFor] = useState(null);
+  useEffect(() => {
+    let active = true;
+    if (isViewMode || !signedInId) return undefined;
+    fetchExpensesAllowed(supabase).then((allowed) => { if (active) setExpensesAllowedFor(allowed ? signedInId : null); });
+    return () => { active = false; };
+  }, [isViewMode, signedInId]);
+  const expensesAllowed = !isViewMode && Boolean(signedInId) && expensesAllowedFor === signedInId;
 
   const formName = (form) => (language === "en" ? form.name_en || form.name_fr : form.name_fr || form.name_en) || "—";
   const quickReferences = references.filter((reference) => reference.section === "quick");
@@ -132,6 +143,12 @@ export default function Profile() {
             {!isViewMode && requiresMfa(role) && (
               <CollapsibleCard icon={ShieldCheck} title={t("mfa.settingsTitle")} description={t("mfa.settingsDescription")}>
                 <TwoFactorSettings bare />
+              </CollapsibleCard>
+            )}
+
+            {expensesAllowed && (
+              <CollapsibleCard icon={Receipt} title={t("expenses.title")} description={t("expenses.cardDescription")}>
+                <ExpensesPanel userId={signedInId} />
               </CollapsibleCard>
             )}
 

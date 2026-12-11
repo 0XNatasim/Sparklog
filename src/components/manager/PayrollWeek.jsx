@@ -22,6 +22,7 @@ import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
 import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
+import { fetchWeekExpenses } from "@/lib/expenses";
 import { TAX_YEAR, lastCompletedWeekEnd, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
 
 const PROFILE_COLUMNS = "id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from";
@@ -78,7 +79,7 @@ export default function PayrollWeek({ messier = false }) {
   const load = useCallback(async () => {
     try {
       const { end } = weekBounds(weekEnd);
-      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments] = await Promise.all([
+      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, expenses] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
         fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", `${TAX_YEAR}-01-01`).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", TAX_YEAR).then(unwrap),
@@ -89,6 +90,7 @@ export default function PayrollWeek({ messier = false }) {
         loadHolidayDates(),
         loadDayRounding({ untilDate: end }),
         fetchWeekAdjustments(supabase, end),
+        fetchWeekExpenses(supabase, end),
       ]);
       const ledgerByUser = new Map();
       for (const row of ledger) {
@@ -97,7 +99,7 @@ export default function PayrollWeek({ messier = false }) {
       }
       setErr("");
       setData({
-        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments,
+        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, expenses,
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
@@ -127,6 +129,7 @@ export default function PayrollWeek({ messier = false }) {
         weekDate: start, messierMethod: messier, holidayDates: data.holidayDates, employer: data.employer,
         taxProfile: data.taxProfiles.get(profile.id), rounding: roundingFor(data.rounding, profile.id),
         hourAdjustment: data.adjustments?.get(profile.id) || null,
+        expenses: data.expenses?.get(profile.id) || null,
       }),
     });
   }, [data, weekEnd, messier]);

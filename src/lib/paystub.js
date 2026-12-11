@@ -68,6 +68,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const phoneReimb = n(reimb?.phone);
   const storageReimb = n(reimb?.storage);
   const otherReimb = n(reimb?.other);
+  const expenseReimb = n(reimb?.expense);
 
   // ── Gross-up presentation (matches the CCQ stub) ──
   const statutory = n(emp.federalTax) + n(emp.quebecTax) + n(emp.rrq.total) + n(emp.ei) + n(emp.rqap);
@@ -76,7 +77,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const withheld = statutory + pension + medicTotal + union + prel + caisse;
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues;
-  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + otherReimb;
+  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + otherReimb + expenseReimb;
 
   const gainsRRQ = pay.rrqExempt ? 0 : cash + vac + imposable; // not contributing to the RRQ
   const gainsRQAP = cash + vac;
@@ -93,6 +94,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     phoneReimb ? { label: "Remboursement données cellulaire", unit: "", taux: "", montant: phoneReimb } : null,
     storageReimb ? { label: "Entreposage", unit: "", taux: "", montant: storageReimb } : null,
     otherReimb ? { label: "Autre revenu non imposable", unit: "", taux: "", montant: otherReimb } : null,
+    expenseReimb ? { label: "Remboursement de dépenses", unit: "", taux: "", montant: expenseReimb } : null,
     n(pay.taxableBenefit) ? { label: "Autre avantage imposable", unit: "", taux: "", montant: n(pay.taxableBenefit) } : null,
   ].filter((r) => r && (r.montant || r.label) && !(pay.fixedPay && !r.montant));
 

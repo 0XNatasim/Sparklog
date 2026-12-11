@@ -170,3 +170,23 @@ describe("computeEmployeeWeekTalon safety equipment (V2.4.347)", () => {
     expect(talon.reimb.safety).toBeLessThan(Math.round((talon.hours.totalHours + talon.hours.returnNbHours) * 0.8 * 100) / 100);
   });
 });
+
+describe("computeEmployeeWeekTalon expense claims (0181)", () => {
+  const week = (expenses) => computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-09-27", expenses });
+
+  it("pays approved expenses back on the talon, untaxed, and lists the claims it pays", () => {
+    const withExpense = week({ ids: ["c1", "c2"], total: 45.1 });
+    const without = week(null);
+    expect(withExpense.reimb.expense).toBe(45.1);
+    expect(withExpense.expenseIds).toEqual(["c1", "c2"]);
+    expect(without.expenseIds).toEqual([]);
+    expect(withExpense.result.employee.federalTax).toBe(without.result.employee.federalTax);
+    expect(withExpense.result.gross.total).toBe(without.result.gross.total);
+    const paid = (talon) => payTotals(talon.result, talon.ccqAmounts, talon.reimb).netPlusReimb;
+    expect(paid(withExpense) - paid(without)).toBeCloseTo(45.1, 6);
+    const model = buildStubModel({ result: withExpense.result, ytd: {}, pay: withExpense.pay, reimb: withExpense.reimb, ccq: withExpense.ccqAmounts });
+    expect(model.gains.some((g) => g.label === "Remboursement de dépenses" && g.montant === 45.1)).toBe(true);
+    const closing = buildClosing({ opening: {}, result: withExpense.result, ccq: withExpense.ccqAmounts, reimb: withExpense.reimb, pay: withExpense.pay });
+    expect(closing.otherIncome).toBe(0); // a reimbursement is not income
+  });
+});
