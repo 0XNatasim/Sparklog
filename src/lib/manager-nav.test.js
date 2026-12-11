@@ -43,6 +43,9 @@ describe("Gestion menu", () => {
 
   it("opens only Aujourd'hui and Paie by default", () => {
     expect(MANAGER_NAV.filter((group) => group.open).map((group) => group.id)).toEqual(["today", "payroll"]);
+    const ids = MANAGER_NAV.map((group) => group.id);
+    expect(ids.indexOf("downloads")).toBe(ids.indexOf("team") + 1);
+    expect(ids.indexOf("reports")).toBe(ids.indexOf("downloads") + 1);
   });
 
   it("reaches every page, as an entry or as a tab (reports-period, references, employees and the journal as 2)", () => {
