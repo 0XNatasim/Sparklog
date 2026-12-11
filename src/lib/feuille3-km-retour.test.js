@@ -21,7 +21,23 @@ describe("Stats script — KM retour column (section 05)", () => {
     expect(src).toMatch(/WIDTHS: \[[^\]]*105, 62/);
   });
   it("leaves the speed alert on the outbound km only (KM = km_aller)", () => {
-    expect(src).toContain("const speed = j.route > 0 ? j.km / (j.route / 60) : 0;");
+    expect(src).toContain("? j.km / (j.route / 60) : 0;");
+  });
+});
+
+describe("Stats script — speed alert skipped on short routes and internal OTs", () => {
+  it("checks the speed only from 5 min of route and on a client OT", () => {
+    expect(src).toContain("MIN_SPEED_ROUTE_MIN: 5,");
+    expect(src).toContain("j.route >= F3.MIN_SPEED_ROUTE_MIN && F3_isClientOt_(j.ot)");
+  });
+  it("tells a client OT (3+ digits) from an internal one, like isClientOt of the app", () => {
+    const body = /function F3_isClientOt_\(ot\) \{([\s\S]*?)\n\}/.exec(src)[1];
+    const isClient = new Function("ot", body);
+    expect(isClient("265962")).toBe(true);
+    expect(isClient("OT-265962")).toBe(true);
+    for (const ot of ["Entrepôt", "Inventaire entrepot", "FORMATION HILO EMBAUCHE", "MEETING INTERNE MESSIER", "", null]) {
+      expect(isClient(ot)).toBe(false);
+    }
   });
 });
 

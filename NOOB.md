@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-10 (V2.4.385).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-11 (V2.4.386).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.386 — Moins de fausses alertes de vitesse.** Dans le Google Sheet (Stats, section 05 « Contrôle qualité ») et dans les alertes de saisie de l'app (À traiter, cloche), la vitesse n'est plus vérifiée quand la route fait moins de 5 minutes (les heures sont arrondies) ni sur un OT sans numéro (Entrepôt, Formation, Meeting, Pause sécurité, Contremaître…). Les autres alertes ne changent pas. **À faire :** recoller le script de la feuille Stats (`apps-script-feuille3.js`, v1.5.0) dans Google ; le `doPost` ne change pas. Aucune migration.
 - 🟢 **V2.4.385 — Onglet Absences plus propre.** Dans Équipe › Absences, toutes les cartes se replient (fermées par défaut) : ajouter une absence, registre d'absences, qui peut entrer des fiches pendant les congés, tous les congés — historique. Le « Registre maladie » devient « Registre d'absences » : choisis le type (tous, congé, vacances, absence, maladie, temps partiel) et l'année, puis « Télécharger » en Excel (s'ouvre aussi dans Google Sheets) ou en PDF (la fenêtre d'impression : « Enregistrer en PDF »). Aucune migration.
 - 🟢 **V2.4.384 — Choisir qui peut entrer des fiches pendant les congés.** Dans Équipe › Absences, une nouvelle carte liste les congés et les vacances de la construction (une période d'un seul tenant, ex. du 20 décembre au 2 janvier). Pour chaque période, « Choisir qui peut entrer » : coche les employés autorisés (appels d'urgence), enregistre. Les autres restent bloqués ces jours-là. Pour retirer quelqu'un, décoche et enregistre. Aucune migration.
 - 🟢 **V2.4.383 — Zones comme les entrepôts.** L'onglet Zones est maintenant fait comme l'onglet Entrepôts : une carte par zone avec ses employés, et une liste « Employés sans zone » où vous choisissez la zone de chacun dans un menu. Aucune migration.

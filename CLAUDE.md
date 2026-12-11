@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.385)
+## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.386)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.386 (technique).** Alerte de vitesse (demande du 2026-12-10 : les « 2400 km/h » venaient d'OT internes avec 1 min de route). `apps-script-feuille3.js` (v1.5.0) : `MIN_SPEED_ROUTE_MIN` = 5 et `F3_isClientOt_(ot)` (un numéro d'au moins 3 chiffres) : la vitesse n'est calculée que si la route ≥ 5 min **et** l'OT est un OT de client ; `job-anomalies.js` : même règle (`minSpeedRouteMinutes`, `isClientOt`) dans `routeChecks` (À traiter, cloche). « Route sans KM », « KM sans route », arrivée hors intervalle et job > 10 h inchangés. **À faire : recoller le script Stats dans Google** (le `doPost` ne change pas). Aucune migration ni fonction Edge. Tests : `job-anomalies.test.js`, `feuille3-km-retour.test.js`.
 
 **V2.4.385 (technique).** Onglet Absences : cartes repliables et registre téléchargeable (demande du 2026-12-11). `CongesManager.jsx` et `HolidayEntryManager.jsx` : les quatre cartes (ajouter une absence, registre, qui peut entrer pendant les congés, historique) sont des `Fold` (`ui/fold.jsx`, `<details>` natif) **fermés par défaut**. Registre : `SickLeaveRegister` devient `AbsenceRegister` (texte `conges.sickTitle` = « Registre d'absences ») ; `timeoff.js` : `absenceRegister(rows, { year, holidays, categories })` et `absenceYears` (`categories` nul = les cinq types ; les règles récurrentes restent exclues ; chaque entrée porte sa `category`), `sickLeaveRegister` / `sickLeaveYears` gardés comme cas « maladie » ; menu « Type » (tous par défaut) + année. Téléchargement (`conges.sickExport` = « Télécharger », remplace l'export CSV) : `src/lib/absence-export.js` (`absenceRows` : une ligne par entrée triée par nom, `absenceTotals`, `absenceTable` + `ABSENCE_WIDTHS` pour `buildXlsx`, `absenceHtml` page paysage échappée, `absenceFileName`) ; Excel par `downloadFile` + `XLSX_TYPE`, PDF par `printOvertime` (fenêtre ouverte dans le clic, comme le téléchargement du temps supp.). Aucune migration. Tests : `absence-export.test.js`, `timeoff.test.js`.
 
