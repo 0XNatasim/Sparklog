@@ -7,20 +7,20 @@ import { matchesEmployeeSearch } from "./employees-panel";
 
 describe("display name (0178)", () => {
   it("shows the display name, else the real name, else the e-mail", () => {
-    expect(displayName({ display_name: "Éric Schultz", full_name: "ERIC SCHULTZ" })).toBe("Éric Schultz");
-    expect(displayName({ display_name: "  ", full_name: "ERIC SCHULTZ" })).toBe("ERIC SCHULTZ");
+    expect(displayName({ display_name: "Personne Exemple", full_name: "PERSONNE EXEMPLE" })).toBe("Personne Exemple");
+    expect(displayName({ display_name: "  ", full_name: "PERSONNE EXEMPLE" })).toBe("PERSONNE EXEMPLE");
     expect(displayName({ full_name: "", email: "a@x.test" })).toBe("a@x.test");
     expect(displayName(null, "?")).toBe("?");
   });
   it("cleans a typed name and clears it when empty or too long", () => {
-    expect(cleanDisplayName("  Éric   Schultz ")).toBe("Éric Schultz");
+    expect(cleanDisplayName("  Personne   Exemple ")).toBe("Personne Exemple");
     expect(cleanDisplayName("   ")).toBeNull();
     expect(cleanDisplayName("x".repeat(MAX_DISPLAY_NAME + 1))).toBeNull();
   });
   it("finds a person by the display name or the real name", () => {
-    const person = { display_name: "Éric Schultz", full_name: "ERIC SCHULTZ-DUBOIS", email: "x@x.test" };
-    expect(matchesEmployeeSearch(person, "eric")).toBe(true);
-    expect(matchesEmployeeSearch(person, "dubois")).toBe(true);
+    const person = { display_name: "Personne Exemple", full_name: "PERSONNE MODELE-ESSAI", email: "x@x.test" };
+    expect(matchesEmployeeSearch(person, "exemple")).toBe(true);
+    expect(matchesEmployeeSearch(person, "modele")).toBe(true);
     expect(matchesEmployeeSearch(person, "zzz")).toBe(false);
   });
   it("migration 0178 adds a nullable, bounded column", () => {

@@ -131,6 +131,17 @@ describe("migration 0140", () => {
   });
 });
 
+describe("migration 0179", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20261210220000_0179_foreman_note_insert_return_guard.sql", import.meta.url), "utf8");
+  it("empties the return columns of every new note, so a foreman cannot forge « Retournée par »", () => {
+    for (const col of ["returned_at", "returned_by", "returned_by_name", "return_reason"]) {
+      expect(sql).toContain(`new.${col} := null;`);
+    }
+    expect(sql).toMatch(/create trigger foreman_reports_clear_return_on_insert before insert on public\.foreman_reports/);
+    expect(sql).toContain("revoke all on function public.foreman_reports_clear_return_on_insert() from public, anon, authenticated");
+  });
+});
+
 describe("isNoteReturned", () => {
   it("is returned from the return until the sheet is submitted again", () => {
     const note = { returned_at: "2026-11-11T15:00:00Z" };

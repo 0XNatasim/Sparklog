@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.386)
+## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.387)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.387 (technique).** Faux « Retournée par » des notes de contremaître fermé (point de §6.3 constaté le 2026-11-13). Migration 0179 : trigger `foreman_reports_clear_return_on_insert` (`before insert` sur `foreman_reports`) qui met `returned_at`, `returned_by`, `returned_by_name` et `return_reason` à `null` : la politique d'insertion (0134 / 0136) laissait le contremaître écrire ces colonnes de sa propre nouvelle note ; seule `return_foreman_note_sheet` (0140) les écrit, par UPDATE. Fonction séparée (le `foreman_reports_guard` de 0134 n'est pas recréé) ; `revoke all` sur la fonction. Aucun changement d'écran. Même version : un nom de personne retiré de l'exemple de V2.4.380 dans `NOOB.md` et des données d'essai de `display-name.test.js` (« Personne Exemple », règle Loi 25). **Appliquer la migration 0179** (sans elle, rien ne casse : la faille reste ouverte). Test : `foreman-reports.test.js`.
 
 **V2.4.386 (technique).** Alerte de vitesse (demande du 2026-12-10 : les « 2400 km/h » venaient d'OT internes avec 1 min de route). `apps-script-feuille3.js` (v1.5.0) : `MIN_SPEED_ROUTE_MIN` = 5 et `F3_isClientOt_(ot)` (un numéro d'au moins 3 chiffres) : la vitesse n'est calculée que si la route ≥ 5 min **et** l'OT est un OT de client ; `job-anomalies.js` : même règle (`minSpeedRouteMinutes`, `isClientOt`) dans `routeChecks` (À traiter, cloche). « Route sans KM », « KM sans route », arrivée hors intervalle et job > 10 h inchangés. **À faire : recoller le script Stats dans Google** (le `doPost` ne change pas). Aucune migration ni fonction Edge. Tests : `job-anomalies.test.js`, `feuille3-km-retour.test.js`.
 
@@ -802,15 +804,6 @@ Ce qui est fait est dans l'historique Git (V2.4.104 → V2.4.195). Ouvert, du pl
   P1 (consentement exprès annexe W-1 + refus / retrait, avis à l'employé pour la feuille d'urgence soumise — M2, politique de confidentialité affichée, test « aucune géolocalisation », CSP en application,
   destruction automatique des preuves en photo, registre des incidents, ÉFVP) ; P2 (nouveau projet Supabase au Québec + bascule, sortir OCR.space et Google) ; P3 (séparation côté 1 / côté 2, nouveau dépôt privé) ;
   P4 (certifications, ententes) ; P5 (documents) ; P6 (audit). Chaque PR de conformité coche ses cases dans `OFFICIEL.md` et met à jour sa section 10.
-
-- [ ] **Fermer le faux « Retournée par » des notes de contremaître** (constaté le 2026-11-13, faible risque) : la politique d'insertion de
-  `foreman_reports` (0136) laisse un contremaître écrire n'importe quelle colonne de **sa propre** nouvelle note, donc `returned_at`,
-  `returned_by`, `returned_by_name` et `return_reason` (0140) par une requête faite à la main (le droit `update` est limité à `body` /
-  `audited_name`, et seule `return_foreman_note_sheet` fait un vrai retour). Effet : une fausse étiquette « Retournée par … » sur sa note ;
-  aucun effet sur les fiches, les heures, la paie ni l'audit. **Solution prête :** migration qui ajoute un trigger `before insert` sur
-  `foreman_reports` mettant ces quatre colonnes à `null` (comme `foreman_reports_guard` fixe déjà l'heure et nettoie le texte), ou, de façon
-  équivalente, `revoke insert` global puis `grant insert (user_id, job_id, submission_key, report_date, audited_name, body)` ; test dans
-  `foreman-reports.test.js` (le SQL contient le `null` des quatre colonnes) ; mentionner la migration dans README / NOOB / CLAUDE.
 
 - [ ] **CNESST sur le salaire admissible** (`calculateCnesst`, `src/payroll/employer/cnesst.js`) : dès que la règle de
   l'excédent est connue (§6.1 A). Toucher aussi la fiche des règles (`pay-rules-reference.js`).
