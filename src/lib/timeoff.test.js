@@ -104,3 +104,24 @@ describe("sick-leave register (« Maladie », 0106)", () => {
     for (const category of TIME_OFF_CATEGORIES) expect(sql).toContain(`'${category}'`);
   });
 });
+
+describe("absence register (all types)", () => {
+  const rows = [
+    { id: 1, user_id: "u1", category: "absence", kind: "range", start_date: "2026-03-02", end_date: "2026-03-03" },
+    { id: 2, user_id: "u1", category: "maladie", kind: "range", start_date: "2026-04-06", end_date: "2026-04-06" },
+    { id: 3, user_id: "u2", category: "vacances", kind: "range", start_date: "2026-07-20", end_date: "2026-07-21" },
+    { id: 4, user_id: "u2", category: "conge", kind: "recurring_weekly", start_date: "2026-01-01", weekdays: [1] },
+  ];
+  it("keeps every type by default, with the category on each entry, and still skips recurring rules", async () => {
+    const { absenceRegister } = await import("./timeoff");
+    const lines = absenceRegister(rows, { year: 2026 });
+    expect(lines.map((l) => l.userId).sort()).toEqual(["u1", "u2"]);
+    expect(lines.find((l) => l.userId === "u1").entries.map((e) => e.category)).toEqual(["absence", "maladie"]);
+    expect(lines.find((l) => l.userId === "u2").occurrences).toBe(1);
+  });
+  it("can be limited to some types, and offers only the years of those types", async () => {
+    const { absenceRegister, absenceYears } = await import("./timeoff");
+    expect(absenceRegister(rows, { year: 2026, categories: ["absence"] }).map((l) => l.userId)).toEqual(["u1"]);
+    expect(absenceYears([{ ...rows[0], start_date: "2025-05-05", end_date: "2025-05-05" }, rows[2]], 2026, ["absence"])).toEqual([2026, 2025]);
+  });
+});

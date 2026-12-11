@@ -16,6 +16,7 @@ const TodoInbox = lazyPanel(() => import("@/components/manager/TodoInbox"));
 const PayrollWeek = lazyPanel(() => import("@/components/manager/PayrollWeek"));
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
 const CongesManager = lazyPanel(() => import("@/components/CongesManager"));
+const HolidayEntryManager = lazyPanel(() => import("@/components/HolidayEntryManager"));
 const FormsManager = lazyPanel(() => import("@/components/FormsManager"));
 const ReferencesManager = lazyPanel(() => import("@/components/ReferencesManager"));
 const PresetWorkOrdersManager = lazyPanel(() => import("@/components/PresetWorkOrdersManager"));
@@ -26,7 +27,6 @@ const StatutoryRatesManager = lazyPanel(() => import("@/components/StatutoryRate
 const ContactsManager = lazyPanel(() => import("@/components/ContactsManager"));
 const MissingDaysPanel = lazyPanel(() => import("@/components/manager/MissingDaysPanel"));
 const GroupsManager = lazyPanel(() => import("@/components/GroupsManager"));
-const ZonesManager = lazyPanel(() => import("@/components/ZonesManager"));
 const BroadcastManager = lazyPanel(() => import("@/components/BroadcastManager"));
 const UnlockDayManager = lazyPanel(() => import("@/components/UnlockDayManager"));
 const SettingsPanel = lazyPanel(() => import("@/components/SettingsPanel"));
@@ -99,7 +99,7 @@ export const PayrollWeekPage = () => <PayrollPage Component={PayrollWeek} writes
 export const InventoryPage = () => <InventoryScreenshotsPanel />;
 export const InventoryMinimumsPage = () => <InventoryMinimums />;
 export const MonthEndInventoryPage = () => <MonthEndInventory />;
-export const AbsencesPage = () => <CongesManager />;
+export const AbsencesPage = () => <><CongesManager /><HolidayEntryManager /></>;
 export const FormsPage = () => <FormsManager collapsible={false} />;
 export const ReferencesPage = () => <ReferencesManager />;
 export const MessagesPage = () => <Narrow><BroadcastManager /></Narrow>;
@@ -324,7 +324,7 @@ const PAY_HISTORY_TABS = {
   calcul: () => <PayrollPage Component={PayrollEngineTester} writes />,
 };
 // Employés: one card per employee with tabs (it also holds Règles de temps and the TD1 forms).
-const TEAM_TABS = { employees: () => <EmployeesPanel tabbed />, absences: AbsencesPage, warehouses: () => <GroupsManager kind="warehouses" />, zones: () => <ZonesManager />, groups: () => <GroupsManager kind="groups" /> };
+const TEAM_TABS = { employees: () => <EmployeesPanel tabbed />, absences: AbsencesPage, warehouses: () => <GroupsManager kind="warehouses" />, zones: () => <GroupsManager kind="zones" />, groups: () => <GroupsManager kind="groups" /> };
 // One line under each report says what it shows (Coûts, Semaine / Mois and Sommaire are easy to confuse).
 function ReportHint({ which, children }) {
   const t = useT();

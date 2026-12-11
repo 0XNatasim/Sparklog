@@ -13,7 +13,7 @@ import {
   saveGroupMembers, ungroupedPeople, updateGroup,
 } from "@/lib/employee-groups";
 import { DEPARTURE_STATUSES, isNewHire } from "@/lib/signups";
-import { setEmployeeLocation } from "@/lib/work-zones";
+import { cleanZoneName, createZone, deleteZone, fetchZones, renameZone, setEmployeeLocation, zoneNameTaken } from "@/lib/work-zones";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ const personName = (person) => displayName(person, "—");
 const isFormer = (person) => DEPARTURE_STATUSES.includes(person.departure_status);
 
 // Name + note of a group (new or renamed).
-function GroupForm({ initial, groups, onSave, onCancel, busy }) {
+function GroupForm({ initial, groups, onSave, onCancel, busy, zones = false }) {
   const t = useT();
   const [name, setName] = useState(initial?.name || "");
   const [note, setNote] = useState(initial?.note || "");
@@ -29,24 +29,26 @@ function GroupForm({ initial, groups, onSave, onCancel, busy }) {
 
   function submit(event) {
     event.preventDefault();
-    const clean = cleanGroupName(name);
+    const clean = zones ? cleanZoneName(name) : cleanGroupName(name);
     if (!clean) { setError(t("groups.nameRequired")); return; }
-    if (groupNameTaken(groups, clean, initial?.id)) { setError(t("groups.nameTaken")); return; }
+    if (zones ? zoneNameTaken(groups, clean, initial?.id) : groupNameTaken(groups, clean, initial?.id)) { setError(t("groups.nameTaken")); return; }
     setError("");
     onSave({ name: clean, note });
   }
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className={zones ? "grid gap-2" : "grid gap-2 sm:grid-cols-2"}>
         <label className="space-y-1 text-sm">
           <span className="font-medium">{t("groups.name")}</span>
           <Input value={name} maxLength={MAX_GROUP_NAME} onChange={(event) => setName(event.target.value)} placeholder={t("groups.namePlaceholder")} autoFocus />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">{t("groups.note")}</span>
-          <Input value={note} maxLength={MAX_GROUP_NOTE} onChange={(event) => setNote(event.target.value)} placeholder={t("groups.notePlaceholder")} />
-        </label>
+        {!zones && (
+          <label className="space-y-1 text-sm">
+            <span className="font-medium">{t("groups.note")}</span>
+            <Input value={note} maxLength={MAX_GROUP_NOTE} onChange={(event) => setNote(event.target.value)} placeholder={t("groups.notePlaceholder")} />
+          </label>
+        )}
       </div>
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       <div className="flex gap-2">
@@ -98,17 +100,17 @@ function MembersEditor({ group, people, today, onSave, onCancel, busy }) {
 }
 
 // Field employees in no group (warehouse), each with a picker to put them in one.
-function UngroupedCard({ people, groups, today, busy, onAdd }) {
+function UngroupedCard({ people, groups, today, busy, onAdd, prefix = "groups" }) {
   const t = useT();
   if (people.length === 0) {
-    return <p className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">{t("groups.ungrouped.none")}</p>;
+    return <p className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">{t(`${prefix}.ungrouped.none`)}</p>;
   }
   return (
     <Card className="border-warning/40">
       <CardContent className="space-y-2 p-4">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-warning"><UserX className="h-4 w-4" />{t("groups.ungrouped.title", { count: people.length })}</h3>
-          <p className="text-xs text-muted-foreground">{t("groups.ungrouped.help")}</p>
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-warning"><UserX className="h-4 w-4" />{t(`${prefix}.ungrouped.title`, { count: people.length })}</h3>
+          <p className="text-xs text-muted-foreground">{t(`${prefix}.ungrouped.help`)}</p>
         </div>
         <ul className="divide-y">
           {people.map((person) => (
@@ -137,11 +139,13 @@ function UngroupedCard({ people, groups, today, busy, onAdd }) {
   );
 }
 
-// kind: "groups" (the lists of employees) or "warehouses" (entrepôts: each field employee has one, chosen in the card; members are shown, not ticked).
+// kind: "groups" (the lists of employees), "warehouses" (entrepôts) or "zones" (work zones). A warehouse and a zone are each
+// chosen per employee (card, Access tab, or the « sans … » list below); their members are shown, not ticked.
 export default function GroupsManager({ kind = "groups" }) {
   const t = useT();
-  const warehouses = kind === "warehouses";
-  const k = warehouses ? "warehouses" : "groups";
+  const zones = kind === "zones";
+  const warehouses = kind === "warehouses" || zones;
+  const k = kind;
   const [confirm, confirmDialog] = useConfirmDialog();
   const today = companyDate();
   const [groups, setGroups] = useState([]);
@@ -156,13 +160,16 @@ export default function GroupsManager({ kind = "groups" }) {
 
   // Groups and the people that can be ticked; throws on a read error.
   const fetchAll = useCallback(async () => {
-    const [nextGroups, { data, error }] = await Promise.all([
-      fetchGroups(kind),
-      withTimeout(supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, departure_status, start_date, zone_id").order("full_name"), 12000),
+    const [rawGroups, { data, error }] = await Promise.all([
+      zones ? fetchZones() : fetchGroups(kind),
+      withTimeout(supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, departure_status, start_date, zone_id, warehouse_group_id").order("full_name"), 12000),
     ]);
     if (error) throw error;
-    return { nextGroups, nextPeople: data || [] };
-  }, [kind]);
+    const nextPeople = data || [];
+    // A zone is a profile column, not a list: its members are the people who carry it.
+    const nextGroups = zones ? rawGroups.map((zone) => ({ ...zone, note: "", memberIds: nextPeople.filter((person) => person.zone_id === zone.id).map((person) => person.id) })) : rawGroups;
+    return { nextGroups, nextPeople };
+  }, [kind, zones]);
 
   const apply = useCallback(({ nextGroups, nextPeople }) => {
     setGroups(nextGroups);
@@ -209,14 +216,14 @@ export default function GroupsManager({ kind = "groups" }) {
 
   async function create(values) {
     let newId = "";
-    if (await run(async () => { newId = await createGroup({ ...values, isWarehouse: warehouses }); }, t("groups.created", { name: values.name }))) {
+    if (await run(async () => { newId = zones ? (await createZone(values.name)).id : await createGroup({ ...values, isWarehouse: warehouses }); }, t("groups.created", { name: values.name }))) {
       setCreating(false);
       if (!warehouses) setMembersId(newId);
     }
   }
 
   async function rename(group, values) {
-    if (await run(() => updateGroup(group.id, values), t("groups.saved"))) setEditingId("");
+    if (await run(() => (zones ? renameZone(group.id, values.name) : updateGroup(group.id, values)), t("groups.saved"))) setEditingId("");
   }
 
   async function saveMembers(group, ids) {
@@ -227,13 +234,14 @@ export default function GroupsManager({ kind = "groups" }) {
     const group = groups.find((item) => item.id === groupId);
     if (!group) return;
     // An entrepôt is the person's principal one (kept with their zone, dated from today); a group is just a list.
+    if (zones) { await run(() => setEmployeeLocation(person.id, group.id, person.warehouse_group_id || null), t("groups.ungrouped.added", { name: personName(person), group: group.name })); return; }
     if (warehouses) { await run(() => setEmployeeLocation(person.id, person.zone_id || null, group.id), t("groups.ungrouped.added", { name: personName(person), group: group.name })); return; }
     await run(() => saveGroupMembers(group.id, group.memberIds, [...group.memberIds, person.id]), t("groups.ungrouped.added", { name: personName(person), group: group.name }));
   }
 
   async function remove(group) {
     if (!(await confirm(t(`${k}.deleteConfirm`, { name: group.name, count: group.memberIds.length })))) return;
-    await run(() => deleteGroup(group.id), t("groups.deleted", { name: group.name }));
+    await run(() => (zones ? deleteZone(group.id) : deleteGroup(group.id)), t("groups.deleted", { name: group.name }));
   }
 
   return (
@@ -252,7 +260,7 @@ export default function GroupsManager({ kind = "groups" }) {
               </Button>
             )}
           </div>
-          {creating && <GroupForm groups={groups} busy={busy} onSave={create} onCancel={() => setCreating(false)} />}
+          {creating && <GroupForm groups={groups} busy={busy} zones={zones} onSave={create} onCancel={() => setCreating(false)} />}
         </CardContent>
       </Card>
 
@@ -261,7 +269,7 @@ export default function GroupsManager({ kind = "groups" }) {
 
       {loading && <p className="text-sm text-muted-foreground">{t("common.loading")}</p>}
       {!loading && groups.length === 0 && !err && <p className="text-sm text-muted-foreground">{t(`${k}.empty`)}</p>}
-      {!loading && !err && warehouses && <UngroupedCard people={ungrouped} groups={groups} today={today} busy={busy} onAdd={addToGroup} />}
+      {!loading && !err && warehouses && <UngroupedCard people={ungrouped} groups={groups} today={today} busy={busy} onAdd={addToGroup} prefix={zones ? "zones" : "groups"} />}
 
       {groups.map((group) => {
         const members = byName.get(group.id) || [];
@@ -269,7 +277,7 @@ export default function GroupsManager({ kind = "groups" }) {
           <Card key={group.id}>
             <CardContent className="space-y-3 p-4">
               {editingId === group.id ? (
-                <GroupForm initial={group} groups={groups} busy={busy} onSave={(values) => rename(group, values)} onCancel={() => setEditingId("")} />
+                <GroupForm initial={group} groups={groups} busy={busy} zones={zones} onSave={(values) => rename(group, values)} onCancel={() => setEditingId("")} />
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
