@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.388 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.389 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,7 +53,8 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
-- **V2.4.388 — Google Sheet: return beside KM, return time, zone filter.** The Data tab gets a « Temps retour (min) » column (`return_time_minutes`, already sent by `push_approved_batch`; a re-send fills it on older rows). In Stats (v1.6.0) the job tables of sections 05 and 06 show « KM retour » and « Temps retour » right after « KM », and a « ZONE » picker beside « VUE » limits the whole tab to one zone (04B still compares every zone). Re-paste both scripts in Google.
+- **V2.4.389 — Google Sheet: return beside KM, return time, zone filter.** The Data tab gets a « Temps retour (min) » column (`return_time_minutes`, already sent by `push_approved_batch`; a re-send fills it on older rows). In Stats (v1.6.0) the job tables of sections 05 and 06 show « KM retour » and « Temps retour » right after « KM », and a « ZONE » picker beside « VUE » limits the whole tab to one zone (04B still compares every zone). Re-paste both scripts in Google.
+- **V2.4.388 — Downloads page.** A « Téléchargements » entry in the manager sidebar (between Team and Reports) gathers the downloads of one week: pick the week (last week by default), tick the sections (week summary .xlsx, overtime per OT .xlsx, Justificatifs = overtime and parking pictures) and get one ZIP, or press « Seulement celle-ci » on a line for that section alone (a spreadsheet alone comes as the .xlsx itself). Pictures are marked as downloaded like the Justificatifs button; an option keeps only the new ones. A « Format des tableaux » choice gives the summary and overtime tables as Excel or PDF (real .pdf files written without a dependency, `pdf-table.js`, so they go in the ZIP too). The existing buttons stay.
 - **V2.4.387 — Foreman notes: no forged « Returned by ».** Migration 0179 empties `returned_at`, `returned_by`, `returned_by_name` and `return_reason` on every new `foreman_reports` row (trigger `foreman_reports_clear_return_on_insert`), so a foreman cannot set a fake return label on his own note with a hand-made request; only `return_foreman_note_sheet` writes them. Apply migration 0179.
 - **V2.4.386 — Fewer false speed alerts.** In the Google Sheet (Stats, section 05) and the app's entry alerts (To do, bell), the speed is no longer checked under 5 min of route (clock times are rounded) nor on an OT without a work-order number (Entrepôt, Formation, Meeting…). Re-paste the Stats script (v1.5.0) in Google. No migration.
 - **V2.4.385 — Absences tab: folded cards and downloadable register.** In Team › Absences every card (add an absence, absence register, who may enter jobs on holidays, all leave — history) is foldable and folded by default. « Sick leave register » becomes « Absence register »: pick the type (all, leave, vacation, absence, sick, part-time) and the year, and download it as Excel (opens in Google Sheets) or PDF (print dialog). No migration.
