@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.387)
+## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.388)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.388 (technique).** Google Sheet (demande du 2026-12-10). `apps-script-doPost.js` : colonne `Temps retour (min)` (`return_time_minutes`, déjà dans l'envoi de `push_approved_batch` : aucune fonction Edge à redéployer) ajoutée à `COLUMNS` et à `BACKFILL` (`NUMERIC_BACKFILL` : KM retour et temps retour écrits en nombre). `apps-script-feuille3.js` (v1.6.0) : `retMin` lu par titre (« temps retour (min) », absent = 0) ; `F3_DATA_HEADERS` = … `KM`, `KM retour`, `Temps retour` (minutes ÷ 1440, format durée, vide si 0), `% route`, `Alertes`, `Approuvé par`, `JobID`, `Zone`, `Entrepôt` (20 colonnes, B → U, marge V) ; `F3_jobRow_` (une seule fonction pour le registre et la section 05) et `F3_REG` (positions lues par les formules de l'explorateur) ; registre AA → AT, `CHART_COL` = 47 (AU) ; `WIDTHS` : la colonne large (230) suit « Alertes » en Q, donc cartes 01 regroupées `[11,3] [14,3] [17,1]`, barre « Part des heures » du classement en 17e colonne (après « H > 8 h » et « Part % », `F3_SORTS` à jour), barres de droite de 02 à 30 cases, libellé « ALERTES SEUL. » de l'explorateur sur O-P. Filtre ZONE du haut (ligne de la VUE, colonne H, `F3_ZONE_COL`) : `F3_zoneChoices_` (« Toutes les zones », chaque zone, « Sans zone » s'il y en a), `F3_zoneModel_(full, zone)` ; `F3_render_(ss, full)` rend tout l'onglet avec le modèle de la zone sauf `F3_renderZones_(…, full)` (04B) ; `F3_onEdit` : changement de zone = reconstruction de l'onglet (pas des onglets SemXX), VUE et tri se recalculent dans la zone en vigueur (`pos.zone`). **À faire : recoller le `doPost` (nouvelle version de déploiement), puis Feuille3, puis lancer le renvoi au Sheet.** Aucune migration. Tests : `feuille3-km-retour.test.js` (le script est exécuté tel quel pour la lecture de Data, le modèle, les lignes et la zone), `apps-script-foreman.test.js`.
 
 **V2.4.387 (technique).** Faux « Retournée par » des notes de contremaître fermé (point de §6.3 constaté le 2026-11-13). Migration 0179 : trigger `foreman_reports_clear_return_on_insert` (`before insert` sur `foreman_reports`) qui met `returned_at`, `returned_by`, `returned_by_name` et `return_reason` à `null` : la politique d'insertion (0134 / 0136) laissait le contremaître écrire ces colonnes de sa propre nouvelle note ; seule `return_foreman_note_sheet` (0140) les écrit, par UPDATE. Fonction séparée (le `foreman_reports_guard` de 0134 n'est pas recréé) ; `revoke all` sur la fonction. Aucun changement d'écran. Même version : un nom de personne retiré de l'exemple de V2.4.380 dans `NOOB.md` et des données d'essai de `display-name.test.js` (« Personne Exemple », règle Loi 25). **Appliquer la migration 0179** (sans elle, rien ne casse : la faille reste ouverte). Test : `foreman-reports.test.js`.
 

@@ -14,7 +14,8 @@
 // case and extra spaces do not matter):
 //   Date · Employé · Courriel · Téléphone · OT · Départ · Arrivée · Fin · Heures · KM ·
 //   Approuvé par · Approuvé le · JobID (dedup key — can be hidden) ·
-//   Trajet non payé (min) · Heures payées · Minimum 8 h (min)
+//   Trajet non payé (min) · Heures payées · Minimum 8 h (min) · KM retour · Zone · Entrepôt ·
+//   Temps retour (min)
 // On an empty sheet, row 1 is created in that order. Other columns (your own notes,
 // formulas) are left alone. Do not give two columns the same header: the first one wins.
 // The « Stats » script (Feuille3) also finds the columns by header, so both stay in step.
@@ -72,9 +73,11 @@ var COLUMNS = [
   ["KM retour", "km_retour"], // billable return km (KM = outbound only); the Stats tab shows it beside KM
   ["Zone", "zone"],           // work zone in force on the job's day (frozen by date, migration 0176)
   ["Entrepôt", "warehouse"],  // principal warehouse in force on the job's day
+  ["Temps retour (min)", "return_time_minutes"], // billable return time in minutes (0 = no billable return); Stats shows it beside KM retour
 ];
 // Columns an older row may lack: a re-send fills the empty cell of a row already in the sheet (nothing else is touched).
-var BACKFILL = ["KM retour", "Zone", "Entrepôt"];
+var BACKFILL = ["KM retour", "Zone", "Entrepôt", "Temps retour (min)"];
+var NUMERIC_BACKFILL = { "KM retour": true, "Temps retour (min)": true };
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -152,7 +155,7 @@ function doPost(e) {
             for (var cc = 0; cc < COLUMNS.length; cc++) if (COLUMNS[cc][0] === head) field = COLUMNS[cc][1];
             var incoming = d[field];
             if (gaps[head] && incoming != null && incoming !== "") {
-              sheet.getRange(rowOf[jobId], col[head]).setValue(head === "KM retour" ? (Number(incoming) || 0) : incoming);
+              sheet.getRange(rowOf[jobId], col[head]).setValue(NUMERIC_BACKFILL[head] ? (Number(incoming) || 0) : incoming);
               gaps[head] = false;
             }
           }
