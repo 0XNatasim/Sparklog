@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.391 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.392 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.392 — CCQ rates of the four sectors.** Configuration › Taux CCQ has a sector choice (institutional-commercial, industrial, residential, civil engineering) and an annex choice; the rates come from the CCQ wage-rate service (sector ids read on 2026-12-11: C, B, D, A; general-rule annexes C3, B3, R, D3), with "—" where the CCQ publishes no rate (no double time on R, no time-and-a-half in civil engineering). Shown for information only: pay still uses the institutional-commercial rates for every sheet (phase 3 of the multi-sector plan). The daily rate sync now also stores the three other sectors (`ccq_rates_daily_sync` to redeploy).
 - **V2.4.391 — Payroll cumulatives restart each pay year.** Paie de la semaine, Talons, DAS and Calcul take the pay year from the week's pay date (the Thursday after the week, as the DAS already did): the week of Dec 27 2026 → Jan 2 2027 is paid in 2027, opens at zero, is written to `payroll_period_ledger` with `tax_year` 2027 and uses the 2027 tax tables (the last entered scale until the 2027 one is saved in « Barèmes annuels »). Before, 2026 was hard-coded and the first 2027 week would have continued the 2026 cumulatives.
 - **V2.4.390 — CCQ sector of a sheet.** Every sheet is institutional-commercial (IC) by default; on the manager timesheet each job card has a « Secteur » menu (IC, industrial, residential, civil engineering) that only a manager can change, for the rare sheet done in another sector (migration 0180: `jobs.sector`, trigger `jobs_set_sector`). Pay, CCQ rates, benefits and the monthly CCQ report still use the institutional-commercial rules for every sector; the menu says so. Apply migration 0180 before publishing.
 - **V2.4.389 — Google Sheet: return beside KM, return time, zone filter.** The Data tab gets a « Temps retour (min) » column (`return_time_minutes`, already sent by `push_approved_batch`; a re-send fills it on older rows). In Stats (v1.6.0) the job tables of sections 05 and 06 show « KM retour » and « Temps retour » right after « KM », and a « ZONE » picker beside « VUE » limits the whole tab to one zone (04B still compares every zone). Re-paste both scripts in Google.

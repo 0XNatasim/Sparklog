@@ -1,0 +1,2842 @@
+{
+"A:6": {
+"Sector": "GENIE CIVIL ET VOIRIE",
+"Skill": "Compagnon",
+"Annexes": [
+{
+"cd_annexe": "D3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "D6",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "F1",
+"desc_annexe": "CHANTIERS A BARAQUEMENT : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "G1",
+"desc_annexe": "EOLIENNES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "T3",
+"desc_annexe": "INSTAL. PIPELINE ET RESEAUX DISTRIBUTION : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"D3": "50,87",
+"D6": "56,31",
+"F1": "54,43",
+"G1": "53,33",
+"T3": "57,57"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"D3": "N/A",
+"D6": "N/A",
+"F1": "N/A",
+"G1": "N/A",
+"T3": "N/A"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"D3": "101,74",
+"D6": "112,62",
+"F1": "108,86",
+"G1": "106,66",
+"T3": "115,14"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"D3": "5,173",
+"D6": "5,727",
+"F1": "5,536",
+"G1": "5,423",
+"T3": "5,855"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"D3": "5,21",
+"D6": "5,21",
+"F1": "5,21",
+"G1": "5,21",
+"T3": "5,21"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"D3": "0,68",
+"D6": "0,68",
+"F1": "0,68",
+"G1": "0,68",
+"T3": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"D3": "3,666",
+"D6": "3,748",
+"F1": "3,719",
+"G1": "3,703",
+"T3": "3,767"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"D3": "5,853",
+"D6": "6,407",
+"F1": "6,216",
+"G1": "6,103",
+"T3": "6,535"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"D3": "8,876",
+"D6": "8,958",
+"F1": "8,929",
+"G1": "8,913",
+"T3": "8,977"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"D3": "14,729",
+"D6": "15,365",
+"F1": "15,145",
+"G1": "15,016",
+"T3": "15,512"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"D3": "3,378",
+"D6": "3,449",
+"F1": "3,424",
+"G1": "3,41",
+"T3": "3,465"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"D3": "0,65",
+"D6": "0,65",
+"F1": "0,65",
+"G1": "0,65",
+"T3": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"A:4": {
+"Sector": "GENIE CIVIL ET VOIRIE",
+"Skill": "Apprenti 4",
+"Annexes": [
+{
+"cd_annexe": "D3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "D6",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "F1",
+"desc_annexe": "CHANTIERS A BARAQUEMENT : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "G1",
+"desc_annexe": "EOLIENNES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "T3",
+"desc_annexe": "INSTAL. PIPELINE ET RESEAUX DISTRIBUTION : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"D3": "43,24",
+"D6": "47,86",
+"F1": "46,27",
+"G1": "45,33",
+"T3": "48,93"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"D3": "N/A",
+"D6": "N/A",
+"F1": "N/A",
+"G1": "N/A",
+"T3": "N/A"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"D3": "86,48",
+"D6": "95,72",
+"F1": "92,54",
+"G1": "90,66",
+"T3": "97,86"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"D3": "2,199",
+"D6": "2,434",
+"F1": "2,353",
+"G1": "2,305",
+"T3": "2,488"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"D3": "4,29",
+"D6": "4,29",
+"F1": "4,29",
+"G1": "4,29",
+"T3": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"D3": "0,68",
+"D6": "0,68",
+"F1": "0,68",
+"G1": "0,68",
+"T3": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"D3": "3,666",
+"D6": "3,748",
+"F1": "3,719",
+"G1": "3,703",
+"T3": "3,767"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"D3": "2,879",
+"D6": "3,114",
+"F1": "3,033",
+"G1": "2,985",
+"T3": "3,168"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"D3": "7,956",
+"D6": "8,038",
+"F1": "8,009",
+"G1": "7,993",
+"T3": "8,057"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"D3": "10,835",
+"D6": "11,152",
+"F1": "11,042",
+"G1": "10,978",
+"T3": "11,225"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"D3": "3,378",
+"D6": "3,449",
+"F1": "3,424",
+"G1": "3,41",
+"T3": "3,465"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"D3": "0,65",
+"D6": "0,65",
+"F1": "0,65",
+"G1": "0,65",
+"T3": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"A:3": {
+"Sector": "GENIE CIVIL ET VOIRIE",
+"Skill": "Apprenti 3",
+"Annexes": [
+{
+"cd_annexe": "D3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "D6",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "F1",
+"desc_annexe": "CHANTIERS A BARAQUEMENT : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "G1",
+"desc_annexe": "EOLIENNES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "T3",
+"desc_annexe": "INSTAL. PIPELINE ET RESEAUX DISTRIBUTION : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"D3": "35,61",
+"D6": "39,42",
+"F1": "38,1",
+"G1": "37,33",
+"T3": "40,3"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"D3": "N/A",
+"D6": "N/A",
+"F1": "N/A",
+"G1": "N/A",
+"T3": "N/A"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"D3": "71,22",
+"D6": "78,84",
+"F1": "76,2",
+"G1": "74,66",
+"T3": "80,6"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"D3": "1,811",
+"D6": "2,004",
+"F1": "1,937",
+"G1": "1,898",
+"T3": "2,049"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"D3": "4,29",
+"D6": "4,29",
+"F1": "4,29",
+"G1": "4,29",
+"T3": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"D3": "0,68",
+"D6": "0,68",
+"F1": "0,68",
+"G1": "0,68",
+"T3": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"D3": "3,666",
+"D6": "3,748",
+"F1": "3,719",
+"G1": "3,703",
+"T3": "3,767"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"D3": "2,491",
+"D6": "2,684",
+"F1": "2,617",
+"G1": "2,578",
+"T3": "2,729"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"D3": "7,956",
+"D6": "8,038",
+"F1": "8,009",
+"G1": "7,993",
+"T3": "8,057"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"D3": "10,447",
+"D6": "10,722",
+"F1": "10,626",
+"G1": "10,571",
+"T3": "10,786"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"D3": "3,378",
+"D6": "3,449",
+"F1": "3,424",
+"G1": "3,41",
+"T3": "3,465"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"D3": "0,65",
+"D6": "0,65",
+"F1": "0,65",
+"G1": "0,65",
+"T3": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"A:2": {
+"Sector": "GENIE CIVIL ET VOIRIE",
+"Skill": "Apprenti 2",
+"Annexes": [
+{
+"cd_annexe": "D3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "D6",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "F1",
+"desc_annexe": "CHANTIERS A BARAQUEMENT : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "G1",
+"desc_annexe": "EOLIENNES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "T3",
+"desc_annexe": "INSTAL. PIPELINE ET RESEAUX DISTRIBUTION : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"D3": "30,52",
+"D6": "33,79",
+"F1": "32,66",
+"G1": "32",
+"T3": "34,54"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"D3": "N/A",
+"D6": "N/A",
+"F1": "N/A",
+"G1": "N/A",
+"T3": "N/A"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"D3": "61,04",
+"D6": "67,58",
+"F1": "65,32",
+"G1": "64",
+"T3": "69,08"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"D3": "1,552",
+"D6": "1,718",
+"F1": "1,661",
+"G1": "1,627",
+"T3": "1,756"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"D3": "4,29",
+"D6": "4,29",
+"F1": "4,29",
+"G1": "4,29",
+"T3": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"D3": "0,68",
+"D6": "0,68",
+"F1": "0,68",
+"G1": "0,68",
+"T3": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"D3": "3,666",
+"D6": "3,748",
+"F1": "3,719",
+"G1": "3,703",
+"T3": "3,767"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"D3": "2,232",
+"D6": "2,398",
+"F1": "2,341",
+"G1": "2,307",
+"T3": "2,436"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"D3": "7,956",
+"D6": "8,038",
+"F1": "8,009",
+"G1": "7,993",
+"T3": "8,057"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"D3": "10,188",
+"D6": "10,436",
+"F1": "10,35",
+"G1": "10,3",
+"T3": "10,493"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"D3": "3,378",
+"D6": "3,449",
+"F1": "3,424",
+"G1": "3,41",
+"T3": "3,465"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"D3": "0,65",
+"D6": "0,65",
+"F1": "0,65",
+"G1": "0,65",
+"T3": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"A:1": {
+"Sector": "GENIE CIVIL ET VOIRIE",
+"Skill": "Apprenti 1",
+"Annexes": [
+{
+"cd_annexe": "D3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "D6",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "F1",
+"desc_annexe": "CHANTIERS A BARAQUEMENT : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "G1",
+"desc_annexe": "EOLIENNES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "T3",
+"desc_annexe": "INSTAL. PIPELINE ET RESEAUX DISTRIBUTION : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"D3": "25,44",
+"D6": "28,16",
+"F1": "27,22",
+"G1": "26,67",
+"T3": "28,79"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"D3": "N/A",
+"D6": "N/A",
+"F1": "N/A",
+"G1": "N/A",
+"T3": "N/A"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"D3": "50,88",
+"D6": "56,32",
+"F1": "54,44",
+"G1": "53,34",
+"T3": "57,58"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"D3": "0,956",
+"D6": "1,432",
+"F1": "1,318",
+"G1": "1,206",
+"T3": "1,464"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"D3": "4,29",
+"D6": "4,29",
+"F1": "4,29",
+"G1": "4,29",
+"T3": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"D3": "0,68",
+"D6": "0,68",
+"F1": "0,68",
+"G1": "0,68",
+"T3": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"D3": "3,666",
+"D6": "3,748",
+"F1": "3,719",
+"G1": "3,703",
+"T3": "3,767"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"D3": "1,636",
+"D6": "2,112",
+"F1": "1,998",
+"G1": "1,886",
+"T3": "2,144"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"D3": "7,956",
+"D6": "8,038",
+"F1": "8,009",
+"G1": "7,993",
+"T3": "8,057"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"D3": "9,592",
+"D6": "10,15",
+"F1": "10,007",
+"G1": "9,879",
+"T3": "10,201"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"D3": "3,378",
+"D6": "3,449",
+"F1": "3,424",
+"G1": "3,41",
+"T3": "3,465"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"D3": "0,65",
+"D6": "0,65",
+"F1": "0,65",
+"G1": "0,65",
+"T3": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"B:6": {
+"Sector": "INDUSTRIEL",
+"Skill": "Compagnon",
+"Annexes": [
+{
+"cd_annexe": "B3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "B6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N1",
+"desc_annexe": "INDUSTRIEL LOURD : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N4",
+"desc_annexe": "INDUSTRIE LOURDE : TRAVAIL DE JOUR - (CLAUSE 3.03)"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"B3": "50,79",
+"B6": "53,2",
+"N1": "54,46",
+"N4": "54,46"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"B3": "76,19",
+"B6": "79,8",
+"N1": "79,86",
+"N4": "79,86"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"B3": "101,58",
+"B6": "106,4",
+"N1": "105,25",
+"N4": "105,25"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"B3": "5,165",
+"B6": "5,411",
+"N1": "5,539",
+"N4": "5,539"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"B3": "5,21",
+"B6": "5,21",
+"N1": "5,21",
+"N4": "5,21"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"B3": "0,68",
+"B6": "0,68",
+"N1": "0,68",
+"N4": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"B3": "3,665",
+"B6": "3,701",
+"N1": "3,72",
+"N4": "3,72"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"B3": "5,845",
+"B6": "6,091",
+"N1": "6,219",
+"N4": "6,219"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"B3": "8,875",
+"B6": "8,911",
+"N1": "8,93",
+"N4": "8,93"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"B3": "14,72",
+"B6": "15,002",
+"N1": "15,149",
+"N4": "15,149"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"B3": "3,377",
+"B6": "3,408",
+"N1": "3,425",
+"N4": "3,425"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"B3": "0,8",
+"B6": "0,8",
+"N1": "0,8",
+"N4": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"B:4": {
+"Sector": "INDUSTRIEL",
+"Skill": "Apprenti 4",
+"Annexes": [
+{
+"cd_annexe": "B3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "B6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N1",
+"desc_annexe": "INDUSTRIEL LOURD : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N4",
+"desc_annexe": "INDUSTRIE LOURDE : TRAVAIL DE JOUR - (CLAUSE 3.03)"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"B3": "43,17",
+"B6": "45,22",
+"N1": "46,29",
+"N4": "46,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"B3": "64,76",
+"B6": "67,83",
+"N1": "67,88",
+"N4": "67,88"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"B3": "86,34",
+"B6": "90,44",
+"N1": "89,46",
+"N4": "89,46"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"B3": "2,195",
+"B6": "2,3",
+"N1": "2,354",
+"N4": "2,354"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"B3": "4,29",
+"B6": "4,29",
+"N1": "4,29",
+"N4": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"B3": "0,68",
+"B6": "0,68",
+"N1": "0,68",
+"N4": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"B3": "3,665",
+"B6": "3,701",
+"N1": "3,72",
+"N4": "3,72"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"B3": "2,875",
+"B6": "2,98",
+"N1": "3,034",
+"N4": "3,034"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"B3": "7,955",
+"B6": "7,991",
+"N1": "8,01",
+"N4": "8,01"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"B3": "10,83",
+"B6": "10,971",
+"N1": "11,044",
+"N4": "11,044"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"B3": "3,377",
+"B6": "3,408",
+"N1": "3,425",
+"N4": "3,425"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"B3": "0,8",
+"B6": "0,8",
+"N1": "0,8",
+"N4": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"B:3": {
+"Sector": "INDUSTRIEL",
+"Skill": "Apprenti 3",
+"Annexes": [
+{
+"cd_annexe": "B3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "B6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N1",
+"desc_annexe": "INDUSTRIEL LOURD : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N4",
+"desc_annexe": "INDUSTRIE LOURDE : TRAVAIL DE JOUR - (CLAUSE 3.03)"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"B3": "35,55",
+"B6": "37,24",
+"N1": "38,12",
+"N4": "38,12"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"B3": "53,33",
+"B6": "55,86",
+"N1": "55,9",
+"N4": "55,9"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"B3": "71,1",
+"B6": "74,48",
+"N1": "73,67",
+"N4": "73,67"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"B3": "1,808",
+"B6": "1,894",
+"N1": "1,939",
+"N4": "1,939"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"B3": "4,29",
+"B6": "4,29",
+"N1": "4,29",
+"N4": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"B3": "0,68",
+"B6": "0,68",
+"N1": "0,68",
+"N4": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"B3": "3,665",
+"B6": "3,701",
+"N1": "3,72",
+"N4": "3,72"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"B3": "2,488",
+"B6": "2,574",
+"N1": "2,619",
+"N4": "2,619"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"B3": "7,955",
+"B6": "7,991",
+"N1": "8,01",
+"N4": "8,01"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"B3": "10,443",
+"B6": "10,565",
+"N1": "10,629",
+"N4": "10,629"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"B3": "3,377",
+"B6": "3,408",
+"N1": "3,425",
+"N4": "3,425"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"B3": "0,8",
+"B6": "0,8",
+"N1": "0,8",
+"N4": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"B:2": {
+"Sector": "INDUSTRIEL",
+"Skill": "Apprenti 2",
+"Annexes": [
+{
+"cd_annexe": "B3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "B6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N1",
+"desc_annexe": "INDUSTRIEL LOURD : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N4",
+"desc_annexe": "INDUSTRIE LOURDE : TRAVAIL DE JOUR - (CLAUSE 3.03)"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"B3": "30,47",
+"B6": "31,92",
+"N1": "32,68",
+"N4": "32,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"B3": "45,71",
+"B6": "47,88",
+"N1": "47,92",
+"N4": "47,92"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"B3": "60,94",
+"B6": "63,84",
+"N1": "63,15",
+"N4": "63,15"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"B3": "1,549",
+"B6": "1,623",
+"N1": "1,662",
+"N4": "1,662"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"B3": "4,29",
+"B6": "4,29",
+"N1": "4,29",
+"N4": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"B3": "0,68",
+"B6": "0,68",
+"N1": "0,68",
+"N4": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"B3": "3,665",
+"B6": "3,701",
+"N1": "3,72",
+"N4": "3,72"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"B3": "2,229",
+"B6": "2,303",
+"N1": "2,342",
+"N4": "2,342"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"B3": "7,955",
+"B6": "7,991",
+"N1": "8,01",
+"N4": "8,01"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"B3": "10,184",
+"B6": "10,294",
+"N1": "10,352",
+"N4": "10,352"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"B3": "3,377",
+"B6": "3,408",
+"N1": "3,425",
+"N4": "3,425"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"B3": "0,8",
+"B6": "0,8",
+"N1": "0,8",
+"N4": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"B:1": {
+"Sector": "INDUSTRIEL",
+"Skill": "Apprenti 1",
+"Annexes": [
+{
+"cd_annexe": "B3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "B6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N1",
+"desc_annexe": "INDUSTRIEL LOURD : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "N4",
+"desc_annexe": "INDUSTRIE LOURDE : TRAVAIL DE JOUR - (CLAUSE 3.03)"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"B3": "25,4",
+"B6": "26,6",
+"N1": "27,23",
+"N4": "27,23"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"B3": "38,1",
+"B6": "39,9",
+"N1": "39,93",
+"N4": "39,93"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"B3": "50,8",
+"B6": "53,2",
+"N1": "52,63",
+"N4": "52,63"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"B3": "0,947",
+"B6": "1,192",
+"N1": "1,32",
+"N4": "1,32"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"B3": "4,29",
+"B6": "4,29",
+"N1": "4,29",
+"N4": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"B3": "0,68",
+"B6": "0,68",
+"N1": "0,68",
+"N4": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"B3": "3,665",
+"B6": "3,701",
+"N1": "3,72",
+"N4": "3,72"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"B3": "1,627",
+"B6": "1,872",
+"N1": "2",
+"N4": "2"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"B3": "7,955",
+"B6": "7,991",
+"N1": "8,01",
+"N4": "8,01"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"B3": "9,582",
+"B6": "9,863",
+"N1": "10,01",
+"N4": "10,01"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"B3": "3,377",
+"B6": "3,408",
+"N1": "3,425",
+"N4": "3,425"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"B3": "0,8",
+"B6": "0,8",
+"N1": "0,8",
+"N4": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"C:6": {
+"Sector": "INSTITUTIONNEL ET COMMERCIAL",
+"Skill": "Compagnon",
+"Annexes": [
+{
+"cd_annexe": "C3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "C6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"C3": "50,79",
+"C6": "53,2"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"C3": "76,19",
+"C6": "79,8"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"C3": "101,58",
+"C6": "106,4"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"C3": "5,165",
+"C6": "5,411"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"C3": "5,21",
+"C6": "5,21"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"C3": "0,68",
+"C6": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"C3": "3,665",
+"C6": "3,701"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"C3": "5,845",
+"C6": "6,091"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"C3": "8,875",
+"C6": "8,911"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"C3": "14,72",
+"C6": "15,002"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"C3": "3,377",
+"C6": "3,408"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"C3": "0,8",
+"C6": "0,8"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"C:4": {
+"Sector": "INSTITUTIONNEL ET COMMERCIAL",
+"Skill": "Apprenti 4",
+"Annexes": [
+{
+"cd_annexe": "C3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "C6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"C3": "43,17",
+"C6": "45,22"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"C3": "64,76",
+"C6": "67,83"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"C3": "86,34",
+"C6": "90,44"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"C3": "2,195",
+"C6": "2,3"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"C3": "4,29",
+"C6": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"C3": "0,68",
+"C6": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"C3": "3,665",
+"C6": "3,701"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"C3": "2,875",
+"C6": "2,98"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"C3": "7,955",
+"C6": "7,991"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"C3": "10,83",
+"C6": "10,971"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"C3": "3,377",
+"C6": "3,408"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"C3": "0,8",
+"C6": "0,8"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"C:3": {
+"Sector": "INSTITUTIONNEL ET COMMERCIAL",
+"Skill": "Apprenti 3",
+"Annexes": [
+{
+"cd_annexe": "C3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "C6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"C3": "35,55",
+"C6": "37,24"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"C3": "53,33",
+"C6": "55,86"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"C3": "71,1",
+"C6": "74,48"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"C3": "1,808",
+"C6": "1,894"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"C3": "4,29",
+"C6": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"C3": "0,68",
+"C6": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"C3": "3,665",
+"C6": "3,701"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"C3": "2,488",
+"C6": "2,574"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"C3": "7,955",
+"C6": "7,991"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"C3": "10,443",
+"C6": "10,565"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"C3": "3,377",
+"C6": "3,408"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"C3": "0,8",
+"C6": "0,8"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"C:2": {
+"Sector": "INSTITUTIONNEL ET COMMERCIAL",
+"Skill": "Apprenti 2",
+"Annexes": [
+{
+"cd_annexe": "C3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "C6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"C3": "30,47",
+"C6": "31,92"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"C3": "45,71",
+"C6": "47,88"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"C3": "60,94",
+"C6": "63,84"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"C3": "1,549",
+"C6": "1,623"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"C3": "4,29",
+"C6": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"C3": "0,68",
+"C6": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"C3": "3,665",
+"C6": "3,701"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"C3": "2,229",
+"C6": "2,303"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"C3": "7,955",
+"C6": "7,991"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"C3": "10,184",
+"C6": "10,294"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"C3": "3,377",
+"C6": "3,408"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"C3": "0,8",
+"C6": "0,8"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"C:1": {
+"Sector": "INSTITUTIONNEL ET COMMERCIAL",
+"Skill": "Apprenti 1",
+"Annexes": [
+{
+"cd_annexe": "C3",
+"desc_annexe": "REGLE GENERALE : TRAVAIL DE JOUR"
+},
+{
+"cd_annexe": "C6",
+"desc_annexe": "CHANTIERS ISOLES / BAIE-JAMES : TRAVAIL DE JOUR"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"C3": "25,4",
+"C6": "26,6"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"C3": "38,1",
+"C6": "39,9"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"C3": "50,8",
+"C6": "53,2"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"C3": "0,947",
+"C6": "1,192"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"C3": "4,29",
+"C6": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"C3": "0,68",
+"C6": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"C3": "3,665",
+"C6": "3,701"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"C3": "1,627",
+"C6": "1,872"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"C3": "7,955",
+"C6": "7,991"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"C3": "9,582",
+"C6": "9,863"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"C3": "3,377",
+"C6": "3,408"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"C3": "0,8",
+"C6": "0,8"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"D:6": {
+"Sector": "RESIDENTIEL",
+"Skill": "Compagnon",
+"Annexes": [
+{
+"cd_annexe": "R",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LEGERE"
+},
+{
+"cd_annexe": "R1",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LOURDE"
+},
+{
+"cd_annexe": "R2",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES CONSTRUCTION RESIDENTIELLE LEGERE/LOURDE"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"R": "47,85",
+"R1": "50,2",
+"R2": "50,73"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"R": "71,78",
+"R1": "N/A",
+"R2": "76,1"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"R": "N/A",
+"R1": "100,4",
+"R2": "101,46"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"R": "4,594",
+"R1": "5,072",
+"R2": "5,159"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"R": "5,21",
+"R1": "5,21",
+"R2": "5,21"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"R": "0,68",
+"R1": "0,68",
+"R2": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"R": "3,398",
+"R1": "3,433",
+"R2": "3,441"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"R": "5,274",
+"R1": "5,752",
+"R2": "5,839"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"R": "8,608",
+"R1": "8,643",
+"R2": "8,651"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"R": "13,882",
+"R1": "14,395",
+"R2": "14,49"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"R": "3,146",
+"R1": "3,176",
+"R2": "3,183"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"R": "0,65",
+"R1": "0,65",
+"R2": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"D:4": {
+"Sector": "RESIDENTIEL",
+"Skill": "Apprenti 4",
+"Annexes": [
+{
+"cd_annexe": "R",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LEGERE"
+},
+{
+"cd_annexe": "R1",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LOURDE"
+},
+{
+"cd_annexe": "R2",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES CONSTRUCTION RESIDENTIELLE LEGERE/LOURDE"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"R": "40,68",
+"R1": "42,67",
+"R2": "43,12"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"R": "61,02",
+"R1": "N/A",
+"R2": "64,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"R": "N/A",
+"R1": "85,34",
+"R2": "86,24"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"R": "2,069",
+"R1": "2,17",
+"R2": "2,193"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"R": "4,29",
+"R1": "4,29",
+"R2": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"R": "0,68",
+"R1": "0,68",
+"R2": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"R": "3,398",
+"R1": "3,433",
+"R2": "3,441"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"R": "2,749",
+"R1": "2,85",
+"R2": "2,873"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"R": "7,688",
+"R1": "7,723",
+"R2": "7,731"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"R": "10,437",
+"R1": "10,573",
+"R2": "10,604"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"R": "3,146",
+"R1": "3,176",
+"R2": "3,183"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"R": "0,65",
+"R1": "0,65",
+"R2": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"D:3": {
+"Sector": "RESIDENTIEL",
+"Skill": "Apprenti 3",
+"Annexes": [
+{
+"cd_annexe": "R",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LEGERE"
+},
+{
+"cd_annexe": "R1",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LOURDE"
+},
+{
+"cd_annexe": "R2",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES CONSTRUCTION RESIDENTIELLE LEGERE/LOURDE"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"R": "33,5",
+"R1": "35,14",
+"R2": "35,51"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"R": "50,25",
+"R1": "N/A",
+"R2": "53,27"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"R": "N/A",
+"R1": "70,28",
+"R2": "71,02"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"R": "1,704",
+"R1": "1,787",
+"R2": "1,806"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"R": "4,29",
+"R1": "4,29",
+"R2": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"R": "0,68",
+"R1": "0,68",
+"R2": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"R": "3,398",
+"R1": "3,433",
+"R2": "3,441"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"R": "2,384",
+"R1": "2,467",
+"R2": "2,486"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"R": "7,688",
+"R1": "7,723",
+"R2": "7,731"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"R": "10,072",
+"R1": "10,19",
+"R2": "10,217"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"R": "3,146",
+"R1": "3,176",
+"R2": "3,183"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"R": "0,65",
+"R1": "0,65",
+"R2": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"D:2": {
+"Sector": "RESIDENTIEL",
+"Skill": "Apprenti 2",
+"Annexes": [
+{
+"cd_annexe": "R",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LEGERE"
+},
+{
+"cd_annexe": "R1",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LOURDE"
+},
+{
+"cd_annexe": "R2",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES CONSTRUCTION RESIDENTIELLE LEGERE/LOURDE"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"R": "28,72",
+"R1": "30,12",
+"R2": "30,44"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"R": "43,08",
+"R1": "N/A",
+"R2": "45,66"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"R": "N/A",
+"R1": "60,24",
+"R2": "60,88"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"R": "1,46",
+"R1": "1,532",
+"R2": "1,548"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"R": "4,29",
+"R1": "4,29",
+"R2": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"R": "0,68",
+"R1": "0,68",
+"R2": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"R": "3,398",
+"R1": "3,433",
+"R2": "3,441"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"R": "2,14",
+"R1": "2,212",
+"R2": "2,228"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"R": "7,688",
+"R1": "7,723",
+"R2": "7,731"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"R": "9,828",
+"R1": "9,935",
+"R2": "9,959"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"R": "3,146",
+"R1": "3,176",
+"R2": "3,183"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"R": "0,65",
+"R1": "0,65",
+"R2": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+},
+"D:1": {
+"Sector": "RESIDENTIEL",
+"Skill": "Apprenti 1",
+"Annexes": [
+{
+"cd_annexe": "R",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LEGERE"
+},
+{
+"cd_annexe": "R1",
+"desc_annexe": "CONSTRUCTION RESIDENTIELLE LOURDE"
+},
+{
+"cd_annexe": "R2",
+"desc_annexe": "CHANTIERS ISOLES ET BAIE-JAMES CONSTRUCTION RESIDENTIELLE LEGERE/LOURDE"
+}
+],
+"AnnexesRates": {
+"Taux horaire": [
+{
+"Name": "Régulier",
+"Rates": {
+"R": "23,93",
+"R1": "25,11",
+"R2": "25,36"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Demi",
+"Rates": {
+"R": "35,9",
+"R1": "N/A",
+"R2": "38,04"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Double",
+"Rates": {
+"R": "N/A",
+"R1": "50,22",
+"R2": "50,72"
+},
+"Period": "$/heure"
+}
+],
+"Avantages sociaux": [
+{
+"Name": "part du salarié (retraite)",
+"Rates": {
+"R": "0,648",
+"R1": "0,888",
+"R2": "0,94"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (retraite)",
+"Rates": {
+"R": "4,29",
+"R1": "4,29",
+"R2": "4,29"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part du salarié (assurance)",
+"Rates": {
+"R": "0,68",
+"R1": "0,68",
+"R2": "0,68"
+},
+"Period": "$/heure"
+},
+{
+"Name": "part de l'employeur (assurance)",
+"Rates": {
+"R": "3,398",
+"R1": "3,433",
+"R2": "3,441"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du salarié",
+"Rates": {
+"R": "1,328",
+"R1": "1,568",
+"R2": "1,62"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part de l'employeur",
+"Rates": {
+"R": "7,688",
+"R1": "7,723",
+"R2": "7,731"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Total part du sal. et de l'empl.",
+"Rates": {
+"R": "9,016",
+"R1": "9,291",
+"R2": "9,351"
+},
+"Period": "$/heure"
+},
+{
+"Name": "Avantages imposables*",
+"Rates": {
+"R": "3,146",
+"R1": "3,176",
+"R2": "3,183"
+},
+"Period": "$/heure"
+}
+],
+"Équipement de sécurité (2)": [
+{
+"Name": "Équipement de sécurité (2)",
+"Rates": {
+"R": "0,65",
+"R1": "0,65",
+"R2": "0,65"
+},
+"Period": "$/heure"
+}
+]
+}
+}
+}
