@@ -112,3 +112,18 @@ describe("Google script — Zone and Entrepôt columns", () => {
     expect(rows[0]["Entrepôt"]).toBe("Entrepôt Laval");
   });
 });
+
+describe("Google script — Temps retour column", () => {
+  const job = (id, extra = {}) => row(id, "08:00", "11:00", "3h00", { employee_day_minimum_minutes: 0, ...extra });
+
+  it("writes the billable return time in minutes", () => {
+    const [a] = run([[job("a", { return_time_minutes: 45, km_retour: 30 })]]);
+    expect(a["Temps retour (min)"]).toBe(45);
+    expect(a["KM retour"]).toBe(30);
+  });
+  it("a re-send fills the empty return time of an older row as a number, never overwrites one", () => {
+    const rows = run([[job("a")], [job("a", { return_time_minutes: "30" })], [job("a", { return_time_minutes: 60 })]]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["Temps retour (min)"]).toBe(30);
+  });
+});
