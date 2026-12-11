@@ -14,8 +14,15 @@ export const ANOMALY_LIMITS = Object.freeze({
   // Same checks as the « Contrôle qualité » of the Google Sheet (Stats tab): speed over the route
   // (Départ → Arrivée, outbound km) and a job longer than 10 h.
   maxSpeedKmh: 110,
+  // Speed is not checked under 5 min of route (rounded clock times) nor on an internal OT.
+  minSpeedRouteMinutes: 5,
   longJobMinutes: 10 * 60,
 });
+
+// A client work order carries a number of 3+ digits; « Entrepôt », « Formation », « Meeting »… do not.
+export function isClientOt(ot) {
+  return /\d{3,}/.test(String(ot ?? ""));
+}
 
 // « H:MM » → minutes since midnight, or null.
 function clock(value) {
@@ -41,7 +48,7 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
   }
   const route = arr - dep;
   const km = Number(job.km_aller) || 0;
-  if (route > 0) {
+  if (route > 0 && route >= limits.minSpeedRouteMinutes && isClientOt(job.ot)) {
     const speed = km / (route / 60);
     if (speed > limits.maxSpeedKmh) out.push({ type: "speed", speed: Math.round(speed), km });
   }
