@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.385)
+## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.386)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.386 (technique).** Onglet « Téléchargements » (demande du 2026-12-10 : centraliser les téléchargements, tout pour une semaine ou par section, ou tout sauf une). `manager-nav.js` : entrée `downloads` (chemin `downloads`, `grant: null` = gestionnaires / propriétaire, groupe « Aujourd'hui », libellé `mgr.nav.downloads`), route `DownloadsPage` (`App.jsx`, `ManagerPages.jsx`), icône `Download`. `src/lib/downloads-hub.js` : `DOWNLOAD_SECTIONS` (`summary`, `overtime`, `evidence`), `downloadWeeks` (13 semaines dimanche → samedi), `downloadKind` (un Excel seul = le .xlsx, sinon un ZIP), `downloadZipName` (« téléchargements SemNN.zip », justificatifs seuls = « justificatifs SemNN.zip »), `weekSummaryWorkbook` / `loadOvertimeLines` / `overtimeWorkbook` (extraits de `WeekDownload` et `OvertimeDownload`, qui les utilisent : mêmes fichiers). `evidence-download.js` : `loadWeekEvidence(client, { from, to })` (preuves et reçus gardés de la semaine par pages `fetchAllRows`, marques `evidence_downloads` de ces photos seulement), `fetchEvidenceEntries` (option `prefix` : « Justificatifs/ » dans le ZIP mixte) et `markEvidenceDownloaded` extraits de `downloadEvidenceZip` (inchangé, 100 photos par ZIP). `DownloadsHub.jsx` : semaine (passée par défaut), cases par section (toutes cochées), bouton « Seulement celle-ci » par ligne, types de photos et « seulement les nouvelles » ; **pas de limite de 100 photos** ici (une semaine entière en un ZIP non compressé ; à revoir si le fichier devient trop lourd sur téléphone). Textes `downloads.*`. Aucune migration ni fonction Edge. Tests : `downloads-hub.test.js`, `DownloadsHub.test.jsx`, `manager-nav.test.js`.
 
 **V2.4.385 (technique).** Onglet Absences : cartes repliables et registre téléchargeable (demande du 2026-12-11). `CongesManager.jsx` et `HolidayEntryManager.jsx` : les quatre cartes (ajouter une absence, registre, qui peut entrer pendant les congés, historique) sont des `Fold` (`ui/fold.jsx`, `<details>` natif) **fermés par défaut**. Registre : `SickLeaveRegister` devient `AbsenceRegister` (texte `conges.sickTitle` = « Registre d'absences ») ; `timeoff.js` : `absenceRegister(rows, { year, holidays, categories })` et `absenceYears` (`categories` nul = les cinq types ; les règles récurrentes restent exclues ; chaque entrée porte sa `category`), `sickLeaveRegister` / `sickLeaveYears` gardés comme cas « maladie » ; menu « Type » (tous par défaut) + année. Téléchargement (`conges.sickExport` = « Télécharger », remplace l'export CSV) : `src/lib/absence-export.js` (`absenceRows` : une ligne par entrée triée par nom, `absenceTotals`, `absenceTable` + `ABSENCE_WIDTHS` pour `buildXlsx`, `absenceHtml` page paysage échappée, `absenceFileName`) ; Excel par `downloadFile` + `XLSX_TYPE`, PDF par `printOvertime` (fenêtre ouverte dans le clic, comme le téléchargement du temps supp.). Aucune migration. Tests : `absence-export.test.js`, `timeoff.test.js`.
 

@@ -6,9 +6,8 @@ import { useT } from "@/lib/use-t";
 import { loadHolidayDates } from "@/lib/company-holidays";
 import { addCalendarDays, companyDate } from "@/lib/company-time";
 import { weekStartSundayD } from "@/lib/ccq-week";
-import { fetchAllRows } from "@/lib/fetch-all";
-import { OVERTIME_JOB_STATUSES, OVERTIME_PROFILE_COLUMNS, overtimeFileName, OVERTIME_WIDTHS, overtimeHtml, overtimeLines, overtimeTable, printOvertime } from "@/lib/overtime-export";
-import { buildXlsx } from "@/lib/xlsx-write";
+import { overtimeHtml, printOvertime } from "@/lib/overtime-export";
+import { loadOvertimeLines, overtimeWorkbook } from "@/lib/downloads-hub";
 import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
 import { supabase } from "@/supabaseClient";
 
@@ -21,16 +20,7 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
 
   async function load() {
     const weekStart = addCalendarDays(weekStartSundayD(companyDate()).format("YYYY-MM-DD"), weekOffset * 7);
-    const days = Array.from({ length: 7 }, (_, i) => addCalendarDays(weekStart, i));
-    const weekEnd = days[6];
-    const [people, jobs, holidayDates] = await Promise.all([
-      supabase.from("profiles").select(OVERTIME_PROFILE_COLUMNS),
-      fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status").in("status", OVERTIME_JOB_STATUSES).gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
-      loadHolidayDates(),
-    ]);
-    if (people.error) throw people.error;
-    if (jobs.error) throw jobs.error;
-    return { weekStart, weekEnd, days, lines: overtimeLines({ people: people.data || [], jobs: jobs.data || [], days, holidayDates }) };
+    return loadOvertimeLines(supabase, { weekStart, holidayDates: await loadHolidayDates() });
   }
 
   async function run(kind) {
@@ -48,8 +38,8 @@ export default function OvertimeDownload({ weekOffset = 0 }) {
       if (kind === "pdf") {
         printOvertime(win, overtimeHtml({ lines, weekStart, weekEnd, t }));
       } else {
-        const { headers, rows: body } = overtimeTable(lines, t);
-        downloadFile(buildXlsx({ rows: [...headers, ...body], headerRows: 1, widths: OVERTIME_WIDTHS, sheetName: t("overtimeExport.sheet") }), overtimeFileName(weekStart, weekEnd, "xlsx"), XLSX_TYPE);
+        const { bytes, name } = overtimeWorkbook({ lines, weekStart, weekEnd, t });
+        downloadFile(bytes, name, XLSX_TYPE);
       }
     } catch (e) {
       try { win?.close(); } catch { /* already closed */ }

@@ -58,6 +58,9 @@ const MENU_ONLY_ITEMS = Object.freeze([
   // Trajets, km et frais: one setting per employee and per line (NOOB.md étape 6). Manager / owner only.
   // Registre d'accidents (0120): managers / owner only; a badge counts the open files.
   { id: "accidents", path: "accidents", grant: null, labelKey: "mgr.nav3.accidents" },
+  // Téléchargements (V2.4.386): the week summary, the overtime and the Justificatifs of one week, alone or in one ZIP.
+  // Manager / owner only (it holds the pictures and the hours of everyone).
+  { id: "downloads", path: "downloads", grant: null, labelKey: "mgr.nav.downloads" },
   { id: "advanced-travel-rules", path: "advanced/travel-rules", grant: null, labelKey: "mgr.nav3.travelRules" },
   { id: "v3-time", path: "v3/time", grant: null, labelKey: "mgr.nav.timesheets", tabs: [
     tab("timesheets", "timesheets", "mgr.nav.timesheets"),
@@ -116,7 +119,7 @@ const entry = (id) => byId.get(id);
 // The menu: the day's work first (« Aujourd'hui »), the weekly payroll next; the rest closed.
 // `open` = group expanded by default (a one-entry group always shows its entry).
 export const MANAGER_NAV = Object.freeze([
-  { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("notes")] },
+  { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("notes"), entry("downloads")] },
   { id: "time", labelKey: "mgr.group.time", open: false, items: [entry("v3-time")] },
   { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("v3-pay-history")] },
   { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("inventory"), entry("accidents"), entry("messages")] },

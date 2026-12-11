@@ -7,6 +7,7 @@ import { ccqWeekNumber, weekStartSundayD } from "@/lib/ccq-week";
 import { buildZip } from "@/lib/zip-store";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
 import { withTimeout } from "@/lib/utils";
+import { fetchAllRows } from "@/lib/fetch-all";
 
 export const OVERTIME_BUCKET = "overtime-evidence";
 export const PARKING_BUCKET = "parking-receipts";
@@ -90,6 +91,36 @@ export async function loadEvidenceCatalog(client) {
   };
 }
 
+// The pictures still kept for one week (from → to, job dates), every page read, with the download marks of those
+// pictures. Used by the Téléchargements page, which takes a whole week at once.
+export async function loadWeekEvidence(client, { from, to }) {
+  const nowIso = new Date().toISOString();
+  const [overtime, parking] = await Promise.all([
+    fetchAllRows(() => client.from("overtime_evidence").select("id, storage_path, job_date, user_id, jobs(ot)").gt("expires_at", nowIso).gte("job_date", from).lte("job_date", to).order("id")),
+    fetchAllRows(() => client.from("parking_receipts").select("id, storage_path, extra_storage_paths, job_date, user_id, jobs(ot)").not("storage_path", "is", null).gte("job_date", from).lte("job_date", to).order("id")),
+  ]);
+  if (overtime.error) throw overtime.error;
+  if (parking.error) throw parking.error;
+  const userIds = [...new Set([...(overtime.data || []), ...(parking.data || [])].map((row) => row.user_id))];
+  const names = new Map();
+  for (let i = 0; i < userIds.length; i += QUERY_BUDGETS.inListChunk) {
+    const { data, error } = await client.from("profiles").select("id, full_name").in("id", userIds.slice(i, i + QUERY_BUDGETS.inListChunk));
+    if (error) throw error;
+    for (const person of data || []) names.set(person.id, (person.full_name || "").trim());
+  }
+  const files = listEvidenceFiles({ overtime: overtime.data || [], parking: parking.data || [], names });
+  const done = new Set();
+  for (const bucket of [OVERTIME_BUCKET, PARKING_BUCKET]) {
+    const paths = files.filter((file) => file.bucket === bucket).map((file) => file.path);
+    for (let i = 0; i < paths.length; i += QUERY_BUDGETS.inListChunk) {
+      const { data, error } = await client.from("evidence_downloads").select("bucket, storage_path").eq("bucket", bucket).in("storage_path", paths.slice(i, i + QUERY_BUDGETS.inListChunk));
+      if (error) throw error;
+      for (const row of data || []) done.add(`${row.bucket}/${row.storage_path}`);
+    }
+  }
+  return { files, done };
+}
+
 function saveBlob(bytes, filename) {
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
   const link = document.createElement("a");
@@ -101,30 +132,44 @@ function saveBlob(bytes, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-// Downloads `files` (at most MAX_FILES_PER_ZIP), saves the ZIP, then marks as downloaded the pictures that are in
-// it. A picture that cannot be read is skipped and NOT marked, so the next download brings it again.
-export async function downloadEvidenceZip(client, files, { labels, folders, onProgress, filename, transform } = {}) {
-  const batch = files.slice(0, MAX_FILES_PER_ZIP);
-  const names = zipEntryNames(batch, labels, folders);
+// Reads `files` from storage into ZIP entries (names from zipEntryNames). A picture that cannot be read is skipped:
+// it is not in `saved`, so it is not marked and the next download brings it again. `prefix` puts every entry in a
+// folder (the Téléchargements page puts them under « Justificatifs/ »).
+export async function fetchEvidenceEntries(client, files, { labels, folders, onProgress, transform, prefix = "" } = {}) {
+  const names = zipEntryNames(files, labels, folders);
   const entries = [];
   const saved = [];
   let skipped = 0;
-  for (let i = 0; i < batch.length; i += 1) {
-    onProgress?.(i, batch.length);
+  for (let i = 0; i < files.length; i += 1) {
+    onProgress?.(i, files.length);
     try {
-      const { data, error } = await withTimeout(client.storage.from(batch[i].bucket).download(batch[i].path), 20000);
+      const { data, error } = await withTimeout(client.storage.from(files[i].bucket).download(files[i].path), 20000);
       if (error || !data) throw error || new Error("empty");
       const bytes = new Uint8Array(await data.arrayBuffer());
       // `transform(file, blob, bytes)` can return other bytes for the same entry (the OCR download draws the sheet next to the picture).
-      entries.push({ name: names[i], data: transform ? await transform(batch[i], data, bytes) : bytes });
-      saved.push(batch[i]);
+      entries.push({ name: `${prefix}${names[i]}`, data: transform ? await transform(files[i], data, bytes) : bytes });
+      saved.push(files[i]);
     } catch {
       skipped += 1;
     }
   }
+  return { entries, saved, skipped };
+}
+
+// Remembers that these pictures were downloaded (evidence_downloads). Returns the error message, "" when fine.
+export async function markEvidenceDownloaded(client, saved) {
+  if (!saved.length) return "";
+  const { error } = await client.from("evidence_downloads")
+    .upsert(saved.map((file) => ({ bucket: file.bucket, storage_path: file.path })), { onConflict: "bucket,storage_path", ignoreDuplicates: true });
+  return error?.message || "";
+}
+
+// Downloads `files` (at most MAX_FILES_PER_ZIP), saves the ZIP, then marks as downloaded the pictures that are in it.
+export async function downloadEvidenceZip(client, files, { labels, folders, onProgress, filename, transform } = {}) {
+  const batch = files.slice(0, MAX_FILES_PER_ZIP);
+  const { entries, saved, skipped } = await fetchEvidenceEntries(client, batch, { labels, folders, onProgress, transform });
   if (entries.length === 0) return { saved: 0, skipped, remaining: files.length - batch.length };
   saveBlob(buildZip(entries), filename || "justificatifs.zip");
-  const { error: markError } = await client.from("evidence_downloads")
-    .upsert(saved.map((file) => ({ bucket: file.bucket, storage_path: file.path })), { onConflict: "bucket,storage_path", ignoreDuplicates: true });
-  return { saved: entries.length, skipped, remaining: files.length - batch.length, markError: markError?.message || "" };
+  const markError = await markEvidenceDownloaded(client, saved);
+  return { saved: entries.length, skipped, remaining: files.length - batch.length, markError };
 }
