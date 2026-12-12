@@ -26,7 +26,7 @@ export const PAY_RULE_DOCS = {
   t4127y27: { label: "ARC — T4127 (janvier 2027)", url: `${REPO}sources/t4127-01-27f.pdf` },
   referenceIndex: { label: "sources/README.md (index des documents sources)", url: `${REPO}sources/README.md` },
   rules: { label: "docs/rules/compensation-rules.md", url: `${REPO}docs/rules/compensation-rules.md` },
-  lntCnt: { label: "Loi sur les normes du travail (N-1.1), art. 39.0.1", url: "https://www.legisquebec.gouv.qc.ca/fr/document/lc/N-1.1" },
+  lntCnt: { label: "Loi sur les normes du travail (N-1.1), art. 39.0.1", url: `${REPO}sources/N-1.1.pdf` },
   cnesstMax: { label: "CNESST — Salaire maximum annuel assurable", url: "https://www.cnesst.gouv.qc.ca/fr/demarches-formulaires/employeurs/assurance-sante-securite-travail/tarification/annexes-tableaux/salaire-maximum-annuel-assurable" },
   eiAct: { label: "Loi sur l'assurance-emploi (L.C. 1996, ch. 23)", url: "https://laws-lois.justice.gc.ca/fra/lois/e-5.6/" },
 };

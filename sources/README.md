@@ -41,8 +41,8 @@ Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
 
 | `D-8.3.pdf` | Éditeur officiel du Québec — Loi D-8.3 (à jour au 8 août 2026) | FDRCMO : seuil, 1 %, dépenses de formation admissibles |
 | `RLZ-1.S(2025-10).pdf`, `RLZ-1.S.G(2025-10).pdf` | Revenu Québec — Sommaire 1 et son guide | masse salariale, FSS, FDRCMO |
-| [Loi sur les normes du travail, N-1.1](https://www.legisquebec.gouv.qc.ca/fr/document/lc/N-1.1) (lien, PDF à ajouter) | Éditeur officiel du Québec | CNT : art. 39.0.1, 7° — la cotisation s'arrête au maximum annuel assurable de l'art. 66 de la LATMP |
-| [CNESST — Salaire maximum annuel assurable](https://www.cnesst.gouv.qc.ca/fr/demarches-formulaires/employeurs/assurance-sante-securite-travail/tarification/annexes-tableaux/salaire-maximum-annuel-assurable) (lien, PDF à ajouter) | CNESST, page lue le 2026-12-12 | plafond CNT : 103 000 $ (2026), **106 000 $ (2027)**, 2 032,99 $ par semaine en 2027 |
+| `N-1.1.pdf` | Éditeur officiel du Québec — Loi sur les normes du travail (à jour au 15 octobre 2026, imprimée de LégisQuébec le 2026-12-12) | CNT : art. 39.0.1, 7° — la cotisation s'arrête au maximum annuel assurable de l'art. 66 de la LATMP |
+| [CNESST — Salaire maximum annuel assurable](https://www.cnesst.gouv.qc.ca/fr/demarches-formulaires/employeurs/assurance-sante-securite-travail/tarification/annexes-tableaux/salaire-maximum-annuel-assurable) (lien seulement : la page est protégée par Cloudflare et n'a pas pu être imprimée) | CNESST, page lue le 2026-12-12 | plafond CNT : 103 000 $ (2026), **106 000 $ (2027)**, 2 032,99 $ par semaine en 2027 |
 | `ROE-Web-layout-FR.pdf` | Service Canada — Marche à suivre pour remplir le relevé d'emploi | relevé d'emploi : cases, case 16 (codes de motif, p. 34-37) |
 
 La décision de classification CNESST (taux de prime) n'est que dans le Drive du propriétaire : elle porte le nom et l'adresse de l'entreprise.
