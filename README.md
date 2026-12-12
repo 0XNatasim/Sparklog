@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.393 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.394 (2026-12-11).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.394 — Week snapshot shows paid hours.** For an employee with « unpaid first trip », each day square and the week total show paid hours (first trip removed, same rule as the pay engine: paid from 65 km, never for a foreman), dotted-underlined with the entered total in the tooltip. The week download uses the same hours.
 - **V2.4.393 — Pay takes the CCQ rate.** For a CCQ employee (employee, foreman), talons, DAS, weekly pay, Calcul, costs and the CCQ report use the CCQ regular rate in force for the paid week (level, annex; daily CCQ snapshots), never the profile's hourly rate. Office, owner, subcontractor and fixed pay keep their profile rate. A missing CCQ rate falls back to the profile rate and marks the talon for review.
 - **V2.4.392 — CCQ rates of the four sectors.** Configuration › Taux CCQ has a sector choice (institutional-commercial, industrial, residential, civil engineering) and an annex choice; the rates come from the CCQ wage-rate service (sector ids read on 2026-12-11: C, B, D, A; general-rule annexes C3, B3, R, D3), with "—" where the CCQ publishes no rate (no double time on R, no time-and-a-half in civil engineering). Shown for information only: pay still uses the institutional-commercial rates for every sheet (phase 3 of the multi-sector plan). The daily rate sync now also stores the three other sectors (`ccq_rates_daily_sync` to redeploy).
 - **V2.4.391 — Payroll cumulatives restart each pay year.** Paie de la semaine, Talons, DAS and Calcul take the pay year from the week's pay date (the Thursday after the week, as the DAS already did): the week of Dec 27 2026 → Jan 2 2027 is paid in 2027, opens at zero, is written to `payroll_period_ledger` with `tax_year` 2027 and uses the 2027 tax tables (the last entered scale until the 2027 one is saved in « Barèmes annuels »). Before, 2026 was hard-coded and the first 2027 week would have continued the 2026 cumulatives.

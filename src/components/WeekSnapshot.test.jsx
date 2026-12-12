@@ -170,6 +170,31 @@ describe("WeekSnapshot overtime proof with the unpaid first trip and 4 days of 1
   });
 });
 
+describe("WeekSnapshot paid hours with the unpaid first trip", () => {
+  // Départ 06:00, Arrivée 06:45, Fin 14:30: 8h30 entered, 45 min of first trip.
+  const day = (extra = {}) => [job("a", "2026-10-19", "06:00", "14:30", { arrivee: "06:45", ...extra })];
+
+  it("shows the paid hours in the square (first trip removed) with the entered total in the tooltip", async () => {
+    setup(day(), { first_trip_unpaid: true });
+    await screen.findByText("Employé Test");
+    const cell = await screen.findByTitle(dictionaries.fr["live.week.firstTripTitle"].replace("{gross}", "8h30").replace("{minutes}", "45"));
+    expect(cell.textContent).toBe("7h45");
+    expect(screen.queryByText("8h30")).toBeNull();
+  });
+
+  it("keeps the entered hours without the option", async () => {
+    setup(day(), { first_trip_unpaid: false });
+    await screen.findByText("Employé Test");
+    expect((await screen.findAllByText("8h30")).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps the entered hours when the first work order is 65 km or more (first trip paid)", async () => {
+    setup(day({ km_total: 70, km_aller: 70 }), { first_trip_unpaid: true });
+    await screen.findByText("Employé Test");
+    expect((await screen.findAllByText("8h30")).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("WeekSnapshot employee card", () => {
   it("opens the employee's card when the name is clicked, and « Retour » brings the table back on the same week", async () => {
     setup([job("j1", "2026-10-20", "07:00", "15:00")]);

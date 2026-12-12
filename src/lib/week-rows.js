@@ -49,10 +49,16 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
     return roster.map((employee) => {
       const cells = days.map((date) => {
         const dayJobs = byKey.get(`${employee.id}:${date}`) || [];
-        const hours = dayJobs.reduce((sum, job) => sum + (hoursBetween(
+        let hours = dayJobs.reduce((sum, job) => sum + (hoursBetween(
           job.depart ? dayjs(`${job.job_date}T${job.depart}`) : null,
           job.fin ? dayjs(`${job.job_date}T${job.fin}`) : null,
         ) || 0), 0);
+        // Employee with « 1er trajet non payé »: the square shows the paid hours (first trip removed, same rule as the pay
+        // engine: none from 65 km, never for a foreman). `grossHours` keeps the Départ → Fin total for the tooltip.
+        const unpaidTripMinutes = employee.first_trip_unpaid && profileOn(employee, date)?.role !== "foreman"
+          ? dayFirstTripUnpaidMinutes(dayJobs) : 0;
+        const grossHours = hours;
+        hours = Math.max(0, grossHours - unpaidTripMinutes / 60);
         const km = dayJobs.reduce((sum, job) => sum + getKilometreBreakdown(job).totalKm, 0);
         // Overtime proof not given yet (« Je ne l'ai pas encore »): a saved day over the daily threshold with no proof.
         // From 2026-11-16 each work order past the line needs its own proof: red when one of them has none yet.
@@ -67,7 +73,7 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
               && paidMinutes(dayJobs, employee.first_trip_unpaid) > dailyRegularMinutesFor(employee)));
         const off = timeOff.some((row) => row.user_id === employee.id && !row.start_time && isOffOn(row, date));
         return {
-          date, hours, km, off, proofMissing, holiday: holidays.has(date),
+          date, hours, grossHours, unpaidTripMinutes, km, off, proofMissing, holiday: holidays.has(date),
           // Foreman: a weekday (Mon–Fri, not a holiday) is paid 8 h at least (engine 2.8.0): shown next to the worked hours.
           foremanTopUp: profileOn(employee, date)?.role === "foreman" && foremanDayTopUp(date, dayJobs.length, hours, holidays),
           // Days before the first day of work: nothing was expected (never « Rien d'entré »).
