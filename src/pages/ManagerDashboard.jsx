@@ -1,6 +1,7 @@
 import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchNoteReads, isForemanOt, isNoteUnread, markNoteRead } from "@/lib/foreman-reports";
+import { fetchInstalledItems } from "@/lib/work-order-items";
 import { Check, ChevronDown, ChevronUp, Image, ImageOff, Radio, TriangleAlert } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
@@ -1110,6 +1111,16 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     })().catch(() => undefined);
     return () => { alive = false; };
   }, [jobs]);
+  // Products installed on each job (0181): one read for the jobs on screen, shown as a small count on the card.
+  // Table absent (before the migration) or a failed read = nothing shown.
+  const [installedByJob, setInstalledByJob] = useState(() => new Map());
+  useEffect(() => {
+    const ids = jobs.map((j) => j.id);
+    if (!ids.length) return undefined;
+    let alive = true;
+    fetchInstalledItems(supabase, ids).then((map) => { if (alive) setInstalledByJob(map); }, () => undefined);
+    return () => { alive = false; };
+  }, [jobs]);
   // Opening the icon records this manager's reading (turns it blue for him only).
   const noteReadStable = useCallback((note, jobId) => {
     if (!note?.unread) return;
@@ -1136,6 +1147,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       mealCaptured: mealJobIds.has(j.id),
       manualEntry: manualEntryIds.has(j.id),
       foremanNote: foremanNotes.get(j.id) || null,
+      installedItems: installedByJob.get(j.id) || null,
       onNoteRead: noteReadStable,
       focused: focusedJobId === j.id,
       focusedEvidence: focusedJobId === j.id ? focusedEvidence : null,
