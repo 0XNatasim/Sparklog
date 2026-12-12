@@ -130,6 +130,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
             <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">{t("live.week.legendMissing")}</span>
             <span className="rounded-full bg-info/10 px-2 py-0.5 text-info">{t("live.week.legendOff")}</span>
             <span className="rounded-full px-2 py-0.5 text-red-600 ring-2 ring-inset ring-red-600" title={t("live.week.proofMissingTitle")}>{t("live.week.legendProofMissing")}</span>
+            <span className="rounded-full px-2 py-0.5 text-muted-foreground"><span className="underline decoration-dotted underline-offset-2">8h00</span> {t("live.week.legendFirstTrip")}</span>
           </div>
         </div>
 
@@ -194,7 +195,12 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                       >
                         {cell.count > 0 ? (
                           <>
-                            <span className="font-mono text-sm font-semibold">{formatHM(cell.hours)}</span>
+                            <span
+                              className={cn("font-mono text-sm font-semibold", cell.unpaidTripMinutes > 0 && "underline decoration-dotted underline-offset-2")}
+                              title={cell.unpaidTripMinutes > 0 ? t("live.week.firstTripTitle", { gross: formatHM(cell.grossHours), minutes: Math.round(cell.unpaidTripMinutes) }) : undefined}
+                            >
+                              {formatHM(cell.hours)}
+                            </span>
                             <span className="text-[11px] opacity-80">{Math.round(cell.km)} km</span>
                             {cell.foremanTopUp && <span className="w-full text-[11px] font-semibold" title={t("live.week.foremanMinTitle")}>{t("live.week.foremanMin")}</span>}
                           </>
