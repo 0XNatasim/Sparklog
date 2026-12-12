@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-12 (V2.4.395).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-12 (V2.4.396).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.396 — Plafond CNT 2027 vérifié.** Le plafond de 106 000 $ par employé pour la cotisation aux normes du travail vient maintenant d'une source lue : la Loi sur les normes du travail renvoie au salaire maximum assurable de la CNESST, et la CNESST publie 106 000 $ pour 2027. Aucun chiffre ne change. Rien à faire.
 - 🟢 **V2.4.395 — Barèmes 2027 prêts à enregistrer.** Dans Configuration › Barèmes annuels, année 2027, le bouton « Remplir avec les chiffres publiés » met tous les chiffres officiels de 2027 (impôt du Québec : paliers 56 055 / 112 105 / 136 410 $, montant personnel 19 549 $, déduction pour travailleur 1 495 $ ; impôt fédéral, RRQ, assurance-emploi, RQAP, CNT). Rien n'est enregistré tant que tu n'as pas cliqué « Enregistrer ».
 - 🟢 **V2.4.394 — Snapshot de la semaine : heures payées.** Pour un employé qui a l'option « 1er trajet non payé », le carré de chaque jour (et le total de la semaine) montre maintenant les heures **payées** : le temps entre le départ et l'arrivée de la 1re fiche est retiré (sauf si cette fiche fait 65 km ou plus, ou pour un contremaître). Ces heures sont soulignées en pointillé ; en passant la souris, on voit le total entré et les minutes retirées. Le fichier « Télécharger la semaine » suit le même chiffre.
 - 🟢 **V2.4.393 — La paie prend le taux de la CCQ.** Pour un employé CCQ (employé, contremaître), les talons, la DAS, Paie de la semaine, Calcul, les coûts et le rapport CCQ prennent le taux de la CCQ en vigueur la semaine payée, selon son niveau et son annexe (relevé chaque matin vers 4 h). Le taux horaire de sa fiche n'est plus utilisé, même s'il est différent (ta décision « CCQ seulement »). Quand la CCQ change ses taux (fin avril), les semaines suivantes prennent le nouveau taux tout seules ; les semaines déjà comptabilisées ne changent pas. Bureau, propriétaire, sous-traitant et paie fixe gardent le taux de leur fiche. Si un taux CCQ manque (ex. une annexe jamais relevée), le talon prend le taux de la fiche et affiche « à réviser ». Aujourd'hui, rien ne bouge : tous les employés CCQ ont déjà le taux de la CCQ dans leur fiche.
