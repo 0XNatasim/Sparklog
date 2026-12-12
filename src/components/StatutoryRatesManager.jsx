@@ -16,6 +16,7 @@ import { companyDate } from "@/lib/company-time";
 import { useAuth } from "../contexts/AuthContext";
 import { availableRuleYears, getRules, serializeRules, validateRuleData } from "@/payroll";
 import { getRuleSetOverride } from "@/payroll/rules/rule-overrides";
+import { publishedScale } from "@/payroll/rules/published";
 
 const fmt = (value, kind) => (value == null ? "∞" : kind === "pct" ? `${valueToText(value, "pct")} %` : kind === "money" ? `${Number(value).toLocaleString("fr-CA")} $` : valueToText(value, kind));
 
@@ -40,6 +41,7 @@ function YearEditor({ year, isOwner, entered, started, onSaved }) {
   const changes = useMemo(() => diffRuleData(base, data), [base, data]);
   const label = (path) => path.split(".").slice(1).map((p) => t(`statutory.part.${p}`)).join(" · ");
   const setText = (key, value) => setTexts((all) => ({ ...all, [key]: value }));
+  const published = publishedScale(year);
 
   async function run(action) {
     if (busy) return;
@@ -69,6 +71,12 @@ function YearEditor({ year, isOwner, entered, started, onSaved }) {
   return (
     <div className="space-y-3">
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+      {isOwner && published && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+          <p className="flex-1">{t("statutory.publishedHelp", { year })}</p>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setTexts(dataToTexts(published))}>{t("statutory.fillPublished")}</Button>
+        </div>
+      )}
       {STATUTORY_GROUPS.map((group) => (
         <fieldset key={group.id} className="space-y-2 rounded-md border p-3">
           <legend className="px-1 text-sm font-semibold">{t(`statutory.part.${group.id}`)}</legend>

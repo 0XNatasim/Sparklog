@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-11, V2.4.394)
+## 6. À faire / à préciser (mis à jour 2026-12-12, V2.4.395)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.395 (technique).** Barèmes 2027 publiés (message du propriétaire du 2026-12-12 : TP-1015.F / TP-1015.G 2027-01 publiés, aucune différence avec les estimations). `src/payroll/rules/published.js` : `PUBLISHED_SCALES[2027]` (forme de `serializeRules`, dernier palier `upTo: null`) et `publishedScale(année)`. Fédéral, RRQ, AE, RQAP lus dans `sources/t4127-01-27f.pdf` (Tableaux 8.1 à 8.8, MPBF p. 8) : paliers 60 044 / 120 088 / 186 157 / 265 203 $, K 3 903 / 10 508 / 16 092 / 26 701, MPBF 16 879 $, CCE 1 540 $ ; RRQ MGA 76 700 $, max 4 611,60 $ (base 3 879,60 $), MSGA 87 400 $, 2e cotisation 428 $ ; AE Québec MRA 70 800 $, 1,29 % / 1,806 %, 913,32 $ / 1 278,65 $ ; RQAP 106 000 $, 455,80 $ / 638,12 $. Québec (chiffres relayés par le propriétaire, TP-1015.F 2027-01) : paliers 56 055 / 112 105 / 136 410 $ à 14 / 19 / 24 / 25,75 %, K 2 803 / 8 408 / 10 795, montant personnel de base 19 549 $, déduction pour travailleur 1 495 $ ; FSS, taux CNT et FDRCMO inchangés ; plafond CNT = maximum assurable = plafond RQAP (106 000 $, déduit, pas lu dans le TP-1015.G). `StatutoryRatesManager.jsx` : pour une année qui a des chiffres publiés et un propriétaire, bandeau `statutory.publishedHelp` + bouton `statutory.fillPublished` (`setTexts(dataToTexts(publié))`) : rien n'est enregistré sans « Enregistrer » (`set_statutory_rate_set`, `is_privileged()`, audit). Constat du 2026-12-12 (base, lecture seule) : `statutory_rate_sets` vide. Aucune migration, aucune fonction Edge. Tests : `published.test.js` (validation `validateRuleData`, K recalculés), `StatutoryRatesManager.test.jsx` (35 changements, barème enregistré = le publié). **À faire : le propriétaire enregistre le barème 2027 avant la 1re paie de 2027.**
 
 **V2.4.394 (technique).** Snapshot de la semaine : heures payées (demande du 2026-12-11 : un carré à 8h10 pour une journée payée 7h39 à cause du 1er trajet non payé). `buildWeekRows` (`week-rows.js`) : pour un profil `first_trip_unpaid` (pas contremaître ce jour-là, `profileOn`), `hours` = Départ → Fin moins `dayFirstTripUnpaidMinutes(dayJobs)` (règle du moteur : rien à partir de 65 km) ; la cellule garde `grossHours` et `unpaidTripMinutes`. Donc le carré, le total de la ligne et le fichier « Télécharger la semaine » (`week-export.js`, `downloads-hub.js`) montrent les heures payées ; le complément de 8 h du contremaître ne change pas. `WeekSnapshot.jsx` : heures soulignées en pointillé avec infobulle `live.week.firstTripTitle` (total entré, minutes retirées) et légende `live.week.legendFirstTrip`. Affichage seulement : aucune migration, aucune fonction Edge. Tests : `WeekSnapshot.test.jsx`.
 
