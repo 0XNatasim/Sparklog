@@ -17,7 +17,7 @@ export const ITEM_ALIASES = Object.freeze({
 
 const normalize = (value) => String(value || "")
   .normalize("NFD").replace(/[̀-ͯ]/g, "")
-  .toLowerCase().replace(/[^a-z0-9\-]+/g, " ").replace(/\s+/g, " ").trim();
+  .toLowerCase().replace(/[^a-z0-9-]+/g, " ").replace(/\s+/g, " ").trim();
 
 export function itemCode(name) {
   return ITEM_ALIASES[normalize(name)] || null;
@@ -73,4 +73,54 @@ export function installedTotals(itemLists) {
     }
   }
   return { known: [...byCode.values()], unknown: [...unknown.values()] };
+}
+
+// Choices offered when the capture cannot be read and the employee types the list: the names of the
+// Items tab first (known aliases), then the other products of the inventory list.
+export function manualItemChoices(equipmentNames) {
+  const fromAliases = Object.entries(ITEM_ALIASES).map(([alias, code]) => ({ code, name: canonicalEquipmentName(code, alias) }));
+  const taken = new Set(fromAliases.map((choice) => choice.code));
+  const others = Object.entries(equipmentNames || {})
+    .filter(([code]) => !taken.has(code))
+    .map(([code, name]) => ({ code, name }));
+  return [...fromAliases, ...others].sort((a, b) => a.name.localeCompare(b.name, "fr-CA"));
+}
+
+// The Items capture is required for a new field job of an employee who has the option, except a preset OT
+// (formation, réunion…) or the foreman's « CONTREMAÎTRE » sheet: no Field Service work order there.
+export function installedItemsRequired({ enabled, editId, officeEmployee, presetOt, foremanOt }) {
+  return Boolean(enabled) && !editId && !officeEmployee && !presetOt && !foremanOt;
+}
+
+export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
+
+// Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list.
+export async function saveInstalledItems(client, { jobId, items, fromCapture }) {
+  const payload = (items || []).slice(0, 40).map((item) => ({
+    code: item.code || null,
+    name: String(item.name || "").trim().slice(0, 120),
+    done: Math.max(0, Math.min(999, Math.round(Number(item.done) || 0))),
+    planned: Math.max(0, Math.min(999, Math.round(Number(item.planned) || 0))),
+  }));
+  const { data, error } = await client.rpc("save_job_installed_items", { p_job_id: jobId, p_items: payload, p_from_capture: fromCapture !== false });
+  if (error) throw error;
+  return data;
+}
+
+// Installed products of the jobs on screen (manager), by job id.
+export async function fetchInstalledItems(client, jobIds) {
+  const byJob = new Map();
+  const ids = [...new Set(jobIds || [])];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await client.from("job_installed_items")
+      .select("job_id, position, code, name, done, planned, from_capture")
+      .in("job_id", ids.slice(i, i + 200))
+      .order("position");
+    if (error) throw error;
+    for (const row of data || []) {
+      if (!byJob.has(row.job_id)) byJob.set(row.job_id, []);
+      byJob.get(row.job_id).push(row);
+    }
+  }
+  return byJob;
 }

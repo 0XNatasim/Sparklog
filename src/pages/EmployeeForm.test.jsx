@@ -11,7 +11,8 @@ import { createFakeSupabase } from "@/test/fake-supabase";
 
 const fr = (key, params) => String(dictionaries.fr[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ""));
 
-const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null }));
+const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null, ocrText: "" }));
+vi.mock("@/lib/work-order-ocr", async (importOriginal) => ({ ...(await importOriginal()), extractWorkOrderText: async () => state.ocrText }));
 vi.mock("@/supabaseClient", () => ({ get supabase() { return state.fake.client; } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state.auth }));
 vi.mock("@/components/AppShell", () => ({ default: ({ children }) => <div data-testid="shell">{children}</div> }));
@@ -52,6 +53,7 @@ function setup({ profile = {}, jobs = [], deadline = "23:59", path = "/form", sa
     },
     rpcs: {
       save_own_job: saveJob || ((call) => [{ id: "job-new", status: call.args.p_submit ? "submitted" : "saved", locked: false }]),
+      save_job_installed_items: (call) => call.args.p_items.length,
     },
   });
   return render(
@@ -453,5 +455,46 @@ describe("EmployeeForm — parking and autofill", () => {
     fireEvent.click(await screen.findByRole("button", { name: fr("form.autofillTip.dontShowAgain") }));
     expect(window.localStorage.getItem("autofill_tip_seen")).toBe("1");
     await waitFor(() => expect(screen.queryByRole("button", { name: fr("form.autofillTip.dontShowAgain") })).toBeNull());
+  });
+});
+
+describe("EmployeeForm — installed products (Items capture)", () => {
+  it("asks for the Items capture first, then the Bilan, blocks Save without it and sends the list after the save", async () => {
+    window.localStorage.setItem("autofill_tip_seen", "1");
+    state.ocrText = "Produits\n> 1/1 Passerelle Hilo\n> 7/7 Thermostat plinthe et\nconvecteur 4000W";
+    setup({ profile: { installed_items_capture: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(fr("form.missing.hint", { fields: fr("items.title") }))).toBeTruthy();
+
+    const bilanPicker = document.querySelector("input[type=file]");
+    const bilanClick = vi.spyOn(bilanPicker, "click").mockImplementation(() => {});
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.buttons.autofill") }));
+    await screen.findByText(fr("items.intro"));
+    expect(bilanClick).not.toHaveBeenCalled();
+    const itemsPicker = [...document.querySelectorAll("input[type=file]")].find((input) => input !== bilanPicker && input.closest("[role=dialog]"));
+    fireEvent.change(itemsPicker, { target: { files: [new File(["x"], "items.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText(fr("items.total", { count: 8 }));
+    fireEvent.click(screen.getByRole("button", { name: fr("items.next") }));
+    expect(bilanClick).toHaveBeenCalledTimes(1); // step 2: the Bilan capture
+    await screen.findByText(fr("items.attached", { count: 8 }));
+    expect(saveButton().disabled).toBe(false);
+
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("common.no") }));
+    await waitFor(() => expect(state.fake.rpcCalls("save_job_installed_items")).toHaveLength(1));
+    expect(state.fake.rpcCalls("save_job_installed_items")[0].args).toMatchObject({
+      p_job_id: "job-new", p_from_capture: true,
+      p_items: [{ code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { code: "EQ000016", done: 7, planned: 7 }],
+    });
+  });
+
+  it("does not ask for it on a preset OT", async () => {
+    setup({ profile: { installed_items_capture: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill({ ot: "FORMATION BRITTON" });
+    expect(saveButton().disabled).toBe(false);
   });
 });

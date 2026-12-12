@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/en";
-import { Camera, ClipboardList } from "lucide-react";
+import { Camera, ClipboardList, Package } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { hoursBetween, formatHours } from "../lib/time";
@@ -50,6 +50,8 @@ import { fetchJobNote, isForemanOt, saveJobNote } from "@/lib/foreman-reports";
 import { setProofDeclaredOt } from "@/lib/declared-ot";
 import { uploadNoteFiles } from "@/lib/note-files";
 import { dailyRegularMinutesFor } from "@/lib/payroll-calculations";
+import InstalledItemsDialog from "@/components/employee-form/InstalledItemsDialog";
+import { installedCount, installedItemsRequired, saveInstalledItems } from "@/lib/work-order-items";
 
 dayjs.locale("en");
 
@@ -139,6 +141,12 @@ export default function EmployeeForm() {
   const [workOrderProblems, setWorkOrderProblems] = useState([]);
   // profiles.km_apart_from_capture: this employee's km are typed by hand, not required on the screenshot.
   const [kmApartFromCapture, setKmApartFromCapture] = useState(false);
+  // profiles.installed_items_capture (0181): Auto-fill first asks for the Field Service « Items » capture.
+  // installedItems = { items, fromCapture, saved } once read (sent after the job is saved, like the foreman's note).
+  const [installedItemsEnabled, setInstalledItemsEnabled] = useState(false);
+  const [installedItems, setInstalledItems] = useState(null);
+  const [showItemsDialog, setShowItemsDialog] = useState(false);
+  const itemsFromAutofillRef = useRef(false);
   const presetLabels = usePresetWorkOrders();
   const [showWorkOrderCheck, setShowWorkOrderCheck] = useState(false);
   // Raw text of the last screenshot read, shown on demand in the check dialog so a misread can be
@@ -435,6 +443,13 @@ export default function EmployeeForm() {
     return () => window.clearTimeout(timeoutId);
   }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems]);
 
+  // Separate read: before migration 0181 the column does not exist and the option simply stays off.
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    supabase.from("profiles").select("installed_items_capture").eq("id", effectiveUserId).single()
+      .then(({ data, error }) => setInstalledItemsEnabled(!error && Boolean(data?.installed_items_capture)), () => undefined);
+  }, [effectiveUserId]);
+
   useEffect(() => {
     if (!effectiveUserId) return;
     supabase.from("profiles").select("role, parking_receipts_enabled, inventory_screenshots_enabled, first_trip_unpaid, ten_hour_days, km_apart_from_capture").eq("id", effectiveUserId).single().then(({ data, error }) => {
@@ -675,6 +690,17 @@ export default function EmployeeForm() {
           }
         } catch {
           setWarning(t("foremanNotes.errors.attachFailed"));
+        }
+      }
+
+      // The products installed (0181) follow the job: sent once it is saved. A failure keeps the list on the form for the
+      // next save and never fails the job.
+      if (installedItems && !installedItems.saved) {
+        try {
+          await saveInstalledItems(supabase, { jobId: savedJobId, items: installedItems.items, fromCapture: installedItems.fromCapture });
+          setInstalledItems({ ...installedItems, saved: true });
+        } catch {
+          setWarning(t("items.saveFailed"));
         }
       }
 
@@ -1192,6 +1218,10 @@ export default function EmployeeForm() {
   // stale screenshot problem (kept in the restored draft) must never block it.
   const presetOt = Boolean(matchPreset(ot, presetLabels));
   const workOrderBlocked = !editId && !presetOt && !foremanEmployee && workOrderProblems.length > 0;
+  const itemsRequired = installedItemsRequired({
+    enabled: installedItemsEnabled, editId, officeEmployee, presetOt, foremanOt: foremanEmployee && isForemanOt(ot),
+  });
+  const itemsMissing = itemsRequired && !installedItems;
 
   // Names of the required fields still empty, shown next to the disabled Save button.
   const missingFields = [
@@ -1202,16 +1232,26 @@ export default function EmployeeForm() {
     !fin && t("form.end"),
     !officeEmployee && String(km_aller).trim() === "" && t("form.kmTotal"),
     !parkingComplete && t("form.parking.title"),
+    itemsMissing && t("items.title"),
   ].filter(Boolean);
 
   // Autofill: the tip comes first until the employee asks not to see it again.
-  const openAutofill = () => {
+  const openBilan = () => {
     if (localStorage.getItem("autofill_tip_seen")) {
       imageInputRef.current?.click();
     } else {
       setAutofillTipPage(1);
       setShowAutofillTip(true);
     }
+  };
+  // With the « produits installés » option, the Items capture comes first, then the Bilan.
+  const openAutofill = () => {
+    if (itemsRequired && !installedItems) {
+      itemsFromAutofillRef.current = true;
+      setShowItemsDialog(true);
+      return;
+    }
+    openBilan();
   };
   const entryValues = { job_date, ot, depart, arrivee, fin, km_aller };
   const entrySetters = { job_date: setJobDate, ot: setOt, depart: setDepart, arrivee: setArrivee, fin: setFin, km_aller: setKmAller };
@@ -1289,6 +1329,18 @@ export default function EmployeeForm() {
                   className="hidden"
                   onChange={handleExtractFromImage}
                 />
+                {itemsRequired && (
+                  installedItems ? (
+                    <button type="button" className="w-full text-left text-sm font-medium text-success underline-offset-2 hover:underline" disabled={disableInputs} onClick={() => { itemsFromAutofillRef.current = false; setShowItemsDialog(true); }}>
+                      {t("items.attached", { count: installedCount(installedItems.items) })}
+                    </button>
+                  ) : (
+                    <Button type="button" variant="outline" className="h-10 w-full" disabled={disableInputs} onClick={() => { itemsFromAutofillRef.current = false; setShowItemsDialog(true); }}>
+                      <Package className="mr-2 h-4 w-4" />
+                      {t("items.button")}
+                    </Button>
+                  )
+                )}
               </>
             )}
 
@@ -1331,10 +1383,10 @@ export default function EmployeeForm() {
             <div className="space-y-2 pt-3">
               {(dirty || editId) && !locked && (
                 <>
-                  <Button type="button" className="h-12 w-full text-base font-semibold" disabled={disableInputs || !formComplete || workOrderBlocked} onClick={saveDraft}>
+                  <Button type="button" className="h-12 w-full text-base font-semibold" disabled={disableInputs || !formComplete || itemsMissing || workOrderBlocked} onClick={saveDraft}>
                     {saving ? t("common.saving") : t("form.buttons.save")}
                   </Button>
-                  {!formComplete && (
+                  {(!formComplete || itemsMissing) && (
                     <p className="text-center text-xs font-medium text-warning" role="status">
                       {t("form.missing.hint", { fields: missingFields.join(", ") })}
                     </p>
@@ -1373,6 +1425,22 @@ export default function EmployeeForm() {
           </CardContent>
         </Card>
       </div>
+      <InstalledItemsDialog
+        t={t}
+        open={showItemsDialog}
+        onOpenChange={setShowItemsDialog}
+        extractText={extractWorkOrderText}
+        initial={installedItems}
+        onDone={({ items, fromCapture }) => {
+          const fromAutofill = itemsFromAutofillRef.current;
+          itemsFromAutofillRef.current = false;
+          setInstalledItems({ items, fromCapture, saved: false });
+          setShowItemsDialog(false);
+          setDirty(true);
+          // First time through Auto-fill: the Bilan capture follows (step 2 of 2).
+          if (fromAutofill && !fromScreenshot) openBilan();
+        }}
+      />
       <AutofillTipDialog
         t={t}
         open={showAutofillTip}
