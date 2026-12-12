@@ -75,17 +75,6 @@ export function installedTotals(itemLists) {
   return { known: [...byCode.values()], unknown: [...unknown.values()] };
 }
 
-// Choices offered when the capture cannot be read and the employee types the list: the names of the
-// Items tab first (known aliases), then the other products of the inventory list.
-export function manualItemChoices(equipmentNames) {
-  const fromAliases = Object.entries(ITEM_ALIASES).map(([alias, code]) => ({ code, name: canonicalEquipmentName(code, alias) }));
-  const taken = new Set(fromAliases.map((choice) => choice.code));
-  const others = Object.entries(equipmentNames || {})
-    .filter(([code]) => !taken.has(code))
-    .map(([code, name]) => ({ code, name }));
-  return [...fromAliases, ...others].sort((a, b) => a.name.localeCompare(b.name, "fr-CA"));
-}
-
 // The Items capture is required for a new field job of an employee who has the option, except a preset OT
 // (formation, réunion…) or the foreman's « CONTREMAÎTRE » sheet: no Field Service work order there.
 export function installedItemsRequired({ enabled, editId, officeEmployee, presetOt, foremanOt }) {
@@ -94,15 +83,16 @@ export function installedItemsRequired({ enabled, editId, officeEmployee, preset
 
 export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
 
-// Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list.
-export async function saveInstalledItems(client, { jobId, items, fromCapture }) {
+// Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
+// the capture: no typed list and no correction (decision of 2026-12-12).
+export async function saveInstalledItems(client, { jobId, items }) {
   const payload = (items || []).slice(0, 40).map((item) => ({
     code: item.code || null,
     name: String(item.name || "").trim().slice(0, 120),
     done: Math.max(0, Math.min(999, Math.round(Number(item.done) || 0))),
     planned: Math.max(0, Math.min(999, Math.round(Number(item.planned) || 0))),
   }));
-  const { data, error } = await client.rpc("save_job_installed_items", { p_job_id: jobId, p_items: payload, p_from_capture: fromCapture !== false });
+  const { data, error } = await client.rpc("save_job_installed_items", { p_job_id: jobId, p_items: payload, p_from_capture: true });
   if (error) throw error;
   return data;
 }

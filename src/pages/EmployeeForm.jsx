@@ -697,7 +697,7 @@ export default function EmployeeForm() {
       // next save and never fails the job.
       if (installedItems && !installedItems.saved) {
         try {
-          await saveInstalledItems(supabase, { jobId: savedJobId, items: installedItems.items, fromCapture: installedItems.fromCapture });
+          await saveInstalledItems(supabase, { jobId: savedJobId, items: installedItems.items });
           setInstalledItems({ ...installedItems, saved: true });
         } catch {
           setWarning(t("items.saveFailed"));

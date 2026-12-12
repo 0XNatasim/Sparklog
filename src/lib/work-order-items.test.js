@@ -32,6 +32,11 @@ describe("parseWorkOrderItems", () => {
     expect(items[1].shownName).toBe("Thermostat plinthe et convecteur 4000W");
   });
 
+  it("keeps a listed product that was not installed (0/1)", () => {
+    const items = parseWorkOrderItems("Produits\n> 1/1 Passerelle Hilo\n> 0/1 Sonde pour CEE");
+    expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000017", 1, 1], ["EQ000031", 0, 1]]);
+  });
+
   it("reads a fraction on its own line, before the name", () => {
     const items = parseWorkOrderItems("7 / 7\nThermostat plinthe et\nconvecteur 4000W\n0/2\nPasserelle Hilo");
     expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000016", 7, 7], ["EQ000017", 0, 2]]);
@@ -63,8 +68,7 @@ describe("installedTotals", () => {
 });
 
 describe("installed items helpers", async () => {
-  const { installedItemsRequired, manualItemChoices, installedCount, saveInstalledItems } = await import("./work-order-items");
-  const { EQUIPMENT_NAMES } = await import("./equipment-names");
+  const { installedItemsRequired, installedCount, saveInstalledItems } = await import("./work-order-items");
 
   it("is required only for a new field job of an employee with the option", () => {
     expect(installedItemsRequired({ enabled: true })).toBe(true);
@@ -75,17 +79,12 @@ describe("installed items helpers", async () => {
     expect(installedItemsRequired({ enabled: true, officeEmployee: true })).toBe(false);
   });
 
-  it("offers every inventory product once for a typed list", () => {
-    const choices = manualItemChoices(EQUIPMENT_NAMES);
-    expect(new Set(choices.map((c) => c.code)).size).toBe(Object.keys(EQUIPMENT_NAMES).length);
-  });
-
   it("counts installed units and sends a clean list", async () => {
     expect(installedCount([{ done: 7 }, { done: 1 }])).toBe(8);
     const rpc = vi.fn().mockResolvedValue({ data: 1, error: null });
-    await saveInstalledItems({ rpc }, { jobId: "j1", items: [{ code: "EQ000016", name: " Thermostat ", done: "7", planned: 7, extra: 1 }], fromCapture: false });
+    await saveInstalledItems({ rpc }, { jobId: "j1", items: [{ code: "EQ000016", name: " Thermostat ", done: "7", planned: 7, extra: 1 }] });
     expect(rpc).toHaveBeenCalledWith("save_job_installed_items", {
-      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }], p_from_capture: false,
+      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }], p_from_capture: true,
     });
   });
 

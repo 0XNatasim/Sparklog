@@ -15,31 +15,37 @@ const pick = (container) => fireEvent.change(container.ownerDocument.querySelect
 afterEach(cleanup);
 
 describe("InstalledItemsDialog", () => {
-  it("explains with an example, reads the capture, lets the employee correct a quantity", async () => {
+  it("explains with an example, shows the quantities as read (0/1 included), no input to correct", async () => {
     const onDone = vi.fn();
-    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => SCREEN} onDone={onDone} />);
+    const screenText = `${SCREEN}\n> 0/1 Sonde pour CEE`;
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => screenText} onDone={onDone} />);
     expect(screen.getByText(/onglet « Items »/)).toBeTruthy();
     expect(screen.getByAltText(t("items.exampleAlt")).getAttribute("src")).toBe("/items-example.webp");
     pick(container);
     await waitFor(() => expect(screen.getByText("Thermostat plinthe et convecteur 4000W")).toBeTruthy());
+    expect(screen.getByText("7/7")).toBeTruthy();
+    expect(screen.getByText("0/1")).toBeTruthy();
     expect(screen.getByText("Total installé : 8")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Quantité installée : Thermostat plinthe et convecteur 4000W"), { target: { value: "6" } });
+    expect(container.ownerDocument.querySelector("input[type=number]")).toBeNull();
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith({
       fromCapture: true,
-      items: [expect.objectContaining({ code: "EQ000017", done: 1 }), expect.objectContaining({ code: "EQ000016", done: 6, planned: 7 })],
+      items: [
+        expect.objectContaining({ code: "EQ000017", done: 1 }),
+        expect.objectContaining({ code: "EQ000016", done: 7, planned: 7 }),
+        expect.objectContaining({ code: "EQ000031", done: 0, planned: 1 }),
+      ],
     });
   });
 
-  it("offers to type the quantities when nothing can be read", async () => {
+  it("only offers to take the capture again when nothing can be read", async () => {
     const onDone = vi.fn();
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "rien"} onDone={onDone} />);
     pick(container);
     await waitFor(() => expect(screen.getByText("Aucun produit trouvé sur cette capture.")).toBeTruthy());
-    fireEvent.click(screen.getByText("Entrer les quantités"));
-    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Quantité installée : Passerelle Hilo"), { target: { value: "2" } });
-    fireEvent.click(screen.getByText("Continuer"));
-    expect(onDone).toHaveBeenCalledWith({ fromCapture: false, items: [expect.objectContaining({ code: "EQ000017", done: 2, planned: 2 })] });
+    expect(screen.getByText("Reprendre la capture")).toBeTruthy();
+    expect(screen.queryByText("Continuer")).toBeNull();
+    expect(screen.queryByText(/Entrer/)).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

@@ -51,8 +51,8 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
           <span
             className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
             title={[
-              t(installedItems.some((item) => item.from_capture === false) ? "items.typedByHand" : "items.fromCapture"),
-              ...installedItems.map((item) => `${item.done} × ${item.name}`),
+              t("items.fromCapture"),
+              ...installedItems.map((item) => `${item.done}/${item.planned} ${item.name}`),
             ].join("\n")}
             aria-label={t("items.cardLabel", { count: installedItems.reduce((sum, item) => sum + (Number(item.done) || 0), 0) })}
           >
