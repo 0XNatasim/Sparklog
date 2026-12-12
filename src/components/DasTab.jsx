@@ -5,7 +5,8 @@ import { supabase } from "../supabaseClient";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { computeEmployeeWeekTalon, snapshotFromRow } from "@/payroll";
+import { openingLookup } from "@/lib/employer-cost";
+import { computeEmployeeWeekTalon } from "@/payroll";
 import { weekEndingSaturdayD, weekStartSundayD, ccqWeekNumber } from "@/lib/ccq-week";
 import { isSubcontractorRole } from "@/lib/roles";
 import { isFixedPayWeek, isPayrollEmployee } from "@/lib/fixed-pay";
@@ -42,8 +43,7 @@ export default function DasTab({ messier = false }) {
   const t = useT();
   const [employees, setEmployees] = useState([]);
   const [jobsByEmp, setJobsByEmp] = useState(new Map());
-  const [seedByEmp, setSeedByEmp] = useState(new Map());
-  const [ledgerByEmp, setLedgerByEmp] = useState(new Map());
+  const [openingRows, setOpeningRows] = useState({ ledger: [], seeds: [] }); // every pay year, for openingFor
   const [roundingByEmp, setRoundingByEmp] = useState(new Map()); // day-rounding counters
   const [weekKeys, setWeekKeys] = useState([]); // [{key,start,end,weekNo}] newest first
   const [period, setPeriod] = useState("month"); // "month" | "week"
@@ -62,8 +62,8 @@ export default function DasTab({ messier = false }) {
         const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, { data: seeds }, { data: ledgers }, rounding] = await Promise.all([
           supabase.from("profiles").select("id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
           fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status").gte("job_date", since).order("id")),
-          supabase.from("payroll_ytd").select("*").eq("tax_year", 2026),
-          fetchAllRows(() => supabase.from("payroll_period_ledger").select("*").eq("tax_year", 2026).order("period_end", { ascending: true }).order("user_id")),
+          supabase.from("payroll_ytd").select("*"),
+          fetchAllRows(() => supabase.from("payroll_period_ledger").select("*").order("period_end", { ascending: true }).order("user_id")),
           loadDayRounding(),
         ]);
         if (pErr) throw pErr;
@@ -84,12 +84,7 @@ export default function DasTab({ messier = false }) {
         });
         setJobsByEmp(jByE);
 
-        const sByE = new Map();
-        (seeds || []).forEach((r) => sByE.set(r.user_id, r));
-        setSeedByEmp(sByE);
-        const lByE = new Map();
-        (ledgers || []).forEach((r) => { if (!lByE.has(r.user_id)) lByE.set(r.user_id, []); lByE.get(r.user_id).push(r); });
-        setLedgerByEmp(lByE);
+        setOpeningRows({ ledger: ledgers || [], seeds: seeds || [] });
         setRoundingByEmp(rounding);
 
         const wk = [...weeks.values()].sort((a, b) => (a.key < b.key ? 1 : -1));
@@ -118,12 +113,10 @@ export default function DasTab({ messier = false }) {
     return weekKeys.filter((w) => payMonthOf(w.end) === selectedMonth);
   }, [period, weekKeys, selectedWeek, selectedMonth]);
 
-  const openingFor = useCallback((userId, weekStart) => {
-    const before = (ledgerByEmp.get(userId) || [])
-      .filter((r) => r.period_end && dayjs(r.period_end).isBefore(weekStart))
-      .sort((a, b) => (a.period_end < b.period_end ? 1 : -1));
-    return snapshotFromRow(before[0] || seedByEmp.get(userId) || null);
-  }, [ledgerByEmp, seedByEmp]);
+  // Opening balance at a week start: the last comptabilisé week of the same pay year (pay date = week
+  // end + 5 days), else that year's seed — a new pay year starts at zero (openingLookup).
+  const openingLookupFn = useMemo(() => openingLookup(openingRows), [openingRows]);
+  const openingFor = useCallback((userId, weekStart) => openingLookupFn(userId, dayjs(weekStart).format("YYYY-MM-DD")), [openingLookupFn]);
 
   const payrollEmployees = useMemo(() => employees.filter((e) => isPayrollEmployee(e, taxProfiles.get(e.id))), [employees, taxProfiles]);
 

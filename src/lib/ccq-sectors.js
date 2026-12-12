@@ -3,11 +3,14 @@
 // benefits and the monthly CCQ report still apply the institutionnel-commercial rules to every sheet.
 export const DEFAULT_SECTOR = "IC";
 
+// `rateSector` = the sectorId of the CCQ wage-rate service (www.ccq.org/api/wagerates/Rates), read on 2026-12-11
+// for the electrician (occupation 220): C = institutionnel et commercial, B = industriel, D = résidentiel,
+// A = génie civil et voirie. `defaultAnnex` = the general-rule annex of the sector (day work).
 export const CCQ_SECTORS = [
-  { code: "IC", labelKey: "sectors.IC", shortKey: "sectors.short.IC" },
-  { code: "IND", labelKey: "sectors.IND", shortKey: "sectors.short.IND" },
-  { code: "RES", labelKey: "sectors.RES", shortKey: "sectors.short.RES" },
-  { code: "GCV", labelKey: "sectors.GCV", shortKey: "sectors.short.GCV" },
+  { code: "IC", labelKey: "sectors.IC", shortKey: "sectors.short.IC", rateSector: "C", defaultAnnex: "C3" },
+  { code: "IND", labelKey: "sectors.IND", shortKey: "sectors.short.IND", rateSector: "B", defaultAnnex: "B3" },
+  { code: "RES", labelKey: "sectors.RES", shortKey: "sectors.short.RES", rateSector: "D", defaultAnnex: "R" },
+  { code: "GCV", labelKey: "sectors.GCV", shortKey: "sectors.short.GCV", rateSector: "A", defaultAnnex: "D3" },
 ];
 
 export const SECTOR_CODES = CCQ_SECTORS.map((sector) => sector.code);
@@ -32,4 +35,19 @@ export async function saveJobSector(client, jobId, sector) {
   const { data, error } = await client.from("jobs").update({ sector }).eq("id", jobId).select("id, sector, updated_at").single();
   if (error) throw error;
   return data;
+}
+
+function sectorEntry(value) {
+  const code = sectorOf(value);
+  return CCQ_SECTORS.find((sector) => sector.code === code);
+}
+
+// The sectorId to send to the CCQ wage-rate service for a Sparklog sector (empty / unknown = IC = "C").
+export function ccqRateSectorOf(value) {
+  return sectorEntry(value).rateSector;
+}
+
+// The general-rule annex of a sector (C3, B3, R, D3).
+export function sectorDefaultAnnex(value) {
+  return sectorEntry(value).defaultAnnex;
 }

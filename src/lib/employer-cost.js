@@ -4,6 +4,7 @@
 // summary all read it, so their totals agree with the talons. ⚠️ Draft rule set: an estimate.
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { computeEmployeeWeekTalon, DEFAULT_EMPLOYER, snapshotFromRow } from "@/payroll/employee-week";
+import { payrollBaseRate } from "@/payroll/ccq-wages";
 import { isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
@@ -231,7 +232,7 @@ export function costsByEmployee(rows, profiles = []) {
         userId: r.userId,
         name: profile?.full_name || profile?.email || String(r.userId).slice(0, 8),
         category: r.category, fixedPay: false, weeks: 0,
-        hasRate: n(profile?.hourly_rate) > 0,
+        hasRate: n(payrollBaseRate(profile, r.weekStart || null).rate) > 0,
         hasLevel: Boolean(LEVEL_RATE_KEY[profile?.apprentice_level]),
         premium: n(profile?.team_leader_premium) + n(profile?.team_leader_premium_ccq),
         regularMinutes: 0, overtimeMinutes: 0, returnNoBenefitMinutes: 0,

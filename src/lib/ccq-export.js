@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { calculatePayrollEntriesFor, roundHours } from "./payroll-calculations";
+import { payrollBaseRate } from "../payroll/ccq-wages.js";
 
 const COMMERCIAL_SECTOR_CODE = "C";
 const ELECTRICIAN_TRADE_CODE = "220";
@@ -55,7 +56,8 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
         region: profile.work_region || null,
         annexe: formatAppendixCode(profile.wage_schedule),
         union: profile.union_association || null,
-        tauxHoraire: profile.hourly_rate == null ? null : Number(profile.hourly_rate),
+        // CCQ rate of the week (« CCQ seulement », src/payroll/ccq-wages.js), like the talons.
+        tauxHoraire: payrollBaseRate(profile, job.job_date).rate || null,
         heuresRegulieres: 0,
         heuresSup50: 0,
         heuresSup100: 0,

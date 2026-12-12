@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, engineYtdFromOpening } from "@/payroll";
+import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -19,6 +19,8 @@ import { payDateFor } from "@/lib/paystub";
 import PayStubPrint from "@/components/PayStubPrint";
 import { useT } from "@/lib/use-t";
 import { isClosedBeforeSparklog } from "@/lib/payroll-opening";
+import { payYearOfWeek, weekEndOf } from "@/lib/payroll-week";
+import { payYearForWeek, resolveTaxYear } from "@/payroll/rules/rule-overrides";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { isSubcontractorRole } from "@/lib/roles";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
@@ -26,7 +28,7 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { usePayrollSettings } from "@/lib/payroll-settings";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 
-const TAX_YEAR = 2026;
+const TAX_YEAR = 2026; // year of the opening seed (payroll_ytd); weeks follow their own pay year
 
 // CCQ week (Sunday → Saturday) keyed by the ending Saturday.
 function ccqWeek(dateStr) {
@@ -333,7 +335,7 @@ export default function PayrollEngineTester({ messier = false }) {
       // has the « prime majorée en temps sup. » option.
       setPay((s) => ({
         ...s,
-        baseRate: Number(profile.hourly_rate) || 0,
+        baseRate: payrollBaseRate(profile, dayjs().format("YYYY-MM-DD")).rate, // CCQ employee: CCQ rate (« CCQ seulement »)
         premium: Number(profile.team_leader_premium) || 0,
         ccqPremium: Number(profile.team_leader_premium_ccq) || 0,
         premiumOnOvertime: Boolean(profile.team_leader_premium_overtime),
@@ -402,7 +404,7 @@ export default function PayrollEngineTester({ messier = false }) {
     // Opening seed (pre-SparkLog balances) + the per-week ledger (snapshots).
     const [{ data, error }, { data: ledgerRows, error: ledgerErr }] = await Promise.all([
       supabase.from("payroll_ytd").select("*").eq("user_id", id).eq("tax_year", TAX_YEAR).maybeSingle(),
-      supabase.from("payroll_period_ledger").select("*").eq("user_id", id).eq("tax_year", TAX_YEAR).order("period_end", { ascending: true }),
+      supabase.from("payroll_period_ledger").select("*").eq("user_id", id).order("period_end", { ascending: true }),
     ]);
     if (error) { setSaveState({ status: "error", message: error.message }); setYtd({ ...EMPTY_YTD }); setSeed({ ...EMPTY_YTD }); setAsOfDate(""); return; }
     const seedSnap = data ? ledgerRowToSnapshot(data) : { ...EMPTY_YTD };
@@ -410,7 +412,7 @@ export default function PayrollEngineTester({ messier = false }) {
     setSeed(seedSnap); setSeedDate(seedAsOf); setSeedLocked(!!data); // a saved seed is locked
     setYtd(seedSnap); setAsOfDate(seedAsOf);
     setLedger(ledgerErr ? [] : (ledgerRows || []).map((r) => ({
-      periodEnd: r.period_end, periodStart: r.period_start, snapshot: ledgerRowToSnapshot(r),
+      periodEnd: r.period_end, periodStart: r.period_start, taxYear: Number(r.tax_year) || payYearOfWeek(r.period_end), snapshot: ledgerRowToSnapshot(r),
     })));
     setSeqByEnd(ledgerErr ? {} : Object.fromEntries((ledgerRows || []).filter((r) => r.talon_seq != null).map((r) => [r.period_end, r.talon_seq])));
     setTalonRef("");
@@ -421,11 +423,14 @@ export default function PayrollEngineTester({ messier = false }) {
 
   // Opening balance for a week = the latest ledger snapshot ending BEFORE the week
   // starts, else the seed. Returns { snapshot, date }.
+  // Cumulatives restart with each pay year (pay date = week end + 5 days): a 2027 week never opens on 2026.
   function openingForWeekStart(weekStart) {
+    const payYear = payYearOfWeek(weekEndOf(dayjs(weekStart).format("YYYY-MM-DD")));
     const before = ledger
-      .filter((r) => !r.virtual && r.periodEnd && dayjs(r.periodEnd).isBefore(weekStart))
+      .filter((r) => !r.virtual && r.periodEnd && dayjs(r.periodEnd).isBefore(weekStart) && (r.taxYear || payYearOfWeek(r.periodEnd)) === payYear)
       .sort((a, b) => (a.periodEnd < b.periodEnd ? 1 : -1));
     if (before.length) return { snapshot: before[0].snapshot, date: before[0].periodEnd };
+    if (payYear !== TAX_YEAR) return { snapshot: { ...EMPTY_YTD }, date: "" };
     return { snapshot: seed, date: seedDate };
   }
 
@@ -469,7 +474,7 @@ export default function PayrollEngineTester({ messier = false }) {
   async function saveLedgerRow(closing, periodEnd, periodStart, talonSeq, importedTalon) {
     const num = (v) => Number(v) || 0;
     const { error } = await supabase.from("payroll_period_ledger").upsert({
-      user_id: selectedId, tax_year: TAX_YEAR, period_end: periodEnd, period_start: periodStart || null,
+      user_id: selectedId, tax_year: payYearOfWeek(periodEnd), period_end: periodEnd, period_start: periodStart || null,
       talon_seq: talonSeq ?? null,
       ...(importedTalon ? { imported_talon: importedTalon } : {}),
       ...Object.fromEntries(YTD_ALL.map(([k, col]) => [col, num(closing[k])])),
@@ -538,7 +543,7 @@ export default function PayrollEngineTester({ messier = false }) {
     // Replace/insert the row in local ledger state, keep sorted by period end.
     setLedger((rows) => {
       const others = rows.filter((r) => r.periodEnd !== periodEnd);
-      return [...others, { periodEnd, periodStart, snapshot: closing }].sort((x, y) => (x.periodEnd < y.periodEnd ? -1 : 1));
+      return [...others, { periodEnd, periodStart, taxYear: payYearOfWeek(periodEnd), snapshot: closing }].sort((x, y) => (x.periodEnd < y.periodEnd ? -1 : 1));
     });
     setSeqByEnd((m) => ({ ...m, [periodEnd]: talonSeq }));
     setTalonRef(formatTalonRef(talonSeq));
@@ -562,7 +567,10 @@ export default function PayrollEngineTester({ messier = false }) {
     if (!w) return;
     const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
     setFrequency("weekly");
-    setPay((s) => ({ ...s, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay) }));
+    // The base rate of the week: a CCQ employee takes the CCQ rate in force that week, like the talons.
+    const weekProfile = employees.find((e) => e.id === selectedId);
+    const weekRate = weekProfile ? { baseRate: payrollBaseRate(weekProfile, w.start).rate } : {};
+    setPay((s) => ({ ...s, ...weekRate, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay) }));
     const opening = openingForWeekStart(w.start);
     setYtd(opening.snapshot);
     setAsOfDate(opening.date);
@@ -652,7 +660,7 @@ export default function PayrollEngineTester({ messier = false }) {
       setTestRates((s) => ({ ...s, enabled: true, safety: String(p.safety), social: String(p.social), pensionPerHour: String(p.pensionPerHour), unionDues: "" }));
     } else {
       const profile = employees.find((e) => e.id === selectedId);
-      const p = afterPreset({ baseRate: Number(profile?.hourly_rate) || 50.79 });
+      const p = afterPreset({ baseRate: (profile && payrollBaseRate(profile, dayjs().format("YYYY-MM-DD")).rate) || 50.79 });
       setPay((s) => ({ ...s, baseRate: p.baseRate, premium: p.premium }));
       setCcq((s) => ({
         ...s, vacationRatePct: p.vacationPct, medicTaxPct: p.medicTaxPct,
@@ -818,7 +826,8 @@ export default function PayrollEngineTester({ messier = false }) {
     setReimb({ km: kmReimb, phone: phoneReimb, storage: storageReimb, other: otherReimb, safety: safetyEquip, total: kmReimb + phoneReimb + storageReimb + otherReimb + safetyEquip });
 
     setResult(calculatePayroll({
-      taxYear: 2026,
+      // Tax tables of the week's pay year (last published year when that year's scale is not entered yet).
+      taxYear: resolveTaxYear(payYearForWeek(dayjs(currentPeriodEnd()).subtract(6, "day").format("YYYY-MM-DD"))).taxYear,
       provinceOfEmployment: "QC",
       payPeriod: { frequency },
       employee: {

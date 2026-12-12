@@ -8,6 +8,7 @@
 // Import the engine modules directly, not through ./index.js: index.js re-exports this
 // file, and the cycle breaks chunk ordering once pages are code-split.
 import { calculatePayroll } from "./engine/calculatePayroll.js";
+import { payrollBaseRate } from "./ccq-wages.js";
 import { computeCcqBenefits, computeCcqLevies, vacationableWage, employeePensionRateFor, CCQ_ELECTRICIAN_IC_C3 } from "./ccq-benefits.js";
 import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
@@ -87,7 +88,8 @@ export function snapshotFromRow(row) {
 // Coûts, Semaine/mois and the printed summary use it so their 13 % equals the talons' to the
 // cent. Fixed weekly pay and non-CCQ roles have no indemnity (the callers skip them).
 export function weekCongesIndemnity({ profile, jobs, messierMethod = false, holidayDates = [], rounding = null }) {
-  const base = Number(profile?.hourly_rate) || 0;
+  const weekDate = (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null);
+  const base = payrollBaseRate(profile, weekDate).rate;
   const entries = calculatePayrollEntriesFor(jobs || [], profile, { messierMethod, holidayDates, rounding });
   let regMin = 0, ot50 = 0, ot100 = 0;
   for (const e of entries.values()) {
@@ -140,7 +142,9 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   // Pay-week date used to pick the dated union-dues rule. Explicit wins; else the
   // earliest job_date in the set (any day of a CCQ week resolves the same rule window).
   const payWeekDate = weekDate || (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null) || undefined;
-  const base = Number(profile?.hourly_rate) || 0;
+  // CCQ employee: the CCQ rate of the week (level, annex, date), never the profile's (ccq-wages.js).
+  const rateInfo = payrollBaseRate(profile, payWeekDate);
+  const base = rateInfo.rate;
   const prem = Number(profile?.team_leader_premium) || 0;
   const ccqPremium = Number(profile?.team_leader_premium_ccq) || 0;
   const premiumOnOvertime = Boolean(profile?.team_leader_premium_overtime);
@@ -167,7 +171,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60, returnNbHours = retNb / 60;
 
   const pay = {
-    regularHours, baseRate: base, premium: prem, ccqPremium, premiumOnOvertime, ot150Hours, ot200Hours, returnNbHours,
+    regularHours, baseRate: base, rateSource: rateInfo.source, rateAsOf: rateInfo.asOf, premium: prem, ccqPremium, premiumOnOvertime, ot150Hours, ot200Hours, returnNbHours,
     km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0, eiExempt: Boolean(taxProfile?.eiExempt),
     rrqExempt: Boolean(taxProfile?.rrqExempt),
   };
@@ -211,9 +215,15 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const safety = ccqAmounts.safetyEquipment || 0;
   const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, safety, total: kmReimb + phoneReimb + storageReimb + safety };
 
-  const result = runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate });
+  const result = withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo);
 
   return { result, ccqAmounts, reimb, pay, hours: { regularHours, ot150Hours, ot200Hours, returnNbHours, totalKm, totalHours } };
+}
+
+// A CCQ employee whose CCQ rate is unknown for the week is paid at the profile's rate, and the talon says so.
+function withRateReview(result, rateInfo) {
+  if (!rateInfo?.reviewReason) return result;
+  return { ...result, requiresReview: true, reviewReasons: [...(result.reviewReasons || []), rateInfo.reviewReason] };
 }
 
 function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual = 0, baseAdjustments, payWeekDate }) {
@@ -249,10 +259,11 @@ function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDu
 
 // Fixed weekly pay: one « Régulier à taux horaire » line (the hours at the base rate, `baseOnlyHours`,
 // so the stub's 4 % « Vacances » record line follows it), statutory deductions only (no CCQ layer).
+// Fixed pay is an arrangement outside the CCQ layer: it keeps the rate of the profile (not the CCQ rate).
 function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate }) {
   const base = Number(profile?.hourly_rate) || 0;
   const pay = {
-    regularHours: 0, baseOnlyHours: fixedHours, baseRate: base, premium: 0, ccqPremium: 0, premiumOnOvertime: false,
+    regularHours: 0, baseOnlyHours: fixedHours, baseRate: base, rateSource: "profile", rateAsOf: null, premium: 0, ccqPremium: 0, premiumOnOvertime: false,
     ot150Hours: 0, ot200Hours: 0, returnNbHours: 0, km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0,
     fixedPay: true, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
   };

@@ -8,7 +8,10 @@ import { buildCalculTalon } from "@/lib/calcul-talon";
 import { isFixedPayWeek, isPayrollEmployee } from "@/lib/fixed-pay";
 import { isClosedBeforeSparklog } from "@/lib/payroll-opening";
 
-export const TAX_YEAR = 2026; // same constant as Calcul / Talons / DAS
+// The pay year of a week follows its pay date (the Thursday after the Saturday), like the DAS, the
+// printed summary and the talon's tax tables (payYearForWeek): the week of Dec 27 2026 → Jan 2 2027 is
+// paid on Jan 7 2027, so it opens 2027 with zero cumulatives.
+export const FIRST_PAY_YEAR = 2026; // Sparklog's first year (opened by the Dynacom cumulative)
 const LEDGER_COLUMNS = [...YTD_COLUMN_TO_KEY, ...YTD_CCQ_COLUMN_TO_KEY];
 const PENDING = new Set(["submitted", "updated"]);
 
@@ -45,6 +48,18 @@ export function lastCompletedWeekEnd(today) {
   return addDays(weekEndOf(today), -7);
 }
 
+// Pay year of the week that ends on `weekEnd` (its pay date's year).
+export function payYearOfWeek(weekEnd) {
+  return Number(addDays(weekEndOf(weekEnd), 5).slice(0, 4));
+}
+
+// First day (Sunday) of the first week paid in `year`: the week whose pay date is the first one of the year.
+export function payYearStart(year) {
+  let end = weekEndOf(`${year - 1}-12-27`);
+  if (payYearOfWeek(end) < year) end = addDays(end, 7);
+  return addDays(end, -6);
+}
+
 export function weekBounds(end) {
   return { start: addDays(end, -6), end, payDate: addDays(end, 5) };
 }
@@ -55,6 +70,10 @@ export function weekBounds(end) {
 //   compute(profile, approvedJobs, opening) → computeEmployeeWeekTalon(...) result.
 export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUser = new Map(), seedByUser = new Map(), taxProfiles = new Map(), compute }) {
   const { start, end } = weekBounds(weekEnd);
+  // Cumulatives restart each pay year: only this year's ledger rows and jobs chain into the week.
+  const payYear = payYearOfWeek(end);
+  const yearStart = payYearStart(payYear);
+  const sameYear = (row) => row.tax_year == null || Number(row.tax_year) === payYear;
   const byUser = new Map();
   for (const job of jobs) {
     if (!byUser.has(job.user_id)) byUser.set(job.user_id, []);
@@ -73,19 +92,20 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
     const approved = weekJobs.filter((job) => job.status === "approved");
     const toApprove = weekJobs.filter((job) => PENDING.has(job.status)).length;
     const notSubmitted = weekJobs.filter((job) => job.status === "saved").length;
-    const ledger = (ledgerByUser.get(profile.id) || []).slice().sort((a, b) => String(a.period_end).localeCompare(String(b.period_end)));
+    const ledger = (ledgerByUser.get(profile.id) || []).filter(sameYear).sort((a, b) => String(a.period_end).localeCompare(String(b.period_end)));
     const posted = ledger.find((row) => row.period_end === end) || null;
     const before = ledger.filter((row) => row.period_end < start);
     const lastBefore = before[before.length - 1] || null;
-    const seed = seedByUser.get(profile.id) || null;
+    const seedRow = seedByUser.get(profile.id) || null;
+    const seed = seedRow && sameYear(seedRow) ? seedRow : null;
     const opening = snapshotFromRow(lastBefore || seed);
 
     // Cumulatives chain week to week: an earlier week with approved work must be posted first,
     // and a later posted week means this one can no longer be inserted behind it.
-    const anchor = lastBefore?.period_end || seed?.as_of_date || "";
+    const anchor = lastBefore?.period_end || seed?.as_of_date || (payYear > FIRST_PAY_YEAR ? addDays(yearStart, -1) : "");
     const postedEnds = new Set(ledger.map((row) => row.period_end));
     const earlier = new Set(all
-      .filter((job) => job.status === "approved" && job.job_date < start && (!anchor || job.job_date > anchor))
+      .filter((job) => job.status === "approved" && job.job_date >= yearStart && job.job_date < start && (!anchor || job.job_date > anchor))
       .map((job) => weekEndOf(job.job_date)));
     if (fixed) for (const weekKey of fixedPayWeeksBetween(taxProfile, anchor, addDays(end, -7))) earlier.add(weekKey);
     const earlierUnposted = [...earlier].filter((weekKey) => !postedEnds.has(weekKey)).sort();
@@ -122,7 +142,8 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
       posted,
       opening,
       talon,
-      noOpening: !lastBefore && !seed,
+      // A later pay year legitimately opens at zero; only Sparklog's first year needs a cumulative.
+      noOpening: payYear === FIRST_PAY_YEAR && !lastBefore && !seed,
       noTaxProfile: !taxProfiles.get(profile.id),
       hours: n(talon?.hours?.totalHours) + n(talon?.hours?.returnNbHours),
       gross: n(result?.gross?.total),
@@ -175,7 +196,7 @@ export function ledgerRowFor({ row, weekEnd, weekNo, talonSeq, keepsRealStub = f
   });
   return {
     user_id: row.profile.id,
-    tax_year: TAX_YEAR,
+    tax_year: payYearOfWeek(end),
     period_end: end,
     period_start: start,
     talon_seq: talonSeq ?? null,
