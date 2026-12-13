@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.398 (2026-12-12).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.400 (2026-12-13).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.400 — Team › Statistics.** A new « Statistics » entry in the Team group of the manager menu shows the Stats tab of the Google Sheet computed from the jobs in Sparklog: key figures (hours, jobs, km, average job, route %, field efficiency, hours past 8 h, alerts, quality), trends by employee / weekday / CCQ week, a sortable employee ranking, CCQ weeks, statistics by zone (zone in force on the day of each job) and the quality-control alerts (same rules as the Sheet). Filters: period (this week … 12 weeks, this month, custom dates, at most 6 months), zone, one employee, and « also count submitted jobs » (the Sheet holds approved jobs only). Read-only, no migration.
 - **V2.4.398 — Inventory › Installed devices.** The Inventory page has two tabs on top: « Lists » (as before) and « Installed devices », which shows the quantities read on the Items captures for one week, by employee and day, by product and by job, with an employee and a day filter. Read-only.
 - **V2.4.397 — Installed products: two-line names read correctly.** The Items reader now groups words by their position on the screenshot (one blue bar = one product, its counter included), so a counter printed on the 2nd line of a wrapped name no longer shifts every name; without positions, known product names are cut from the text in order.
 - **V2.4.396 — Installed products (Items capture).** Per-employee option « Capture des produits installés »: Auto-fill first asks for the Field Service « Items » tab (example and steps shown), reads each product bar « done/planned name », shows them read-only (« 0/1 » = listed but not installed; no typing and no correction: an unreadable or wrong capture is taken again), then asks for the Bilan as before. Required for every new job of that employee except preset OTs and the foreman sheet. The list is saved with the job (`job_installed_items`, migration 0181) and shows as a small count on the manager job card. The weekly per-employee calculation (installed vs. inventory) comes next.
