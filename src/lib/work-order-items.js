@@ -38,24 +38,121 @@ function cleanName(segment) {
     .trim();
 }
 
-// Returns one entry per product bar, in screen order:
-// { name, code, done, planned }. A bar whose name cannot be read is dropped.
-export function parseWorkOrderItems(text) {
+const isCounter = (done, planned) => planned > 0 && done <= planned; // not a date, a ratio…
+
+function toItem(name, done, planned) {
+  const shownName = String(name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!/[a-z]{3}/i.test(shownName) || !isCounter(done, planned)) return null;
+  const code = itemCode(shownName);
+  return { name: code ? canonicalEquipmentName(code, shownName) : shownName, shownName, code, done, planned };
+}
+
+// Reading by position (ocr.space overlay): a bar is a block of name lines close to each other; the counter belongs to
+// the block it faces. Needed because the plain text puts the counter of a two-line name between its two lines, so a
+// name read « after the counter » took the first line of the next bar. Null when the layout is not clear (a block
+// with two counters, a counter facing no block): the text reading is used then.
+const FRACTION_WORD = /^[>›»)\]|]*(\d{1,3})\s*\/\s*(\d{1,3})$/;
+const CHEVRON_WORD = /^[>›»)\]|]+$/;
+
+function parseItemsLayout(words) {
+  if (!Array.isArray(words) || !words.length) return null;
+  const counters = [];
+  const others = [];
+  for (const word of words) {
+    const match = String(word.text || "").match(FRACTION_WORD);
+    const cy = word.top + word.height / 2;
+    if (match) counters.push({ ...word, cy, done: Number(match[1]), planned: Number(match[2]) });
+    else if (!CHEVRON_WORD.test(word.text)) others.push({ ...word, cy });
+  }
+  const valid = counters.filter((c) => isCounter(c.done, c.planned));
+  if (!valid.length) return null;
+  // Names are to the right of the counters (the « Produits » title and the chevrons are to their left).
+  const nameStart = Math.min(...valid.map((c) => c.left + c.width));
+  const nameWords = others.filter((w) => w.left >= nameStart - 2).sort((a, b) => a.cy - b.cy);
+
+  const lines = [];
+  for (const word of nameWords) {
+    const line = lines[lines.length - 1];
+    if (line && Math.abs(word.cy - line.cy) <= word.height / 2) {
+      line.words.push(word);
+      line.top = Math.min(line.top, word.top);
+      line.bottom = Math.max(line.bottom, word.top + word.height);
+    } else {
+      lines.push({ cy: word.cy, top: word.top, bottom: word.top + word.height, height: word.height, words: [word] });
+    }
+  }
+  if (!lines.length) return null;
+  const heights = lines.map((l) => l.height).sort((a, b) => a - b);
+  const lineHeight = heights[Math.floor(heights.length / 2)];
+
+  const blocks = [];
+  for (const line of lines) {
+    const block = blocks[blocks.length - 1];
+    if (block && line.cy - block.lines[block.lines.length - 1].cy <= 1.8 * lineHeight) {
+      block.lines.push(line);
+      block.bottom = line.bottom;
+    } else {
+      blocks.push({ top: line.top, bottom: line.bottom, lines: [line], counters: [] });
+    }
+  }
+  for (const counter of valid) {
+    const block = blocks.find((b) => counter.cy >= b.top - lineHeight / 2 && counter.cy <= b.bottom + lineHeight / 2);
+    if (!block) return null;
+    block.counters.push(counter);
+  }
+  const items = [];
+  for (const block of blocks) {
+    if (!block.counters.length) continue; // title, « Terminé »…
+    if (block.counters.length > 1) return null;
+    const name = block.lines.map((l) => l.words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")).join(" ");
+    const item = toItem(cleanName(name), block.counters[0].done, block.counters[0].planned);
+    if (item) items.push(item);
+  }
+  return items.length ? items : null;
+}
+
+const KNOWN_NAMES = Object.keys(ITEM_ALIASES).map((name) => name.split(" ")).sort((a, b) => b.length - a.length);
+
+// Text only: when every name of the list is a known product, the names are cut from the text with the known names
+// (in screen order), whatever line the counters landed on; each name keeps its words as read. Null if a part of the
+// text is not a known name.
+function knownNamesInOrder(source, count) {
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").filter((w) => normalize(w));
+  const keys = words.map(normalize);
+  const names = [];
+  let pos = 0;
+  while (pos < words.length) {
+    const found = KNOWN_NAMES.find((name) => name.every((part, i) => keys[pos + i] === part));
+    if (!found) return null;
+    names.push(words.slice(pos, pos + found.length).join(" "));
+    pos += found.length;
+  }
+  return names.length === count ? names : null;
+}
+
+function parseItemsText(text) {
   const source = String(text || "");
-  const marks = [...source.matchAll(FRACTION)];
+  const marks = [...source.matchAll(FRACTION)].filter((m) => isCounter(Number(m[1]), Number(m[2])));
+  const known = marks.length ? knownNamesInOrder(source, marks.length) : null;
+  if (known) {
+    return marks.map((mark, i) => toItem(known[i], Number(mark[1]), Number(mark[2]))).filter(Boolean);
+  }
   const items = [];
   marks.forEach((mark, i) => {
     const end = marks[i + 1]?.index ?? source.length;
     // A wrapped name can start on the line of the fraction and continue on the next one.
-    const name = cleanName(source.slice(mark.index + mark[0].length, end)).slice(0, 120);
-    if (!/[a-z]{3}/i.test(name)) return;
-    const done = Number(mark[1]);
-    const planned = Number(mark[2]);
-    if (planned <= 0 || done > planned) return; // not a « fait/prévu » counter (a date, a ratio…)
-    const code = itemCode(name);
-    items.push({ name: code ? canonicalEquipmentName(code, name) : name, shownName: name, code, done, planned });
+    const item = toItem(cleanName(source.slice(mark.index + mark[0].length, end)), Number(mark[1]), Number(mark[2]));
+    if (item) items.push(item);
   });
   return items;
+}
+
+// Returns one entry per product bar, in screen order: { name, shownName, code, done, planned }. `reading` = the OCR
+// text, or { text, words } with the position of each word (extractWorkOrderItemsReading). A bar whose name cannot be
+// read is dropped.
+export function parseWorkOrderItems(reading) {
+  const { text = "", words = null } = typeof reading === "object" && reading !== null ? reading : { text: reading };
+  return parseItemsLayout(words) || parseItemsText(text);
 }
 
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.

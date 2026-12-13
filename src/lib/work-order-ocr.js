@@ -41,7 +41,7 @@ async function compressImage(file, maxEdge = 1600, quality = 0.7) {
   }
 }
 
-async function ocrSpaceExtract(file) {
+async function ocrSpaceExtract(file, { overlay = false } = {}) {
   const apiKey = import.meta.env.VITE_OCR_SPACE_API_KEY || "helloworld";
   const blob = await compressImage(file);
   const fd = new FormData();
@@ -50,6 +50,7 @@ async function ocrSpaceExtract(file) {
   fd.append("OCREngine", "2");
   fd.append("scale", "true");
   fd.append("isTable", "true");
+  if (overlay) fd.append("isOverlayRequired", "true");
 
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 12000);
@@ -73,7 +74,27 @@ async function ocrSpaceExtract(file) {
   }
   const text = (json?.ParsedResults || []).map((r) => r?.ParsedText || "").join("\n");
   if (!text.trim()) throw new Error("ocr.space returned no text");
-  return text;
+  if (!overlay) return text;
+  return { text, words: overlayWords(json) };
+}
+
+// Words with their position (ocr.space TextOverlay), for the Items tab whose wrapped names the plain text puts on
+// either side of the « fait/prévu » counter. Missing or odd overlay = no words (the text reading is used).
+export function overlayWords(json) {
+  const words = [];
+  for (const result of json?.ParsedResults || []) {
+    for (const line of result?.TextOverlay?.Lines || []) {
+      for (const word of line?.Words || []) {
+        const left = Number(word?.Left);
+        const top = Number(word?.Top);
+        const height = Number(word?.Height);
+        const width = Number(word?.Width);
+        const text = String(word?.WordText || "").trim();
+        if (text && [left, top, height, width].every(Number.isFinite) && height > 0) words.push({ text, left, top, height, width });
+      }
+    }
+  }
+  return words;
 }
 
 // OCR text of a work-order screenshot (never stored; only the parsed fields are used).
@@ -85,5 +106,21 @@ export async function extractWorkOrderText(file) {
     const { default: Tesseract } = await import("tesseract.js");
     const { data: ocr } = await Tesseract.recognize(file, "fra+eng");
     return ocr?.text || "";
+  }
+}
+
+// Items tab of the work order: the OCR text plus the position of each word (see parseWorkOrderItems).
+export async function extractWorkOrderItemsReading(file) {
+  try {
+    return await ocrSpaceExtract(file, { overlay: true });
+  } catch (apiErr) {
+    console.warn("ocr.space failed, falling back to Tesseract:", apiErr);
+    const { default: Tesseract } = await import("tesseract.js");
+    const { data: ocr } = await Tesseract.recognize(file, "fra+eng");
+    const words = (ocr?.words || [])
+      .filter((word) => word?.text && word?.bbox)
+      .map(({ text, bbox }) => ({ text: String(text).trim(), left: bbox.x0, top: bbox.y0, width: bbox.x1 - bbox.x0, height: bbox.y1 - bbox.y0 }))
+      .filter((word) => word.text && word.height > 0);
+    return { text: ocr?.text || "", words };
   }
 }
