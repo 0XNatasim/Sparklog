@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-12, V2.4.398)
+## 6. À faire / à préciser (mis à jour 2026-12-13, V2.4.399)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.399 (technique).** Efficacité terrain dans l'app (demande du 2026-12-13 : le « % Efficacité terrain » de l'onglet Stats du Sheet). `src/lib/field-efficiency.js` : `jobRouteSplit(job)` (total = Départ → Fin, route = Départ → Arrivée ; Fin ≤ Départ = le lendemain, Arrivée < Départ = le lendemain ; arrivée hors de l'intervalle ou absente = non comptée, comme `F3_buildModel_`), `fieldEfficiency(jobs)` (`EFFICIENCY_STATUSES` = `submitted` / `updated` / `approved` : brouillons exclus ; `ratio` = 1 − route ÷ total sur les fiches comptées, nul sans fiche), `efficiencyText`. `week-rows.js` : `buildWeekRows` rend `efficiency` par employé ; `WeekSnapshot.jsx` : ligne « efficacité n % » sous le total et « Efficacité terrain de l'équipe » au-dessus du tableau (fiches des employés listés réunies, pas une moyenne de pourcentages). Écart possible avec le Sheet : il ne contient que les fiches approuvées et exportées, l'app compte aussi les soumises. Textes `live.week.efficiency*`, `teamEfficiency`. Aucune migration ni fonction Edge. Tests : `field-efficiency.test.js`, `WeekSnapshot.test.jsx`.
 
 **V2.4.398 (technique).** Inventaire › « Appareils installés » (demande du 2026-12-12 : un menu en haut de l'Inventaire, quantités par fiche, par jour, par semaine et par employé). `manager-nav.js` : l'entrée `inventory` de `MANAGER_PAGES` reçoit deux onglets à règle intégrée (`grant: null` = gestionnaires / propriétaire, comme avant) : `stock` (`InventoryScreenshotsPanel`, inchangé) et `installed` ; `MANAGER_PAGES` gèle aussi ses `tabs` ; `InventoryPage` = `TabbedPage itemId="inventory"` (rangée d'onglets en haut, moins de 4 onglets). `src/lib/installed-items-report.js` : `loadInstalledWeek(client, { from, to })` (`job_installed_items` de la semaine par pages `fetchAllRows`, puis `jobs` et `profiles` des lignes par morceaux de 200 ; table absente = rien), `reportEmployees`, `buildInstalledReport({ items, jobs, people, days, userId, day })` (par employé : 7 jours, fiches, installé, prévu ; par produit : code ou nom, le plus installé d'abord ; par fiche : date, OT, état, produits « fait/prévu » dans l'ordre, 0/1 gardé ; totaux par jour). `components/manager/InstalledItemsReport.jsx` : semaine (13 semaines, `downloadWeeks`, semaine courante par défaut), employé, jour ; trois tableaux ; un clic sur un nom filtre cet employé. Nom affiché (`displayName`). Toutes les fiches comptent (brouillon montré avec son état). Lecture seule, aucune migration, aucune fonction Edge. Pas encore : comparaison avec la baisse de l'inventaire de l'employé, téléchargement. Tests : `installed-items-report.test.js`, `manager-nav.test.js`.
 

@@ -9,6 +9,7 @@ import { useT } from "@/lib/use-t";
 import { addCalendarDays, companyDate } from "@/lib/company-time";
 import { ccqWeekNumber, weekStartSundayD } from "@/lib/ccq-week";
 import { buildWeekRows, loadWeekData, FOREMAN_MIN_HOURS } from "@/lib/week-rows";
+import { efficiencyText, fieldEfficiency } from "@/lib/field-efficiency";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { lazyPanel } from "@/components/lazy-panel";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,11 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
     () => buildWeekRows({ people, jobs, timeOff, days, holidays, rounding, weekStart }),
     [people, jobs, timeOff, days, holidays, rounding, weekStart],
   );
+  // Team « Efficacité terrain »: the listed employees' jobs of the week together (not an average of percentages).
+  const teamEfficiency = useMemo(() => {
+    const listed = new Set(rows.map((row) => row.employee.id));
+    return fieldEfficiency(jobs.filter((job) => listed.has(job.user_id)));
+  }, [rows, jobs]);
 
   // Saturday and Sunday only when somebody has a day on them (a quiet weekend takes no room).
   const visibleDays = useMemo(() => days.filter((date) => {
@@ -155,6 +161,12 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {teamEfficiency.ratio !== null && (
+          <p className="text-sm" title={t("live.week.efficiencyHelp")}>
+            {t("live.week.teamEfficiency")} <span className="font-semibold text-success">{efficiencyText(teamEfficiency.ratio)}</span>
+            <span className="ms-1 text-xs text-muted-foreground">{t("live.week.efficiencyJobs", { count: teamEfficiency.jobs })}</span>
+          </p>
+        )}
         {rows.some((row) => row.round.days > 0) && <p className="text-xs text-muted-foreground">{t("rounding.week.note")}</p>}
         {loading && rows.length === 0 && <p className="text-sm text-muted-foreground">{t("common.working")}</p>}
 
@@ -173,7 +185,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ employee, cells, total, totalKm, round, hasDraft, foremanPaid }) => (
+              {rows.map(({ employee, cells, total, totalKm, round, hasDraft, foremanPaid, efficiency }) => (
                 <tr key={employee.id}>
                   <td className="max-w-[180px] truncate px-1 text-sm font-semibold">
                     <button
@@ -213,6 +225,11 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                   <td className="whitespace-nowrap px-1 text-right">
                     <span className="font-mono text-sm font-bold">{formatHM(total)}</span>
                     <span className="ms-1 text-[11px] text-muted-foreground">{Math.round(totalKm)} km</span>
+                    {efficiency.ratio !== null && (
+                      <div className="text-[11px] leading-tight text-success" title={t("live.week.efficiencyHelp")}>
+                        {t("live.week.efficiency", { pct: efficiencyText(efficiency.ratio) })}
+                      </div>
+                    )}
                     {foremanPaid !== null && (
                       <div className="text-[11px] leading-tight text-muted-foreground" title={t("live.week.foremanMinTitle")}>
                         {t("live.week.foremanPaid", { time: formatHM(foremanPaid) })}
