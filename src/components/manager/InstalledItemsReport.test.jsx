@@ -8,7 +8,7 @@ vi.mock("@/lib/installed-items-report", async () => {
   const actual = await vi.importActual("@/lib/installed-items-report");
   return {
     ...actual,
-    loadInstalledWeek: async ({}, { from }) => ({
+    loadInstalledWeek: async (_client, { from }) => ({
       items: [
         { id: "i1", job_id: "j1", user_id: "u1", job_date: from, position: 1, code: "EQ000016", name: "Thermostat plinthe et convecteur 4000W", done: 7, planned: 7 },
         { id: "i2", job_id: "j2", user_id: "u2", job_date: from, position: 1, code: null, name: "Passerelle Hilo", done: 1, planned: 1 },
