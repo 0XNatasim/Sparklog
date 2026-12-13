@@ -1,2 +1,2 @@
 // App version shown in the header and the sidebar. Bump the patch on every merge.
-export const APP_VERSION = "2.4.397";
+export const APP_VERSION = "2.4.398";

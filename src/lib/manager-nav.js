@@ -16,7 +16,11 @@ export const MANAGER_PAGES = Object.freeze([
   { id: "unlock-day", path: "unlock-day", grant: "employees", labelKey: "mgr.nav.unlockDay" },
   { id: "employees", path: "employees", grant: "employees", labelKey: "mgr.nav.employees" },
   { id: "absences", path: "absences", grant: null, labelKey: "mgr.nav.absences" },
-  { id: "inventory", path: "inventory", grant: null, labelKey: "mgr.nav.inventory" },
+  // Inventaire: the screenshots of the employees' lists, and « Appareils installés » (Items captures, 0181). Manager / owner only.
+  { id: "inventory", path: "inventory", grant: null, labelKey: "mgr.nav.inventory", tabs: [
+    Object.freeze({ key: "stock", grant: null, labelKey: "mgr.nav3.tab.inventoryStock" }),
+    Object.freeze({ key: "installed", grant: null, labelKey: "mgr.nav3.tab.installedItems" }),
+  ] },
   { id: "payroll-calcul", path: "payroll/calcul", grant: null, labelKey: "mgr.nav.calcul" },
   { id: "payroll-stubs", path: "payroll/stubs", grant: null, labelKey: "mgr.nav.stubs" },
   { id: "payroll-das", path: "payroll/das", grant: null, labelKey: "mgr.nav.das" },
@@ -33,7 +37,7 @@ export const MANAGER_PAGES = Object.freeze([
   { id: "advanced-health", path: "advanced/health", grant: null, labelKey: "mgr.nav.health" },
   { id: "advanced-pay-rules", path: "advanced/pay-rules", grant: null, labelKey: "mgr.nav.payRules" },
   { id: "advanced-emergency", path: "advanced/emergency", grant: null, ownerOnly: true, labelKey: "mgr.nav.emergency" },
-].map((item) => Object.freeze(item)));
+].map((item) => Object.freeze({ ...item, ...(item.tabs ? { tabs: Object.freeze(item.tabs) } : {}) })));
 
 // ── Menu entries ────────────────────────────────────────────────────────────
 // Related pages are grouped into pages with tabs (paths v3/… kept from Gestion V3, so links stay
