@@ -12,7 +12,7 @@ import { createFakeSupabase } from "@/test/fake-supabase";
 const fr = (key, params) => String(dictionaries.fr[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ""));
 
 const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null, ocrText: "" }));
-vi.mock("@/lib/work-order-ocr", async (importOriginal) => ({ ...(await importOriginal()), extractWorkOrderText: async () => state.ocrText }));
+vi.mock("@/lib/work-order-ocr", async (importOriginal) => ({ ...(await importOriginal()), extractWorkOrderText: async () => state.ocrText, extractWorkOrderItemsReading: async () => state.ocrText }));
 vi.mock("@/supabaseClient", () => ({ get supabase() { return state.fake.client; } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state.auth }));
 vi.mock("@/components/AppShell", () => ({ default: ({ children }) => <div data-testid="shell">{children}</div> }));

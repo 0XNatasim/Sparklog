@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("@/supabaseClient", () => ({ supabase: {} }));
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { installedTotals, itemCode, parseWorkOrderItems } from "./work-order-items";
@@ -30,6 +31,66 @@ describe("parseWorkOrderItems", () => {
       ["EQ000031", 1, 1],
     ]);
     expect(items[1].shownName).toBe("Thermostat plinthe et convecteur 4000W");
+  });
+
+  // Real reading of 2026-12-12: the counter of a two-line name lands on its 2nd line, so « after the counter » took the
+  // first line of the next bar (« Passerelle Hilo Thermostat plinthe et » 1/1).
+  const COUNTER_ON_SECOND_LINE = [
+    "Produits",
+    "> 1/1 Passerelle Hilo",
+    "Thermostat plinthe et",
+    "> 7/7 convecteur 4000W",
+    "Thermostat plancher",
+    "> 1/1 chauffant 3600W",
+    "Contrôleur chauffe-eau",
+    "> 1/1 Hilo",
+    "> 1/1 Sonde pour CEE",
+  ].join("\n");
+
+  it("cuts known names from the text whatever line the counter landed on", () => {
+    const items = parseWorkOrderItems(COUNTER_ON_SECOND_LINE);
+    expect(items.map((i) => [i.shownName, i.done, i.planned])).toEqual([
+      ["Passerelle Hilo", 1, 1],
+      ["Thermostat plinthe et convecteur 4000W", 7, 7],
+      ["Thermostat plancher chauffant 3600W", 1, 1],
+      ["Contrôleur chauffe-eau Hilo", 1, 1],
+      ["Sonde pour CEE", 1, 1],
+    ]);
+    expect(items.map((i) => i.code)).toEqual(["EQ000017", "EQ000016", "EQ000040", "EQ000026", "EQ000031"]);
+  });
+
+  // Word positions of the screenshot (left, top, height): bars 1-line or 2-line, counter centered on its bar.
+  const word = (text, left, top, height = 40) => ({ text, left, top, height, width: text.length * 22 });
+  const LAYOUT = [
+    word("Produits", 96, 405),
+    word(">", 180, 597), word("1/1", 280, 597), word("Passerelle", 378, 597), word("Hilo", 590, 597),
+    word("Thermostat", 390, 805), word("plinthe", 625, 805), word("et", 770, 805),
+    word(">", 180, 832), word("7/7", 280, 832),
+    word("convecteur", 390, 861), word("4000W", 612, 861),
+    word("Thermostat", 378, 1064), word("plancher", 610, 1064),
+    word("1/1", 280, 1091),
+    word("chauffant", 378, 1120), word("3600W", 565, 1120),
+    word("Inconnu", 378, 1323), word("produit", 560, 1323),
+    word("2/3", 280, 1350),
+    word("XYZ", 378, 1379),
+    word("1/1", 280, 1583), word("Sonde", 378, 1583), word("pour", 515, 1583), word("CEE", 620, 1583),
+  ];
+
+  it("reads by word position, also an unknown two-line name", () => {
+    const items = parseWorkOrderItems({ text: "pas utilisé", words: LAYOUT });
+    expect(items.map((i) => [i.shownName, i.code, i.done, i.planned])).toEqual([
+      ["Passerelle Hilo", "EQ000017", 1, 1],
+      ["Thermostat plinthe et convecteur 4000W", "EQ000016", 7, 7],
+      ["Thermostat plancher chauffant 3600W", "EQ000040", 1, 1],
+      ["Inconnu produit XYZ", null, 2, 3],
+      ["Sonde pour CEE", "EQ000031", 1, 1],
+    ]);
+  });
+
+  it("falls back to the text when the positions are not clear", () => {
+    const crowded = [word("1/1", 280, 600), word("2/2", 280, 610), word("Passerelle", 378, 600), word("Hilo", 590, 600)];
+    const items = parseWorkOrderItems({ text: "> 1/1 Passerelle Hilo", words: crowded });
+    expect(items.map((i) => [i.code, i.done])).toEqual([["EQ000017", 1]]);
   });
 
   it("keeps a listed product that was not installed (0/1)", () => {
@@ -94,5 +155,20 @@ describe("installed items helpers", async () => {
     expect(sql).toMatch(/j\.user_id <> caller_id/);
     expect(sql).toMatch(/revoke all on public\.job_installed_items from anon, public, authenticated;\s*grant select on public\.job_installed_items to authenticated;/);
     expect(sql).toMatch(/security definer/);
+  });
+});
+
+describe("overlayWords", () => {
+  it("keeps the position of each word of the ocr.space overlay and skips odd entries", async () => {
+    const { overlayWords } = await import("./work-order-ocr");
+    const json = { ParsedResults: [{ TextOverlay: { Lines: [
+      { Words: [{ WordText: "7/7", Left: 280, Top: 832, Height: 40, Width: 60 }, { WordText: "convecteur", Left: 390, Top: 861, Height: 40, Width: 200 }] },
+      { Words: [{ WordText: "", Left: 1, Top: 1, Height: 1, Width: 1 }, { WordText: "x", Left: "?", Top: 1, Height: 1, Width: 1 }] },
+    ] } }] };
+    expect(overlayWords(json)).toEqual([
+      { text: "7/7", left: 280, top: 832, height: 40, width: 60 },
+      { text: "convecteur", left: 390, top: 861, height: 40, width: 200 },
+    ]);
+    expect(overlayWords({})).toEqual([]);
   });
 });

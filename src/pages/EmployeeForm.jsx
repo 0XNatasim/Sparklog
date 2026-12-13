@@ -25,7 +25,7 @@ import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage, isOfflineError } from "@/lib/error-messages";
 import { classifyApiError } from "@/lib/api-errors";
 import { submitSavedJob } from "@/lib/submit-job";
-import { extractWorkOrderText, parseExtractedText, workOrderIssues } from "@/lib/work-order-ocr";
+import { extractWorkOrderItemsReading, extractWorkOrderText, parseExtractedText, workOrderIssues } from "@/lib/work-order-ocr";
 import { ENTRY_SOURCES, recordEntrySource } from "@/lib/entry-source";
 import { isPendingManagerEntry } from "@/lib/manager-entry";
 import { MAX_PARKING_PICTURES, parkingReceiptPaths } from "@/lib/parking-receipts";
@@ -1429,7 +1429,7 @@ export default function EmployeeForm() {
         t={t}
         open={showItemsDialog}
         onOpenChange={setShowItemsDialog}
-        extractText={extractWorkOrderText}
+        extractText={extractWorkOrderItemsReading}
         initial={installedItems}
         onDone={({ items, fromCapture }) => {
           const fromAutofill = itemsFromAutofillRef.current;
