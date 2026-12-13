@@ -8,7 +8,6 @@ import { loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rou
 import { dailyRegularMinutesFor, dayFirstTripUnpaidMinutes, getKilometreBreakdown, minutesBetween, profileOn } from "@/lib/payroll-calculations";
 import { liveRoster, notStartedOn, weekCellSummary } from "@/lib/live-crew";
 import { overtimeLineJobIds, proofPerJob } from "@/lib/overtime-proof-rules";
-import { fieldEfficiency } from "@/lib/field-efficiency";
 
 // The data and the per-employee / per-day rows of the week overview (WeekSnapshot and the « download the week » button).
 
@@ -85,8 +84,6 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
       });
       return {
         employee, cells, total: cells.reduce((sum, c) => sum + c.hours, 0), totalKm: cells.reduce((sum, c) => sum + c.km, 0),
-        // « Efficacité terrain » of the week (same formula as the Sheet's Stats tab; drafts left out).
-        efficiency: fieldEfficiency(jobs.filter((job) => job.user_id === employee.id)),
         round: weekRoundingSummary(roundingFor(rounding, employee.id), weekStart, days[6]),
         hasDraft: cells.some((c) => c.status === "saved"),
         foremanPaid: employee.role === "foreman" && cells.some((c) => c.foremanTopUp)

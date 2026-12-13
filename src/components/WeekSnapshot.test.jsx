@@ -229,23 +229,3 @@ describe("WeekSnapshot loading", () => {
     expect(read.filters.some(([name]) => name === "order")).toBe(true);
   });
 });
-
-describe("WeekSnapshot field efficiency (as the Sheet's « Efficacité terrain »)", () => {
-  it("shows the on-site share under the total and for the team, drafts left out", async () => {
-    // Mon: 2 h with 30 min of route; Tue: 2 h with 30 min of route; Wed draft (all route) not counted → 75 %.
-    setup([
-      job("a", "2026-10-19", "07:00", "09:00", { arrivee: "07:30" }),
-      job("b", "2026-10-20", "07:00", "09:00", { arrivee: "07:30" }),
-      job("c", "2026-10-21", "07:00", "08:00", { arrivee: "08:00", status: "saved" }),
-    ]);
-    await screen.findByText("Employé Test");
-    expect(await screen.findByText("efficacité 75 %")).toBeTruthy();
-    expect(screen.getByText(fr("live.week.teamEfficiency")).textContent).toContain("75 %");
-  });
-
-  it("shows nothing when no job has a usable arrival", async () => {
-    setup([job("a", "2026-10-19", "07:00", "09:00", { arrivee: null })]);
-    await screen.findByText("Employé Test");
-    expect(screen.queryByText(/efficacité/)).toBeNull();
-  });
-});
