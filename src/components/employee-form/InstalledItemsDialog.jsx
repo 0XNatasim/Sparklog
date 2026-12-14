@@ -48,7 +48,9 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
     }
   }
 
-  const finish = () => onDone({ items, fromCapture: true, file });
+  // A product read without its EQ code = the capture was badly read: never guessed, never accepted (owner, 2026-12-14).
+  const unknown = items.some((item) => !item.code);
+  const finish = () => { if (!unknown) onDone({ items, fromCapture: true, file }); };
 
   const total = installedCount(items);
 
@@ -103,7 +105,7 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
                   <div key={`${item.code || item.name}-${index}`} className="flex items-center gap-2 rounded-md border px-2 py-1.5">
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block font-medium">{item.shownName || item.name}</span>
-                      {!item.code && <span className="block text-xs text-muted-foreground">{t("items.unknown")}</span>}
+                      {!item.code && <span className="block text-xs text-destructive">{t("items.unknown")}</span>}
                       {item.done > item.planned && (
                         <span className="block text-xs text-orange-700 dark:text-orange-400">{t("items.notOrdered", { count: item.done - item.planned })}</span>
                       )}
@@ -113,9 +115,10 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
                 ))}
               </div>
               <p className="text-sm font-semibold">{t("items.total", { count: total })}</p>
+              {unknown && <p className="text-sm font-medium text-destructive" role="alert">{t("items.unknownBlock")}</p>}
             </div>
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
-              <Button className="w-full" onClick={finish}>{t("items.next")}</Button>
+              <Button className="w-full" disabled={unknown} onClick={finish}>{t("items.next")}</Button>
               <Button variant="outline" className="w-full" disabled={reading} onClick={() => inputRef.current?.click()}>
                 {reading ? t("common.extracting") : t("items.retake")}
               </Button>

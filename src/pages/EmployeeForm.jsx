@@ -1314,7 +1314,8 @@ export default function EmployeeForm() {
   const itemsRequired = installedItemsRequired({
     enabled: installedItemsEnabled, editId, officeEmployee, presetOt, foremanOt: foremanEmployee && isForemanOt(ot),
   });
-  const itemsMissing = itemsRequired && !installedItems;
+  // A list with a product without its EQ code (badly read capture, kept in an older draft) is not accepted: retake.
+  const itemsMissing = itemsRequired && (!installedItems || installedItems.items.some((item) => !item.code));
 
   // Names of the required fields still empty, shown next to the disabled Save button.
   const missingFields = [
