@@ -8,7 +8,7 @@ import { withTimeout } from "@/lib/utils";
 import { evidenceUploadFailure, isFileFailure } from "@/lib/evidence-file";
 import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage } from "@/lib/error-messages";
-import { COMPLEMENT_SLOT, defectiveCaptured, missingInventorySlots, planInventoryUploads } from "@/lib/inventory-screenshots";
+import { COMPLEMENT_SLOT, defectiveCaptured, missingInventorySlots, planInventoryUploads, readDefectiveAnswer, saveDefectiveAnswer } from "@/lib/inventory-screenshots";
 import { fetchInventoryReading, fetchInventorySlots, saveInventoryScreenshot } from "@/lib/inventory-upload";
 
 export function useInventoryStep({ userId, dayRef, open, t }) {
@@ -23,7 +23,12 @@ export function useInventoryStep({ userId, dayRef, open, t }) {
   const [reading, setReading] = useState(null);
   const [readingTick, setReadingTick] = useState(0);
   // Answer to « Produits défectueux ? » after the list screenshots: null (not answered), "yes", "no".
-  const [defectiveAnswer, setDefectiveAnswer] = useState(null);
+  const [defectiveAnswer, setAnswerState] = useState(null);
+  // The answer is also kept on the device for the day: leaving the app and coming back must not skip it.
+  function setDefectiveAnswer(answer) {
+    setAnswerState(answer);
+    saveDefectiveAnswer(userId, dayRef.current, answer);
+  }
   // A complément upload was attempted (sent or failed): the step can no longer hold the employee.
   const [complementTried, setComplementTried] = useState(false);
 
@@ -33,12 +38,13 @@ export function useInventoryStep({ userId, dayRef, open, t }) {
     setError("");
     setNotice("");
     setReading(null);
-    setDefectiveAnswer(null);
+    setAnswerState(null);
     setComplementTried(false);
     try {
       const saved = await fetchInventorySlots(supabase, userId, dayRef.current);
       setRows(saved);
-      setDefectiveAnswer(defectiveCaptured(saved) ? "yes" : null);
+      const remembered = readDefectiveAnswer(userId, dayRef.current);
+      setAnswerState(defectiveCaptured(saved) ? "yes" : remembered);
       return missingInventorySlots(saved).length > 0 || !defectiveCaptured(saved);
     } catch (loadError) {
       setRows([]);

@@ -38,6 +38,54 @@ export function inventoryStepComplete(rows, defectiveAnswer) {
   return defectiveAnswer === "yes" && defectiveCaptured(rows);
 }
 
+// The « Produits défectueux ? » answer of a day, kept on the device (V2.4.400). « Oui » leaves the
+// slot-4 picture in the database; « Non » leaves nothing there, so it is remembered here: leaving the
+// app and coming back (the phone may reload it) must not skip the question. Kept 30 days.
+export const DEFECTIVE_ANSWER_KEY = "sparklog.inventoryDefective";
+const DEFECTIVE_ANSWER_DAYS = 30;
+
+function answerStorage(storage) {
+  if (storage !== undefined) return storage;
+  try { return typeof window !== "undefined" ? window.localStorage || null : null; } catch { return null; }
+}
+
+function readAnswers(store) {
+  try {
+    const parsed = JSON.parse(store?.getItem(DEFECTIVE_ANSWER_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function readDefectiveAnswer(userId, jobDate, storage) {
+  const store = answerStorage(storage);
+  if (!store || !userId || !jobDate) return null;
+  const entry = readAnswers(store)[`${userId}|${jobDate}`];
+  return entry?.answer === "yes" || entry?.answer === "no" ? entry.answer : null;
+}
+
+export function saveDefectiveAnswer(userId, jobDate, answer, { storage, now = Date.now() } = {}) {
+  const store = answerStorage(storage);
+  if (!store || !userId || !jobDate) return;
+  const answers = readAnswers(store);
+  const limit = now - DEFECTIVE_ANSWER_DAYS * 86400000;
+  for (const [key, entry] of Object.entries(answers)) {
+    if (!(Number(entry?.at) >= limit)) delete answers[key];
+  }
+  const key = `${userId}|${jobDate}`;
+  if (answer === "yes" || answer === "no") answers[key] = { answer, at: now };
+  else delete answers[key];
+  try { store.setItem(DEFECTIVE_ANSWER_KEY, JSON.stringify(answers)); } catch { /* storage full or blocked */ }
+}
+
+// The day's inventory is done for submitting: a list screenshot, and the defective question answered
+// (a slot-4 picture, or « Non » remembered on this device).
+export function inventoryDayAnswered(rows, savedAnswer) {
+  if (!inventoryCaptured(rows)) return false;
+  return defectiveCaptured(rows) || savedAnswer === "no";
+}
+
 // What the reading still asks of the employee before « Continuer » (0117):
 //   "wait"     the screenshots are being read (released when the polling gives up: `timedOut`);
 //   "retake"   lines unreadable or missing (or nothing read at all), and no complément screenshot yet;

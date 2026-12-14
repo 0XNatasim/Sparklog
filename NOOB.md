@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-13 (V2.4.399).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-14 (V2.4.400).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -38,6 +38,7 @@
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.400 — La question « Produits défectueux ? » ne se saute plus.** Avant, si l'employé sortait de l'app pour aller prendre la capture des défectueux, au retour il pouvait soumettre sa journée sans répondre. Maintenant, tant qu'il n'a pas envoyé la photo des défectueux ou répondu « Non », « Soumettre » le ramène à l'étape d'inventaire. La réponse « Non » est gardée sur son téléphone (sur un autre téléphone, la question revient).
 - 🟢 **V2.4.399 — Inventaire › Comparaison.** Un 3e onglet en haut de l'Inventaire compare, pour chaque employé et chaque produit, ce que les captures Items disent installé avec la baisse de **son propre inventaire** entre deux listes de fin de journée (la liste d'un jour compte déjà les installations de ce jour-là). « Écart » en rouge = les deux ne concordent pas (au-dessus de 0 : plus de produits sont sortis de l'inventaire qu'installés). Rien n'est deviné : un stock qui monte (réapprovisionné), une quantité non lue ou une installation sans liste avant et après est dit tel quel, sans écart. Bouton « Télécharger (Excel) ». **À faire : cocher « Captures d'inventaire de fin de quart » dans la fiche des employés à comparer** (au 2026-12-13, aucun employé ne l'a, donc aucune liste à comparer).
 - 🟢 **V2.4.398 — Inventaire › Appareils installés.** En haut de la page Inventaire, deux onglets : « Listes » (comme avant) et « Appareils installés ». Choisissez la semaine, et au besoin un employé ou un jour : vous voyez les quantités par employé et par jour, par produit, et fiche par fiche (« 7/7 Thermostat… »). Rien à faire de votre côté.
 - 🟢 **V2.4.397 — Produits installés : noms sur deux lignes bien lus.** Sur une vraie capture, le lecteur décalait les noms (« Passerelle Hilo Thermostat plinthe et » 1/1, « convecteur 4000W Thermostat plancher » 7/7…), parce que le compteur d'un nom sur deux lignes tombe sur sa 2e ligne. Maintenant chaque produit est lu avec sa barre bleue (position des mots sur l'image), et les noms connus sont reconnus même sans les positions. Rien à faire de votre côté : reprenez la capture pour vérifier.

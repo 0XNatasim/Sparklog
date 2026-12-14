@@ -25,7 +25,7 @@ import { dailyOvertimeEvidenceRequirement, workedMinutes } from "@/lib/job-submi
 import { overtimeLineJobIds, proofPerJob } from "@/lib/overtime-proof-rules";
 import { submitSavedJob } from "@/lib/submit-job";
 import { isPendingManagerEntry } from "@/lib/manager-entry";
-import { inventoryCaptured, inventoryDayBadge, inventoryRequiredFor } from "@/lib/inventory-screenshots";
+import { inventoryDayAnswered, inventoryDayBadge, inventoryRequiredFor, readDefectiveAnswer } from "@/lib/inventory-screenshots";
 import InventoryPhotosDialog from "@/components/InventoryPhotosDialog";
 import { fetchInventorySlots } from "@/lib/inventory-upload";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
@@ -317,7 +317,8 @@ export default function History() {
     submitSavedJob(supabase, job, { confirmManagerEntry: confirmManagerEntry && isPendingManagerEntry(job) });
 
   // The day must carry its end-of-shift inventory screenshots (at least one) before any job is
-  // submitted (the database enforces the same rule). Missing ones are collected from the work form.
+  // submitted (the database enforces the same rule), and the « Produits défectueux ? » question must be
+  // answered (a picture, or « Non » on this device: V2.4.400). Anything missing is collected from the work form.
   async function inventoryMissingForDay(jobDate) {
     if (isAdminEmployee(role) || !inventoryRequiredFor(jobDate)) return false;
     const { data: profile, error: profileError } = await withTimeout(
@@ -326,7 +327,8 @@ export default function History() {
     );
     if (profileError) throw profileError;
     if (!profile?.inventory_screenshots_enabled) return false;
-    return !inventoryCaptured(await fetchInventorySlots(supabase, user.id, jobDate));
+    const rows = await fetchInventorySlots(supabase, user.id, jobDate);
+    return !inventoryDayAnswered(rows, readDefectiveAnswer(user.id, jobDate));
   }
 
   async function deleteJob(jobId) {
