@@ -225,6 +225,9 @@ describe("QR icon and Sinope bars (captures of 2026-12-14)", () => {
     expect(itemCode("Sinope - 4000W")).toBe("EQ000047");
     expect(itemCode("Sinope 3000W")).toBe("EQ000046");
     expect(itemCode("Thermostat plinthe 4000W")).toBeNull();
+    // Name cut on two lines at its dash (capture of 2026-12-14).
+    expect(itemCode("Contrôleur chauffe- eau Hilo")).toBe("EQ000026");
+    expect(itemCode("Contrôleur chauffe -eau Hilo")).toBe("EQ000026");
   });
 
   it("reads the « Inspections et appareils » list with QR icons and a Sinope bar", () => {
@@ -336,6 +339,14 @@ describe("every bar of the six captures of 2026-12-14", () => {
         ["1/1", ["Sonde pour CEE"]],
       ], { above: ["New Réservation", "Général Items Notes / Signature"] }),
       [["EQ000017", 1, 1], ["EQ000016", 7, 7], ["EQ000040", 1, 1], ["EQ000026", 1, 1], ["EQ000031", 1, 1]],
+    ],
+    "7 — name cut at its dash « chauffe- / eau Hilo », finished booking": [
+      screen([
+        ["1/1", ["Contrôleur chauffe-", "eau Hilo"]],
+        ["1/1", ["Sonde pour CEE"]],
+      ], { above: ["OT-222026", "Inspections et appareils", "Statut de la réservation", "Terminé"],
+        below: ["Fiche d'inspection - réparati...", "Chauffe-eau", "1,50 heures"] }),
+      [["EQ000026", 1, 1], ["EQ000031", 1, 1]],
     ],
   };
 

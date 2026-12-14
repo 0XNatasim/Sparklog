@@ -27,7 +27,12 @@ const normalize = (value) => String(value || "")
 // A word that is not part of a product name: the QR icon at the right of a bar is read « 00 », « O:: », « 88 »…, and a
 // lone dash may be dropped. A real word has two letters, or a number with its unit (« 4000W »).
 const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key);
-const nameKeys = (value) => normalize(value).split(" ").filter(isNameWord);
+// A dash is a word break: « Contrôleur chauffe- eau Hilo » (name cut on two lines at its dash, 2026-12-14) and
+// « chauffe-eau » give the same words.
+const nameKeys = (value) => normalize(value).replace(/-/g, " ").split(" ").filter(isNameWord);
+// Each word with the name words it holds (« chauffe-eau » holds two, « 00 » none).
+const keyedWords = (words, textOf) => words.flatMap((word) => nameKeys(textOf(word)).map((key) => ({ word, key })));
+const wordsOf = (entries) => entries.map((e) => e.word).filter((word, i, all) => all.indexOf(word) === i);
 const ALIAS_BY_KEYS = new Map(Object.entries(ITEM_ALIASES).map(([name, code]) => [nameKeys(name).join(" "), code]));
 
 export function itemCode(name) {
@@ -76,12 +81,12 @@ const median = (values) => {
 
 // Known product names found in a list of words (reading order): [{ start, length }], longest name first at each place.
 function knownNameSpans(words) {
-  const kept = words.map((word, index) => ({ word, index, key: normalize(word.text) })).filter((w) => isNameWord(w.key));
+  const kept = keyedWords(words, (word) => word.text);
   const spans = [];
   for (let pos = 0; pos < kept.length;) {
     const found = KNOWN_NAMES.find((name) => name.every((part, i) => kept[pos + i]?.key === part));
     if (!found) { pos += 1; continue; }
-    spans.push(kept.slice(pos, pos + found.length).map((w) => w.word));
+    spans.push(wordsOf(kept.slice(pos, pos + found.length)));
     pos += found.length;
   }
   return spans;
@@ -181,10 +186,9 @@ function nameOfSegment(segment) {
   const lines = String(segment).split(/\n/);
   const stop = lines.findIndex((line, i) => i > 0 && AFTER_LIST.test(line.replace(/^[\s>›»)\]|]+/, "")));
   const name = cleanName((stop > 0 ? lines.slice(0, stop) : lines).join("\n"));
-  const words = name.split(" ").filter((word) => isNameWord(normalize(word)));
-  const keys = words.map(normalize);
-  const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => keys[i] === part));
-  return known ? words.slice(0, known.length).join(" ") : name;
+  const kept = keyedWords(name.split(" "), (word) => word);
+  const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => kept[i]?.key === part));
+  return known ? wordsOf(kept.slice(0, known.length)).join(" ") : name;
 }
 
 function parseItemsText(text) {

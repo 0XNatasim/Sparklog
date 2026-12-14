@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.408 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.409 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.409 — Name cut at its dash.** A product name split on two lines at its dash (« Contrôleur chauffe- / eau Hilo ») is recognised: a dash counts as a word break when matching known names.
 - **V2.4.408 — Empty product list passes.** An Items capture whose « Produits » list shows « Aucune donnée disponible » (no « n/n » counter) passes with 0 products whatever the booking status; an empty capture of another screen is still refused.
 - **V2.4.407 — Cancelled booking passes.** An Items capture that shows a cancelled booking (« Annulé ») and no product now passes with 0 products; an empty capture of a booking that is not cancelled is still refused.
 - **V2.4.406 — Two-line product name read whole.** A good Items capture with one product whose name wraps on two lines was read with its first line only and refused; the second line is now joined when the whole name is a known product (never guessed otherwise). The refusal message no longer mentions the EQ code. The Items list is now read bar by bar: every product line starts with its « > done/planned » counter, each name line goes to the nearest counter, a known name is found inside its bar whatever other text is on the screen (titles, « Aucune donnée disponible », « SERVICES », buttons), grey and blue bars alike, and « Sinopé Light (3 fils) » is recognised (EQ000048).
