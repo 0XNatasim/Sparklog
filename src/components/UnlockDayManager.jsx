@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { useT } from "@/lib/use-t";
 import { companyDate } from "@/lib/company-time";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
+import { returnJobsForCorrection, submittedJobsOn, unlockEmployeeDay } from "@/lib/day-unlock";
 
 // Temps › Débloquer journée: let one employee enter or edit a closed day (job_entry_unlocks).
 // plainWords (Gestion V3): « rouvrir / refermer une journée » and « retourner pour correction » instead of
@@ -61,15 +62,14 @@ export default function UnlockDayManager({ plainWords = false }) {
       }
       // unlocked_until null = open until the manager removes it. Upsert so a
       // second unlock for the same employee/day is a no-op instead of an error.
-      const { error } = await supabase
-        .from("job_entry_unlocks")
-        .upsert({ user_id: unlockEmployee, job_date: unlockDate, unlocked_until: null }, { onConflict: "user_id,job_date" });
-      if (error) {
+      try {
+        await unlockEmployeeDay(supabase, unlockEmployee, unlockDate);
+      } catch (error) {
         setMessage(error.message);
-      } else {
-        setMessage(await reopenSubmittedJobs(unlockEmployee, unlockDate));
-        await load();
+        return;
       }
+      setMessage(await reopenSubmittedJobs(unlockEmployee, unlockDate));
+      await load();
     } finally {
       setBusy(false);
     }
@@ -84,14 +84,9 @@ export default function UnlockDayManager({ plainWords = false }) {
       setMessage(error.message);
       return;
     }
-    const { data: submitted, error: submittedError } = await supabase
-      .from("jobs")
-      .select("id, updated_at")
-      .in("user_id", employees.map((employee) => employee.id))
-      .eq("job_date", unlockDate)
-      .eq("status", "submitted");
+    const submitted = await submittedJobsOn(supabase, employees.map((employee) => employee.id), unlockDate);
     const base = t(word("timeRules.allUnlocked"), { count: rows.length });
-    if (submittedError || !submitted?.length) {
+    if (!submitted.length) {
       setMessage(base);
     } else if (!(await confirm(t(word("timeRules.reopenAllSubmittedConfirm"), { count: rows.length, jobs: submitted.length, date: unlockDate })))) {
       setMessage(base);
@@ -102,11 +97,7 @@ export default function UnlockDayManager({ plainWords = false }) {
   }
 
   async function returnJobs(submitted) {
-    const results = await Promise.all(submitted.map((job) => supabase.rpc("return_job_for_correction", {
-      p_job_id: job.id,
-      p_expected_updated_at: job.updated_at,
-    })));
-    const failed = results.filter((result) => result.error).length;
+    const { failed } = await returnJobsForCorrection(supabase, submitted);
     return failed
       ? t(word("timeRules.reopenSubmittedPartial"), { done: submitted.length - failed, failed })
       : t(word("timeRules.reopenSubmittedDone"), { count: submitted.length });
@@ -114,13 +105,8 @@ export default function UnlockDayManager({ plainWords = false }) {
 
   // Unlocking a day does not reopen jobs already submitted that day; offer to return them.
   async function reopenSubmittedJobs(userId, jobDate) {
-    const { data: submitted, error } = await supabase
-      .from("jobs")
-      .select("id, updated_at")
-      .eq("user_id", userId)
-      .eq("job_date", jobDate)
-      .eq("status", "submitted");
-    if (error || !submitted?.length) return t(word("timeRules.dayUnlocked"));
+    const submitted = await submittedJobsOn(supabase, userId, jobDate);
+    if (!submitted.length) return t(word("timeRules.dayUnlocked"));
     const ok = await confirm(t(word("timeRules.reopenSubmittedConfirm"), { name: employeeName(userId), count: submitted.length, date: jobDate }));
     if (!ok) return t(word("timeRules.dayUnlocked"));
     return returnJobs(submitted);
