@@ -87,6 +87,39 @@ describe("parseWorkOrderItems", () => {
     ]);
   });
 
+  it("joins the 2nd line of a wrapped name a bit further than usual (one bar, 5/0)", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [
+      small("Inspections", 365, 545), small("et", 560, 545), small("appareils", 600, 545),
+      small("Produits", 100, 1058),
+      small(">", 180, 1250), small("5/0", 282, 1250),
+      small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232),
+      small("convecteur", 395, 1292), small("4000W", 600, 1292),
+      small("Aucune", 295, 1850), small("donnée", 430, 1850), small("disponible.", 560, 1850),
+    ];
+    const items = parseWorkOrderItems({ text: "pas utilisé", words });
+    expect(items.map((i) => [i.shownName, i.code, i.done, i.planned]))
+      .toEqual([["Thermostat plinthe et convecteur 4000W", "EQ000016", 5, 0]]);
+  });
+
+  it("never joins a next line that does not make a known name", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [
+      small("5/0", 282, 1250), small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232),
+      small("autre", 395, 1292), small("chose", 600, 1292),
+    ];
+    const items = parseWorkOrderItems({ text: "pas utilisé", words });
+    expect(items.map((i) => [i.shownName, i.code])).toEqual([["Thermostat plinthe et", null]]);
+  });
+
+  it("keeps the text reading when the positions leave a name unrecognised", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [small("5/0", 282, 1262), small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232)];
+    const text = "Produits\n> 5/0\nThermostat plinthe et\nconvecteur 4000W\nAucune donnée disponible.";
+    const items = parseWorkOrderItems({ text, words });
+    expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000016", 5, 0]]);
+  });
+
   it("falls back to the text when the positions are not clear", () => {
     const crowded = [word("1/1", 280, 600), word("2/2", 280, 610), word("Passerelle", 378, 600), word("Hilo", 590, 600)];
     const items = parseWorkOrderItems({ text: "> 1/1 Passerelle Hilo", words: crowded });

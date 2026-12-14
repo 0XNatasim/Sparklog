@@ -111,14 +111,24 @@ function parseItemsLayout(words) {
     if (!block) return null;
     block.counters.push(counter);
   }
+  const blockText = (block) => block.lines
+    .map((l) => l.words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")).join(" ");
   const items = [];
-  for (const block of blocks) {
-    if (!block.counters.length) continue; // title, « Terminé »…
-    if (block.counters.length > 1) return null;
-    const name = block.lines.map((l) => l.words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")).join(" ");
-    const item = toItem(cleanName(name), block.counters[0].done, block.counters[0].planned);
+  blocks.forEach((block, i) => {
+    if (!block.counters.length) return; // title, « Terminé »…
+    let name = cleanName(blockText(block));
+    // The 2nd line of a wrapped name can sit a bit further than the usual gap (capture of 2026-12-14: « Thermostat
+    // plinthe et » / « convecteur 4000W », one bar). The next block, with no counter of its own, is joined only when
+    // the joined text is a known product name: never guessed.
+    const next = blocks[i + 1];
+    if (!itemCode(name) && next && !next.counters.length) {
+      const joined = cleanName(`${blockText(block)} ${blockText(next)}`);
+      if (itemCode(joined)) name = joined;
+    }
+    const item = toItem(name, block.counters[0].done, block.counters[0].planned);
     if (item) items.push(item);
-  }
+  });
+  if (blocks.some((block) => block.counters.length > 1)) return null;
   return items.length ? items : null;
 }
 
@@ -179,7 +189,18 @@ function parseItemsText(text) {
 // read is dropped.
 export function parseWorkOrderItems(reading) {
   const { text = "", words = null } = typeof reading === "object" && reading !== null ? reading : { text: reading };
-  return parseItemsLayout(words) || parseItemsText(text);
+  const layout = parseItemsLayout(words);
+  if (!layout) return parseItemsText(text);
+  // The positions give an unrecognised name: the text reading is kept when it reads the same counters and recognises
+  // more products.
+  const unknown = (items) => items.filter((item) => !item.code).length;
+  if (unknown(layout)) {
+    const fromText = parseItemsText(text);
+    const sameCounters = fromText.length === layout.length
+      && fromText.every((item, i) => item.done === layout[i].done && item.planned === layout[i].planned);
+    if (sameCounters && unknown(fromText) < unknown(layout)) return fromText;
+  }
+  return layout;
 }
 
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
