@@ -20,6 +20,7 @@ export const MANAGER_PAGES = Object.freeze([
   { id: "inventory", path: "inventory", grant: null, labelKey: "mgr.nav.inventory", tabs: [
     Object.freeze({ key: "stock", grant: null, labelKey: "mgr.nav3.tab.inventoryStock" }),
     Object.freeze({ key: "installed", grant: null, labelKey: "mgr.nav3.tab.installedItems" }),
+    Object.freeze({ key: "compare", grant: null, labelKey: "mgr.nav3.tab.stockCompare" }),
   ] },
   { id: "payroll-calcul", path: "payroll/calcul", grant: null, labelKey: "mgr.nav.calcul" },
   { id: "payroll-stubs", path: "payroll/stubs", grant: null, labelKey: "mgr.nav.stubs" },

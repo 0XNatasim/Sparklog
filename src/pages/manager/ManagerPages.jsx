@@ -46,6 +46,7 @@ const InventoryMinimums = lazyPanel(() => import("@/components/InventoryMinimums
 const MonthEndInventory = lazyPanel(() => import("@/components/MonthEndInventory"));
 const InventoryScreenshotsPanel = lazyPanel(() => import("@/components/InventoryScreenshotsPanel"));
 const InstalledItemsReport = lazyPanel(() => import("@/components/manager/InstalledItemsReport"));
+const InstalledStockCompare = lazyPanel(() => import("@/components/manager/InstalledStockCompare"));
 const EmergencyTimesheet = lazyPanel(() => import("@/components/EmergencyTimesheet"));
 const PayRulesReference = lazyPanel(() => import("@/components/PayRulesReference"));
 const TravelRulesManager = lazyPanel(() => import("@/components/manager/TravelRulesManager"));
@@ -100,7 +101,7 @@ export const TodoPage = () => <TodoInbox />;
 export const PayrollWeekPage = () => <PayrollPage Component={PayrollWeek} writes />;
 
 // Inventaire: two tabs on top, the lists (as before) and « Appareils installés ».
-const INVENTORY_TABS = { stock: () => <InventoryScreenshotsPanel />, installed: () => <InstalledItemsReport /> };
+const INVENTORY_TABS = { stock: () => <InventoryScreenshotsPanel />, installed: () => <InstalledItemsReport />, compare: () => <InstalledStockCompare /> };
 export const InventoryPage = () => <TabbedPage itemId="inventory" content={INVENTORY_TABS} />;
 export const InventoryMinimumsPage = () => <InventoryMinimums />;
 export const MonthEndInventoryPage = () => <MonthEndInventory />;

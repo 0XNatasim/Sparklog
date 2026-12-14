@@ -271,8 +271,8 @@ describe("Équipe tabs (V2.4.379)", () => {
 describe("Inventaire tabs", () => {
   it("shows Listes and Appareils installés to managers only", () => {
     const inventory = MANAGER_PAGES.find((item) => item.id === "inventory");
-    expect(visibleTabs(inventory, "owner", []).map((t) => t.key)).toEqual(["stock", "installed"]);
-    expect(visibleTabs(inventory, "manager", []).map((t) => t.key)).toEqual(["stock", "installed"]);
+    expect(visibleTabs(inventory, "owner", []).map((t) => t.key)).toEqual(["stock", "installed", "compare"]);
+    expect(visibleTabs(inventory, "manager", []).map((t) => t.key)).toEqual(["stock", "installed", "compare"]);
     for (const role of ["employee", "foreman", "subcontractor_1"]) expect(visibleTabs(inventory, role, [])).toEqual([]);
   });
 });
