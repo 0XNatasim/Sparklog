@@ -224,6 +224,14 @@ export function parseWorkOrderItems(reading) {
   return layout;
 }
 
+// A cancelled booking (« Statut de la réservation : Annulé - Client absent », owner 2026-12-14) has no product at all:
+// an empty Items capture passes then. « Annulé » / « Annulée » as a word (not « annulation », which is only a label).
+const CANCELLED = /(?:^|[^a-z])annul[ée]e?s?(?![a-z])/i;
+export function isCancelledBooking(reading) {
+  const text = typeof reading === "object" && reading !== null ? reading.text : reading;
+  return CANCELLED.test(String(text || "").normalize("NFC"));
+}
+
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
 export function installedTotals(itemLists) {
   const byCode = new Map();

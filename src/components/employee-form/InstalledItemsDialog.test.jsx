@@ -47,6 +47,23 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Total installé : 5")).toBeTruthy();
   });
 
+  it("lets an empty capture of a cancelled booking pass with no product (« Annulé »)", async () => {
+    const onDone = vi.fn();
+    const cancelled = "OT-123456\nRéservation\nInspections et appareils\nStatut de la réservation\nAnnulé - Client absent\nDétails additionnels sur l'annulation\nReporter rendez-vous\nProduits\nAucune donnée disponible.\nInformation interaction de soutien";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: cancelled, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Réservation annulée : aucun produit installé.")).toBeTruthy());
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("never lets an empty capture pass when the booking is not cancelled (« annulation » is only a label)", async () => {
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Statut de la réservation\nTerminé\nDétails additionnels sur l'annulation\nProduits\nAucune donnée disponible."} onDone={() => {}} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit trouvé sur cette capture.")).toBeTruthy());
+    expect(screen.queryByText("Continuer")).toBeNull();
+  });
+
   it("only offers to take the capture again when nothing can be read", async () => {
     const onDone = vi.fn();
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "rien"} onDone={onDone} />);
