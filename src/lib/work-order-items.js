@@ -16,6 +16,8 @@ export const ITEM_ALIASES = Object.freeze({
   // Same name as the inventory list (EQUIPMENT_NAMES), seen on a capture of 2026-12-14.
   "sinope - 4000w": "EQ000047",
   "sinope - 3000w": "EQ000046",
+  // Same name as the inventory list, seen on a capture of 2026-12-14 (« 1/0 Sinopé Light (3 fils) »).
+  "sinope light 3 fils": "EQ000048",
 });
 
 const normalize = (value) => String(value || "")
@@ -58,12 +60,32 @@ function toItem(name, done, planned) {
   return { name: code ? canonicalEquipmentName(code, shownName) : shownName, shownName, code, done, planned };
 }
 
-// Reading by position (ocr.space overlay): a bar is a block of name lines close to each other; the counter belongs to
-// the block it faces. Needed because the plain text puts the counter of a two-line name between its two lines, so a
-// name read « after the counter » took the first line of the next bar. Null when the layout is not clear (a block
-// with two counters, a counter facing no block): the text reading is used then.
+// Reading by position (ocr.space overlay). Every product line starts with its counter « > fait/prévu » (owner,
+// 2026-12-14), and each bar (blue or grey, one or two name lines, QR icon or not) holds one name: a name line belongs
+// to the counter it is nearest to, within half the gap between two bars. Text far from every counter (tab title,
+// « Aucune donnée disponible », « Préparation en cours », « SERVICES », buttons) is never part of a name. Inside a
+// bar, a known product name is taken wherever it is; otherwise the lines closest to the counter (unknown name, never
+// guessed). Null when a counter has no name line at all: the text reading is used then.
 const FRACTION_WORD = /^[>›»)\]|]*(\d{1,3})\s*\/\s*(\d{1,3})$/;
 const CHEVRON_WORD = /^[>›»)\]|]+$/;
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+// Known product names found in a list of words (reading order): [{ start, length }], longest name first at each place.
+function knownNameSpans(words) {
+  const kept = words.map((word, index) => ({ word, index, key: normalize(word.text) })).filter((w) => isNameWord(w.key));
+  const spans = [];
+  for (let pos = 0; pos < kept.length;) {
+    const found = KNOWN_NAMES.find((name) => name.every((part, i) => kept[pos + i]?.key === part));
+    if (!found) { pos += 1; continue; }
+    spans.push(kept.slice(pos, pos + found.length).map((w) => w.word));
+    pos += found.length;
+  }
+  return spans;
+}
 
 function parseItemsLayout(words) {
   if (!Array.isArray(words) || !words.length) return null;
@@ -72,13 +94,13 @@ function parseItemsLayout(words) {
   for (const word of words) {
     const match = String(word.text || "").match(FRACTION_WORD);
     const cy = word.top + word.height / 2;
-    if (match) counters.push({ ...word, cy, done: Number(match[1]), planned: Number(match[2]) });
+    if (match) counters.push({ ...word, cy, done: Number(match[1]), planned: Number(match[2]), lines: [] });
     else if (!CHEVRON_WORD.test(word.text)) others.push({ ...word, cy });
   }
-  const valid = counters.filter((c) => isCounter(c.done, c.planned));
-  if (!valid.length) return null;
+  if (!counters.some((c) => isCounter(c.done, c.planned))) return null;
+  counters.sort((a, b) => a.cy - b.cy);
   // Names are to the right of the counters (the « Produits » title and the chevrons are to their left).
-  const nameStart = Math.min(...valid.map((c) => c.left + c.width));
+  const nameStart = Math.min(...counters.map((c) => c.left + c.width));
   const nameWords = others.filter((w) => w.left >= nameStart - 2).sort((a, b) => a.cy - b.cy);
 
   const lines = [];
@@ -93,51 +115,59 @@ function parseItemsLayout(words) {
     }
   }
   if (!lines.length) return null;
-  const heights = lines.map((l) => l.height).sort((a, b) => a - b);
-  const lineHeight = heights[Math.floor(heights.length / 2)];
-
-  const blocks = [];
   for (const line of lines) {
-    const block = blocks[blocks.length - 1];
-    if (block && line.cy - block.lines[block.lines.length - 1].cy <= 1.8 * lineHeight) {
-      block.lines.push(line);
-      block.bottom = line.bottom;
-    } else {
-      blocks.push({ top: line.top, bottom: line.bottom, lines: [line], counters: [] });
+    line.words.sort((a, b) => a.left - b.left);
+    line.cy = (line.top + line.bottom) / 2;
+  }
+  const lineHeight = median(lines.map((l) => l.height));
+  // Half the distance between two bars; one bar alone: a name of up to three lines.
+  const gaps = counters.slice(1).map((c, i) => c.cy - counters[i].cy).filter((gap) => gap > lineHeight / 2);
+  const reach = gaps.length ? Math.max(median(gaps) * 0.6, lineHeight) : 3 * lineHeight;
+
+  for (const line of lines) {
+    let best = null;
+    for (const counter of counters) {
+      const distance = Math.abs(line.cy - counter.cy);
+      if (!best || distance < best.distance) best = { counter, distance };
     }
+    if (best.distance <= reach) best.counter.lines.push(line);
   }
-  for (const counter of valid) {
-    const block = blocks.find((b) => counter.cy >= b.top - lineHeight / 2 && counter.cy <= b.bottom + lineHeight / 2);
-    if (!block) return null;
-    block.counters.push(counter);
-  }
+
   const items = [];
-  for (const block of blocks) {
-    if (!block.counters.length) continue; // title, « Terminé »…
-    if (block.counters.length > 1) return null;
-    const name = block.lines.map((l) => l.words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")).join(" ");
-    const item = toItem(cleanName(name), block.counters[0].done, block.counters[0].planned);
-    if (item) items.push(item);
+  for (const counter of counters) {
+    if (!isCounter(counter.done, counter.planned)) continue; // « 0/0 »: its name stays on its own bar, dropped
+    const barLines = counter.lines.sort((a, b) => a.top - b.top);
+    if (!barLines.length) return null;
+    const spans = knownNameSpans(barLines.flatMap((l) => l.words));
+    let name;
+    if (spans.length) {
+      const distance = (span) => Math.abs(span.reduce((sum, w) => sum + w.cy, 0) / span.length - counter.cy);
+      name = spans.sort((a, b) => distance(a) - distance(b))[0].map((w) => w.text).join(" ");
+    } else {
+      // Unknown name: the line facing the counter and the lines right next to it.
+      const nearest = barLines.reduce((a, b) => (Math.abs(b.cy - counter.cy) < Math.abs(a.cy - counter.cy) ? b : a));
+      const at = barLines.indexOf(nearest);
+      let from = at;
+      let to = at;
+      while (from > 0 && barLines[from].cy - barLines[from - 1].cy <= 1.8 * lineHeight) from -= 1;
+      while (to < barLines.length - 1 && barLines[to + 1].cy - barLines[to].cy <= 1.8 * lineHeight) to += 1;
+      name = cleanName(barLines.slice(from, to + 1).map((l) => l.words.map((w) => w.text).join(" ")).join("\n"));
+    }
+    const item = toItem(name, counter.done, counter.planned);
+    if (!item) return null;
+    items.push(item);
   }
   return items.length ? items : null;
 }
 
 const KNOWN_NAMES = Object.keys(ITEM_ALIASES).map(nameKeys).sort((a, b) => b.length - a.length);
 
-// Text only: when every name of the list is a known product, the names are cut from the text with the known names
-// (in screen order), whatever line the counters landed on; each name keeps its words as read. Null if a part of the
-// text is not a known name.
+// Text only: every product line has its counter and a name. When the known names found in the text (other screen
+// text skipped) are as many as the counters, they go to the counters in screen order, whatever line each counter
+// landed on (a two-line name has its counter between its lines). Null otherwise.
 function knownNamesInOrder(source, count) {
-  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").filter((w) => isNameWord(normalize(w)));
-  const keys = words.map(normalize);
-  const names = [];
-  let pos = 0;
-  while (pos < words.length) {
-    const found = KNOWN_NAMES.find((name) => name.every((part, i) => keys[pos + i] === part));
-    if (!found) return null;
-    names.push(words.slice(pos, pos + found.length).join(" "));
-    pos += found.length;
-  }
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").map((text) => ({ text }));
+  const names = knownNameSpans(words).map((span) => span.map((w) => w.text).join(" "));
   return names.length === count ? names : null;
 }
 
@@ -159,11 +189,12 @@ function nameOfSegment(segment) {
 
 function parseItemsText(text) {
   const source = String(text || "");
-  const marks = [...source.matchAll(FRACTION)].filter((m) => isCounter(Number(m[1]), Number(m[2])));
-  const known = marks.length ? knownNamesInOrder(source, marks.length) : null;
+  const allMarks = [...source.matchAll(FRACTION)];
+  const known = allMarks.length ? knownNamesInOrder(source, allMarks.length) : null;
   if (known) {
-    return marks.map((mark, i) => toItem(known[i], Number(mark[1]), Number(mark[2]))).filter(Boolean);
+    return allMarks.map((mark, i) => toItem(known[i], Number(mark[1]), Number(mark[2]))).filter(Boolean);
   }
+  const marks = allMarks.filter((m) => isCounter(Number(m[1]), Number(m[2])));
   const items = [];
   marks.forEach((mark, i) => {
     const end = marks[i + 1]?.index ?? source.length;
@@ -179,7 +210,18 @@ function parseItemsText(text) {
 // read is dropped.
 export function parseWorkOrderItems(reading) {
   const { text = "", words = null } = typeof reading === "object" && reading !== null ? reading : { text: reading };
-  return parseItemsLayout(words) || parseItemsText(text);
+  const layout = parseItemsLayout(words);
+  if (!layout) return parseItemsText(text);
+  // The positions give an unrecognised name: the text reading is kept when it reads the same counters and recognises
+  // more products.
+  const unknown = (items) => items.filter((item) => !item.code).length;
+  if (unknown(layout)) {
+    const fromText = parseItemsText(text);
+    const sameCounters = fromText.length === layout.length
+      && fromText.every((item, i) => item.done === layout[i].done && item.planned === layout[i].planned);
+    if (sameCounters && unknown(fromText) < unknown(layout)) return fromText;
+  }
+  return layout;
 }
 
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
