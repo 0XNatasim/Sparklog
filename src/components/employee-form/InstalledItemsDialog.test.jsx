@@ -38,6 +38,14 @@ describe("InstalledItemsDialog", () => {
     });
   });
 
+  it("marks a product installed without being ordered (5/0)", async () => {
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Produits\n> 5/0 Passerelle Hilo"} onDone={() => {}} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("5/0")).toBeTruthy());
+    expect(screen.getByText("Pas commandé : 5 de plus que prévu")).toBeTruthy();
+    expect(screen.getByText("Total installé : 5")).toBeTruthy();
+  });
+
   it("only offers to take the capture again when nothing can be read", async () => {
     const onDone = vi.fn();
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "rien"} onDone={onDone} />);

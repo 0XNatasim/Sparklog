@@ -38,7 +38,9 @@ function cleanName(segment) {
     .trim();
 }
 
-const isCounter = (done, planned) => planned > 0 && done <= planned; // not a date, a ratio…
+// « fait / prévu ». Installed can be above planned, even with nothing planned (« 5/0 »: products installed that were
+// not ordered, 2026-12-14). Only « 0/0 » says nothing.
+const isCounter = (done, planned) => done + planned > 0;
 
 function toItem(name, done, planned) {
   const shownName = String(name || "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -130,6 +132,22 @@ function knownNamesInOrder(source, count) {
   return names.length === count ? names : null;
 }
 
+// Text below the list on some screens (« Inspections et appareils » tab, 2026-12-14): a loading line and the bottom
+// buttons. The last bar's name stops there.
+const AFTER_LIST = /^\s*(?:pr[eé]paration en cours|chargement|enregistrer|nouveau|autres|notes et signature|commentaires?)\b/i;
+
+// A name read « after the counter »: a known product name at its start is the whole name (the rest is other text);
+// otherwise the text up to the first line that is not part of the list.
+function nameOfSegment(segment) {
+  const lines = String(segment).split(/\n/);
+  const stop = lines.findIndex((line, i) => i > 0 && AFTER_LIST.test(line.replace(/^[\s>›»)\]|]+/, "")));
+  const name = cleanName((stop > 0 ? lines.slice(0, stop) : lines).join("\n"));
+  const words = name.split(" ");
+  const keys = words.map(normalize);
+  const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => keys[i] === part));
+  return known ? words.slice(0, known.length).join(" ") : name;
+}
+
 function parseItemsText(text) {
   const source = String(text || "");
   const marks = [...source.matchAll(FRACTION)].filter((m) => isCounter(Number(m[1]), Number(m[2])));
@@ -141,7 +159,7 @@ function parseItemsText(text) {
   marks.forEach((mark, i) => {
     const end = marks[i + 1]?.index ?? source.length;
     // A wrapped name can start on the line of the fraction and continue on the next one.
-    const item = toItem(cleanName(source.slice(mark.index + mark[0].length, end)), Number(mark[1]), Number(mark[2]));
+    const item = toItem(nameOfSegment(source.slice(mark.index + mark[0].length, end)), Number(mark[1]), Number(mark[2]));
     if (item) items.push(item);
   });
   return items;
