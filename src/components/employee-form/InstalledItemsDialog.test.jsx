@@ -30,6 +30,7 @@ describe("InstalledItemsDialog", () => {
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith({
       fromCapture: true,
+      file: expect.any(File),
       items: [
         expect.objectContaining({ code: "EQ000017", done: 1 }),
         expect.objectContaining({ code: "EQ000016", done: 7, planned: 7 }),

@@ -14,6 +14,8 @@ const fr = (key, params) => String(dictionaries.fr[key] ?? key).replace(/\{(\w+)
 const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null, ocrText: "" }));
 vi.mock("@/lib/work-order-ocr", async (importOriginal) => ({ ...(await importOriginal()), extractWorkOrderText: async () => state.ocrText, extractWorkOrderItemsReading: async () => state.ocrText }));
 vi.mock("@/supabaseClient", () => ({ get supabase() { return state.fake.client; } }));
+const uploadItemsCapture = vi.fn(async () => ({ id: "cap-1", path: "emp-1/job-new/cap.jpg" }));
+vi.mock("@/lib/items-captures", () => ({ uploadItemsCapture: (...args) => uploadItemsCapture(...args) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state.auth }));
 vi.mock("@/components/AppShell", () => ({ default: ({ children }) => <div data-testid="shell">{children}</div> }));
 // IndexedDB is not in jsdom: the local drafts live in a Map for these tests.
@@ -490,6 +492,10 @@ describe("EmployeeForm — installed products (Items capture)", () => {
       p_job_id: "job-new", p_from_capture: true,
       p_items: [{ code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { code: "EQ000016", done: 7, planned: 7 }],
     });
+    // The Items capture itself is kept for the managers (0182), once, with the saved job.
+    await waitFor(() => expect(uploadItemsCapture).toHaveBeenCalledTimes(1));
+    expect(uploadItemsCapture.mock.calls[0][1]).toEqual({ userId: "emp-1", jobId: "job-new" });
+    expect(uploadItemsCapture.mock.calls[0][2].name).toBe("items.jpg");
   });
 
   it("keeps the Items capture already read in the local draft (leaving the app does not lose it)", async () => {

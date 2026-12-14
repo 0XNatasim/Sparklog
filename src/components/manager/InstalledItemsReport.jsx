@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { downloadFile } from "@/lib/download-file";
+import { downloadItemsCapturesZip, fetchItemsCaptures, itemsCaptureUrl, itemsCaptureZipName } from "@/lib/items-captures";
 import { useT } from "@/lib/use-t";
 import { companyDate } from "@/lib/company-time";
 import { weekStartSundayD } from "@/lib/ccq-week";
@@ -25,6 +29,9 @@ export default function InstalledItemsReport() {
   const [userId, setUserId] = useState("");
   const [day, setDay] = useState("");
   const [state, setState] = useState(null);
+  const [captures, setCaptures] = useState({ week: "", byJob: new Map() });
+  const [shown, setShown] = useState(null);
+  const [zip, setZip] = useState({ busy: false, done: 0, total: 0, message: "" });
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +40,18 @@ export default function InstalledItemsReport() {
       .catch((e) => { if (!cancelled) setState({ week: week.start, error: friendlyErrorMessage(e, t, "installedReport.loadFailed") }); });
     return () => { cancelled = true; };
   }, [week.start, week.end, t]);
+
+  // The Items captures kept (0182) of the jobs of the week. A read failure just shows no capture.
+  useEffect(() => {
+    const jobIds = state?.week === week.start ? (state.jobs || []).map((job) => job.id) : [];
+    if (!jobIds.length) return undefined;
+    let cancelled = false;
+    fetchItemsCaptures(supabase, jobIds)
+      .then((byJob) => { if (!cancelled) setCaptures({ week: week.start, byJob }); })
+      .catch(() => { if (!cancelled) setCaptures({ week: week.start, byJob: new Map() }); });
+    return () => { cancelled = true; };
+  }, [state, week.start]);
+  const captureOf = (jobId) => (captures.week === week.start ? captures.byJob.get(jobId) : null);
 
   const current = state?.week === week.start ? state : null;
   const loaded = current && !current.error ? current : null;
@@ -44,6 +63,33 @@ export default function InstalledItemsReport() {
     return `${t("manager.weekShort")} ${item.number} · ${dayjs(item.start).format("D MMM")} → ${dayjs(item.end).format("D MMM")}${tag}`;
   };
   const dayLabel = (d) => dayjs(d).format("ddd D MMM");
+  const shownCaptures = report ? report.fiches.filter((f) => captureOf(f.jobId))
+    .map((f) => ({ path: captureOf(f.jobId).path, date: f.date, person: f.name, ot: f.ot })) : [];
+
+  async function openCapture(fiche) {
+    const capture = captureOf(fiche.jobId);
+    if (!capture) return;
+    setShown({ fiche, url: "", error: "" });
+    try {
+      const url = await itemsCaptureUrl(supabase, capture.path);
+      setShown((current) => (current?.fiche.jobId === fiche.jobId ? { ...current, url } : current));
+    } catch {
+      setShown((current) => (current?.fiche.jobId === fiche.jobId ? { ...current, error: t("installedReport.captureFailed") } : current));
+    }
+  }
+
+  async function downloadCaptures() {
+    if (!shownCaptures.length || zip.busy) return;
+    setZip({ busy: true, done: 0, total: shownCaptures.length, message: "" });
+    const outcome = await downloadItemsCapturesZip(supabase, shownCaptures, {
+      onProgress: (done, total) => setZip((current) => ({ ...current, done, total })),
+      save: (bytes) => downloadFile(bytes, itemsCaptureZipName(week.start, week.end), "application/zip"),
+    });
+    const parts = [t("installedReport.capturesSaved", { count: outcome.saved })];
+    if (outcome.skipped) parts.push(t("installedReport.capturesSkipped", { count: outcome.skipped }));
+    setZip({ busy: false, done: 0, total: 0, message: parts.join(" ") });
+  }
+
   const shownDays = day ? days.map((d, i) => [d, i]).filter(([d]) => d === day) : days.map((d, i) => [d, i]);
 
   return (
@@ -144,8 +190,16 @@ export default function InstalledItemsReport() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="text-base">{t("installedReport.byJob")}</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+              <CardTitle className="text-base">{t("installedReport.byJob")}</CardTitle>
+              {shownCaptures.length > 0 && (
+                <Button type="button" size="sm" variant="outline" disabled={zip.busy} onClick={downloadCaptures}>
+                  {zip.busy ? t("installedReport.downloading", { done: zip.done, total: zip.total }) : t("installedReport.downloadCaptures", { count: shownCaptures.length })}
+                </Button>
+              )}
+            </CardHeader>
             <CardContent className="overflow-x-auto">
+              {zip.message && <p className="mb-2 text-sm text-muted-foreground">{zip.message}</p>}
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
@@ -154,6 +208,7 @@ export default function InstalledItemsReport() {
                     <th className={TH}>OT</th>
                     <th className={TH}>{t("installedReport.products")}</th>
                     <th className={`${TH} text-right`}>{t("installedReport.installed")}</th>
+                    <th className={TH}>{t("installedReport.capture")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -175,6 +230,11 @@ export default function InstalledItemsReport() {
                         </ul>
                       </td>
                       <td className={`${NUM} font-semibold`}>{f.done}</td>
+                      <td className={TD}>
+                        {captureOf(f.jobId)
+                          ? <button type="button" className="font-medium text-primary hover:underline" onClick={() => openCapture(f)}>{t("installedReport.viewCapture")}</button>
+                          : <span className="text-muted-foreground">{t("installedReport.noCapture")}</span>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -183,6 +243,22 @@ export default function InstalledItemsReport() {
           </Card>
         </>
       )}
+
+      <Dialog open={Boolean(shown)} onOpenChange={(open) => { if (!open) setShown(null); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("installedReport.captureTitle")}{shown ? ` · ${shown.fiche.name} · ${dayLabel(shown.fiche.date)}${shown.fiche.ot ? ` · OT ${shown.fiche.ot}` : ""}` : ""}</DialogTitle>
+            <DialogDescription>{t("installedReport.captureKept")}</DialogDescription>
+          </DialogHeader>
+          {shown?.error && <p className="text-sm text-destructive">{shown.error}</p>}
+          {shown && !shown.error && !shown.url && <p className="text-sm text-muted-foreground">{t("installedReport.loading")}</p>}
+          {shown?.url && (
+            <a href={shown.url} target="_blank" rel="noreferrer">
+              <img src={shown.url} alt={t("installedReport.captureTitle")} className="w-full rounded border" />
+            </a>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
