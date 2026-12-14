@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.406 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.407 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.407 — Cancelled booking passes.** An Items capture that shows a cancelled booking (« Annulé ») and no product now passes with 0 products; an empty capture of a booking that is not cancelled is still refused.
 - **V2.4.406 — Two-line product name read whole.** A good Items capture with one product whose name wraps on two lines was read with its first line only and refused; the second line is now joined when the whole name is a known product (never guessed otherwise). The refusal message no longer mentions the EQ code. The Items list is now read bar by bar: every product line starts with its « > done/planned » counter, each name line goes to the nearest counter, a known name is found inside its bar whatever other text is on the screen (titles, « Aucune donnée disponible », « SERVICES », buttons), grey and blue bars alike, and « Sinopé Light (3 fils) » is recognised (EQ000048).
 - **V2.4.405 — Installed products saved before the fix get their code.** A product line saved with no code although its name is a known product (QR icon text, before V2.4.404) now shows its EQ code and official name in Appareils installés, Comparaison and the job card; the database is not changed and an unknown or cut name is still never guessed. An Items capture with a product read without an EQ code is now refused: the employee must take it again. The Items capture now follows the end-of-day inventory option, set only in Inventaire › « Qui fait l'inventaire » (no longer in the employee card or Conditions de paie).
 - **V2.4.404 — Installed products: QR icon ignored, Sinope bars.** Text read from the QR icon of a bar (« 00 », « O:: ») no longer hides the product code; « Sinope - 4000W » / « Sinope - 3000W » are matched to their inventory codes. The Items capture itself (not the Bilan) is now kept 30 days (migration 0182, private bucket `items-captures`): managers open it from Inventaire › Appareils installés (« Capture » column) and download the week's captures as a ZIP; `cleanup_overtime_evidence` deletes it after 30 days.

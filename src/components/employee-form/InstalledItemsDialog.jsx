@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { installedCount, parseWorkOrderItems } from "@/lib/work-order-items";
+import { installedCount, isCancelledBooking, parseWorkOrderItems } from "@/lib/work-order-items";
 
 // First step of Auto-fill for an employee with the « produits installés » option (0181): how to take the capture of
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
@@ -36,10 +36,12 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
     setReading(true);
     setReadError("");
     try {
-      const found = parseWorkOrderItems(await extractText(file));
+      const reading = await extractText(file);
+      const found = parseWorkOrderItems(reading);
       setItems(found);
       setFile(file);
-      setStep(found.length ? "review" : "unread");
+      // Cancelled booking with no product: passes with an empty list (owner, 2026-12-14).
+      setStep(found.length ? "review" : isCancelledBooking(reading) ? "cancelled" : "unread");
     } catch {
       setReadError(t("items.readFailed"));
       setStep("unread");
@@ -90,6 +92,21 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
               <Button className="w-full" disabled={reading} onClick={() => inputRef.current?.click()}>
                 <Camera className="mr-2 h-4 w-4" />
+                {reading ? t("common.extracting") : t("items.retake")}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+
+        {step === "cancelled" && (
+          <>
+            <div className="space-y-2 px-5 text-sm">
+              <p className="font-medium text-foreground">{t("items.cancelled")}</p>
+              <p className="text-muted-foreground">{t("items.cancelledHint")}</p>
+            </div>
+            <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
+              <Button className="w-full" onClick={() => onDone({ items: [], fromCapture: true, file })}>{t("items.next")}</Button>
+              <Button variant="outline" className="w-full" disabled={reading} onClick={() => inputRef.current?.click()}>
                 {reading ? t("common.extracting") : t("items.retake")}
               </Button>
             </DialogFooter>
