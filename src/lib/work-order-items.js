@@ -232,6 +232,19 @@ export function isCancelledBooking(reading) {
   return CANCELLED.test(String(text || "").normalize("NFC"));
 }
 
+// A booking with no product at all, whatever its status (« Terminé » too, owner 2026-12-14): the capture shows the
+// « Produits » section followed by « Aucune donnée disponible. » and no « n/n » counter anywhere. Any other empty
+// capture (wrong tab, unreadable) is still refused.
+const PRODUCTS_TITLE = /(?:^|[^a-z])produits(?![a-z])/i;
+const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?/i;
+export function isEmptyProductList(reading) {
+  const text = String((typeof reading === "object" && reading !== null ? reading.text : reading) || "").normalize("NFC");
+  const title = text.search(PRODUCTS_TITLE);
+  if (title < 0) return false;
+  if (new RegExp(FRACTION.source).test(text)) return false;
+  return NO_DATA.test(text.slice(title));
+}
+
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
 export function installedTotals(itemLists) {
   const byCode = new Map();

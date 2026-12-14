@@ -360,3 +360,17 @@ describe("every bar of the six captures of 2026-12-14", () => {
     expect(items.map((i) => [i.code, i.shownName])).toEqual([["EQ000017", "Passerelle Hilo"], [null, "Appareil inconnu modèle X"]]);
   });
 });
+
+describe("isEmptyProductList", () => {
+  it("is true for an empty « Produits » list, whatever the booking status", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES")).toBe(true);
+    expect(isEmptyProductList({ text: "Produits\nAucune donnee disponible", words: [] })).toBe(true);
+  });
+  it("is false without the list, with the message only before it, or with a counter", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    expect(isEmptyProductList("Bilan\nAucune donnée disponible.")).toBe(false);
+    expect(isEmptyProductList("Aucune donnée disponible.\nProduits")).toBe(false);
+    expect(isEmptyProductList("Produits\n> 2/2 Thermostat\nAucune donnée disponible.")).toBe(false);
+  });
+});
