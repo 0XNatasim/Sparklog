@@ -185,3 +185,29 @@ describe("overlayWords", () => {
     expect(overlayWords({})).toEqual([]);
   });
 });
+
+describe("QR icon and Sinope bars (captures of 2026-12-14)", () => {
+  it("ignores the QR icon read inside a name and keeps the code", () => {
+    expect(itemCode("Thermostat plinthe et 00 convecteur 4000W O::")).toBe("EQ000016");
+    expect(itemCode("Sinope - 4000W")).toBe("EQ000047");
+    expect(itemCode("Sinope 3000W")).toBe("EQ000046");
+    expect(itemCode("Thermostat plinthe 4000W")).toBeNull();
+  });
+
+  it("reads the « Inspections et appareils » list with QR icons and a Sinope bar", () => {
+    const text = [
+      "Inspections et appareils", "Produits",
+      "> 0/8 Thermostat plinthe et 00",
+      "convecteur 4000W O::",
+      "> 0/1 Contrôleur chauffe-eau 00",
+      "Hilo O::",
+      "> 8/0 Sinope - 4000W",
+      "> 1/1 Passerelle Hilo",
+      "> 0/0 Sonde pour CEE",
+      "Enregistrer", "Nouveau", "Autres",
+    ].join("\n");
+    expect(parseWorkOrderItems(text).map((i) => [i.code, i.done, i.planned])).toEqual([
+      ["EQ000016", 0, 8], ["EQ000026", 0, 1], ["EQ000047", 8, 0], ["EQ000017", 1, 1],
+    ]);
+  });
+});

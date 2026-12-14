@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-14, V2.4.403)
+## 6. À faire / à préciser (mis à jour 2026-12-14, V2.4.404)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.404 (technique).** Produits installés : icône QR et Sinope (capture réelle du 2026-12-14 enregistrée « Thermostat plinthe et 00 convecteur 4000W O:: », code nul : l'icône QR à droite de la barre est lue « 00 » / « O:: »). `work-order-items.js` : `isNameWord` (deux lettres, ou un nombre avec son unité « 4000W » ; sinon un bout d'icône ou un tiret seul), `nameKeys`, `ALIAS_BY_KEYS` : `itemCode` compare les mots du nom sans ces bouts ; `KNOWN_NAMES`, `knownNamesInOrder` et `nameOfSegment` aussi ; le nom affiché d'un code connu reste le nom officiel (`canonicalEquipmentName`). `ITEM_ALIASES` : « Sinope - 4000W » = EQ000047 et « Sinope - 3000W » = EQ000046 (mêmes noms que la liste d'inventaire `EQUIPMENT_NAMES`). Aucune migration. Tests : `work-order-items.test.js`.
 
 **V2.4.403 (technique).** Produits installés au-delà de la commande (capture du propriétaire du 2026-12-14 : onglet « Inspections et appareils » au lieu de « Items », barre « 5/0 Thermostat plinthe et convecteur 4000W » = installés sans être commandés). `work-order-items.js` : `isCounter` = `done + planned > 0` (avant : `planned > 0 && done <= planned`, donc « 5/0 » et « 9/2 » étaient ignorés ; seul « 0/0 » l'est encore ; une date « 15/10/2026 » reste refusée par `FRACTION`) ; lecture par texte : `nameOfSegment` (un nom connu au début du segment = tout le nom ; sinon arrêt à la première ligne `AFTER_LIST` : « Préparation en cours », « Chargement », boutons « Enregistrer » / « Nouveau » / « Autres », « Notes et signature », « Commentaire ») : avant, le texte sous la liste s'ajoutait au nom du dernier produit (nom inconnu, code nul). `InstalledItemsDialog.jsx` : `items.notOrdered` (« Pas commandé : n de plus que prévu ») quand `done > planned` ; textes `items.how1` / `nothingReadHint` / `reviewHint` nomment aussi « Inspections et appareils » et « 5/0 ». La base acceptait déjà (0–999 chacun, aucune contrainte `done <= planned`). Rapports et Comparaison additionnent `done` comme avant. Aucune migration. Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 
