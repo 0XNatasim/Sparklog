@@ -51,6 +51,7 @@ const EmergencyTimesheet = lazyPanel(() => import("@/components/EmergencyTimeshe
 const PayRulesReference = lazyPanel(() => import("@/components/PayRulesReference"));
 const TravelRulesManager = lazyPanel(() => import("@/components/manager/TravelRulesManager"));
 const AccidentRegister = lazyPanel(() => import("@/components/manager/AccidentRegister"));
+const FieldStats = lazyPanel(() => import("@/components/manager/FieldStats"));
 const DownloadsHub = lazyPanel(() => import("@/components/manager/DownloadsHub"));
 const NotesPanel = lazyPanel(() => import("@/components/manager/NotesPanel"));
 const ForemanReportsPanel = lazyPanel(() => import("@/components/manager/ForemanReportsPanel"));
@@ -116,6 +117,7 @@ export const PayRulesPage = () => <PayRulesReference />;
 export const TravelRulesPage = () => <TravelRulesManager />;
 export const NotesPage = () => <NotesPanel />;
 export const AccidentsPage = () => <AccidentRegister />;
+export const StatsPage = () => <FieldStats />;
 export const DownloadsPage = () => <DownloadsHub />;
 
 // ── Paie: Méthode (Messier / Référence) is a page-level choice kept in the URL ──

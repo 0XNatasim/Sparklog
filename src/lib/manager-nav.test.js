@@ -29,7 +29,7 @@ describe("Gestion menu", () => {
 
   it("has 15 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(17);
+    expect(entryIds).toHaveLength(18);
     expect(new Set(entryIds).size).toBe(entryIds.length);
     expect(firstAllowedPath("owner", [])).toBe("todo");
     expect(firstAllowedPath("manager", [])).toBe("todo");
@@ -54,7 +54,7 @@ describe("Gestion menu", () => {
     const reached = reachable("owner", []);
     const unique = [...new Set(reached)];
     expect(unique.filter((id) => !id.startsWith("inline:")).sort())
-      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads").sort());
+      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads", "stats").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
     expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)

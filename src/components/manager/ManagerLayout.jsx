@@ -43,6 +43,7 @@ const ICONS = {
   todo: ListChecks,
   notes: StickyNote,
   accidents: ShieldAlert,
+  stats: BarChart3,
   downloads: Download,
   "payroll-week": CalendarCheck,
   "v3-time": Clock3,
