@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.404 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.405 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.405 — Multi-sector payroll engine, phase 3 (tests first, not wired yet).** Engine 2.12.0 reads `jobs.sector` and applies each sector's overtime rule (IC / industriel: 1st weekly overtime hour at 1.5× then 2×, Sunday 2×; résidentiel léger: all overtime at 1.5×; génie civil: all overtime at 2×), with day / week counters cumulative across sectors. `src/payroll/multi-sector.js` pays each sector's hours at that sector's CCQ rate; 16 tests cover spec cases T1–T8 and « dimanche en industriel, semaine en génie civil ». Talons, DAS and the CCQ report still pay every sheet as IC (their queries do not read the sector yet): no pay amount changes. Draft, to be validated (ADR 0001).
 - **V2.4.404 — Installed products: QR icon ignored, Sinope bars.** Text read from the QR icon of a bar (« 00 », « O:: ») no longer hides the product code; « Sinope - 4000W » / « Sinope - 3000W » are matched to their inventory codes. The Items capture itself (not the Bilan) is now kept 30 days (migration 0182, private bucket `items-captures`): managers open it from Inventaire › Appareils installés (« Capture » column) and download the week's captures as a ZIP; `cleanup_overtime_evidence` deletes it after 30 days.
 - **V2.4.403 — Installed products above the order.** A counter such as « 5/0 » (installed, nothing ordered) or « 9/2 » is kept and marked « not ordered » on the capture review; the instructions also name the « Inspections et appareils » tab, and the text under the list is no longer read as a product name.
 - **V2.4.402 — Defective-products question can't be skipped.** The « Produits défectueux ? » answer is kept on the device for the day, and submitting from History sends the employee back to the inventory step until the defective picture is sent or « Non » was answered (leaving the app to take the picture no longer skips it). Every end-of-shift step (overtime proof, inventory screenshots, month-end inventory, « submit the day ») and the Items list already read now come back after the employee leaves and reopens the app (same device, 24 h).
