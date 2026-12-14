@@ -20,6 +20,7 @@ import { buildJobSaveRpcArgs, buildJobSaveWithEvidenceRpcArgs, kilometreFieldVal
 import { validateJobSubmissionContract } from "@/lib/job-contract";
 import { COMPANY_TIME_ZONE, companyDate } from "@/lib/company-time";
 import { deleteDraft, loadDraft, saveDraft as persistDraft } from "@/lib/draft-store";
+import { clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
 import { evidenceUploadFailure, isFileFailure, prepareEvidenceImage, readPickedFile } from "@/lib/evidence-file";
 import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage, isOfflineError } from "@/lib/error-messages";
@@ -247,6 +248,10 @@ export default function EmployeeForm() {
     // (leaving the form and coming back must not unblock Save). A hand-entered card has none, and a preset OT ignores them.
     setWorkOrderProblems(draft.fromScreenshot && Array.isArray(draft.workOrderProblems) ? draft.workOrderProblems : []);
     setFromScreenshot(Boolean(draft.fromScreenshot));
+    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it.
+    if (draft.installedItems && Array.isArray(draft.installedItems.items)) {
+      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false });
+    }
     if (record.submissionKey) submissionKeyRef.current = record.submissionKey;
     setDirty(true);
     setDraftRestored(true);
@@ -437,11 +442,12 @@ export default function EmployeeForm() {
         data: {
           job_date, ot, depart, arrivee, fin, km_aller,
           returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems: fromScreenshot ? workOrderProblems : [],
+          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items } : null,
         },
       }).catch((error) => console.warn("[draft] local save failed", error));
     }, 350);
     return () => window.clearTimeout(timeoutId);
-  }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems]);
+  }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems, installedItems]);
 
   // Separate read: before migration 0181 the column does not exist and the option simply stays off.
   useEffect(() => {
@@ -797,6 +803,82 @@ export default function EmployeeForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, loadingEdit, draftReady, editLoadFailed, locked, isViewMode]);
 
+  // The end-of-shift step on screen is kept on the device (shift-flow-resume.js): the phone may reload the app while
+  // the employee takes a screenshot elsewhere, and the step must come back. Closing it on purpose forgets it.
+  useEffect(() => {
+    if (isViewMode || !user?.id) return;
+    if (endsShiftFlow(returnStep)) {
+      clearShiftFlow(user.id);
+      return;
+    }
+    const record = shiftFlowRecord(returnStep, {
+      date: job_date,
+      editId,
+      pendingReturn,
+      endShift: endShiftRef.current,
+      endShiftDate: endShiftDateRef.current,
+    });
+    if (record) saveShiftFlow(user.id, record);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnStep, pendingReturn, isViewMode, user?.id]);
+
+  // Coming back: the step that was on screen opens again.
+  const resumeDoneRef = useRef(false);
+  useEffect(() => {
+    if (resumeDoneRef.current || isViewMode || !user?.id) return;
+    if (loadingEdit || !draftReady || searchParams.get("submit") === "1") return;
+    const record = readShiftFlow(user.id);
+    if (!record) { resumeDoneRef.current = true; return; }
+    if (record.kind === "evidence") {
+      if ((record.editId || null) !== (editId || null)) {
+        // The proof was asked for a saved job opened from History: open it again.
+        if (record.editId && !editId) navigate(`/form?edit=${record.editId}`, { replace: true });
+        else resumeDoneRef.current = true;
+        return;
+      }
+      resumeDoneRef.current = true;
+      // A new job comes back only with its local draft (the fields); a locked job cannot take a proof any more.
+      if ((!editId && !draftRestored) || locked || editLoadFailed) { clearShiftFlow(user.id); return; }
+      resumeEvidence(record);
+      return;
+    }
+    resumeDoneRef.current = true;
+    resumeEndOfDay(record.date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId, loadingEdit, draftReady, draftRestored, locked, editLoadFailed, isViewMode, user?.id]);
+
+  // The proof step opens again with the answers given before (return time and km, « last OT »).
+  function resumeEvidence(record) {
+    endShiftRef.current = record.endShift;
+    endShiftDateRef.current = record.endShiftDate;
+    setPendingSaveMode(record.pendingReturn.mode);
+    setPendingReturn(record.pendingReturn);
+    setReturnStep("evidence");
+  }
+
+  // The job is saved: the end-of-shift steps run again from what the database holds, as long as the day still has a job
+  // to submit (a day already submitted, from History for instance, leaves nothing to resume).
+  async function resumeEndOfDay(date) {
+    try {
+      const { data, error } = await withTimeout(
+        supabase.from("jobs").select("id")
+          .eq("user_id", user.id)
+          .eq("job_date", date)
+          .in("status", ["saved", "updated"])
+          .eq("locked", false)
+          .limit(1),
+        10000
+      );
+      if (error) throw error;
+      if (!data?.length) { clearShiftFlow(user.id); return; }
+    } catch {
+      return; // offline or slow: the record stays for the next opening
+    }
+    endShiftRef.current = true;
+    endShiftDateRef.current = date;
+    await finishAfterSave();
+  }
+
   const entryFieldsKey = [job_date, ot, depart, arrivee, fin, km_aller].join("|");
   // The employee changed the entry since the failure: their next Save decides, nothing is resent.
   const pendingResend = autoResend && autoResend.fieldsKey === entryFieldsKey ? autoResend : null;
@@ -931,6 +1013,7 @@ export default function EmployeeForm() {
   }
 
   function closeReturnDialog() {
+    if (user?.id && !isViewMode) clearShiftFlow(user.id);
     endShiftRef.current = false;
     endShiftDateRef.current = null;
     setReturnStep("closed");

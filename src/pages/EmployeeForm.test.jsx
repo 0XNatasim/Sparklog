@@ -75,6 +75,7 @@ const saveButton = () => screen.queryByRole("button", { name: fr("form.buttons.s
 
 beforeEach(() => {
   state.drafts.clear();
+  window.localStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(`${TODAY}T15:00:00Z`)); // 11:00 in Montréal
 });
@@ -491,10 +492,69 @@ describe("EmployeeForm — installed products (Items capture)", () => {
     });
   });
 
+  it("keeps the Items capture already read in the local draft (leaving the app does not lose it)", async () => {
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "15:00", km_aller: "40", installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { position: 2, code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }] } }, updatedAt: new Date().toISOString() });
+    setup({ profile: { installed_items_capture: true } });
+    await screen.findByText(fr("items.attached", { count: 8 }));
+    expect(saveButton().disabled).toBe(false);
+  });
+
   it("does not ask for it on a preset OT", async () => {
     setup({ profile: { installed_items_capture: true } });
     await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
     fill({ ot: "FORMATION BRITTON" });
     expect(saveButton().disabled).toBe(false);
+  });
+});
+
+// V2.4.400: leaving the app (the phone reloads it) must not lose the end-of-shift step on screen.
+describe("EmployeeForm — coming back after leaving the app", () => {
+  const dayJob = { id: "job-new", user_id: "emp-1", job_date: TODAY, ot: "200451", depart: "07:00:00", arrivee: "07:30:00", fin: "15:00:00", km_total: 42, km_aller: 37, km_retour: 5, return_time_minutes: 30, status: "saved", locked: false };
+  const inventorySetup = () => setup({
+    profile: { inventory_screenshots_enabled: true },
+    jobs: (call) => (call.filters.some(([name, column]) => name === "eq" && column === "locked") ? [dayJob] : []),
+    inventoryShots: [{ slot: 1, storage_path: "emp-1/inv-1.jpg", ocr_status: "processed" }],
+    inventoryItems: [{ slot: 1, section: "inventory", code: "EQ000001", name: "Thermostat", quantity: 4 }],
+  });
+
+  it("opens the inventory step again, with the « Non » already answered", async () => {
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "endOfDay", date: TODAY, at: Date.now() }));
+    window.localStorage.setItem("sparklog.inventoryDefective", JSON.stringify({ [`emp-1|${TODAY}`]: { answer: "no", at: Date.now() } }));
+    inventorySetup();
+    await screen.findByText(fr("form.inventory.title"));
+    expect(screen.getByRole("button", { name: fr("form.inventory.continue") }).disabled).toBe(false);
+  });
+
+  it("forgets the step once the day has nothing left to submit", async () => {
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "endOfDay", date: TODAY, at: Date.now() }));
+    setup({ profile: { inventory_screenshots_enabled: true }, jobs: [] });
+    await waitFor(() => expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null));
+    expect(screen.queryByText(fr("form.inventory.title"))).toBe(null);
+  });
+
+  it("opens the overtime proof step again over the restored draft", async () => {
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "17:30", km_aller: "40" }, updatedAt: new Date().toISOString() });
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "evidence", date: TODAY, editId: null, endShift: true, endShiftDate: TODAY, pendingReturn: { minutes: 30, km: 5, mode: "draft" }, at: Date.now() }));
+    setup();
+    await screen.findByText(fr("form.evidence.title"));
+  });
+
+  it("keeps the record while the inventory step is on screen and drops it when closed", async () => {
+    inventorySetup();
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    await screen.findByText(fr("form.last.title"));
+    fireEvent.click(screen.getByRole("button", { name: fr("common.yes") }));
+    await screen.findByText(fr("form.return.askTitle"));
+    fireEvent.click(screen.getByRole("button", { name: fr("common.no") }));
+    await screen.findByText(fr("form.inventory.title"));
+    expect(JSON.parse(window.localStorage.getItem("sparklog.shiftFlow.emp-1"))).toMatchObject({ kind: "endOfDay", date: TODAY });
+    fireEvent.click(screen.getByRole("button", { name: fr("form.inventory.defectiveNo") }));
+    fireEvent.click(screen.getByRole("button", { name: fr("form.inventory.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.day.submit") }));
+    await screen.findByText(fr("form.day.submittedTitle"));
+    expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null);
   });
 });
