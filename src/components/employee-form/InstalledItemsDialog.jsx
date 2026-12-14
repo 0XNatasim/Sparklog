@@ -8,7 +8,8 @@ import { installedCount, parseWorkOrderItems } from "@/lib/work-order-items";
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
 // product not installed is 0/1). No typing and no correction (decision of 2026-12-12): a wrong or unread capture is
 // taken again.
-// `extractText(file)` = the same OCR as Auto-fill. `onDone({ items, fromCapture })` then Auto-fill asks for the Bilan.
+// `extractText(file)` = the same OCR as Auto-fill. `onDone({ items, fromCapture, file })` then Auto-fill asks for the Bilan;
+// `file` = the capture read (kept 30 days once the job is saved, 0182), or the one given in `initial` when not retaken.
 export default function InstalledItemsDialog({ t, open, onOpenChange, extractText, initial = null, onDone }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -23,6 +24,7 @@ export default function InstalledItemsDialog({ t, open, onOpenChange, extractTex
 function ItemsSteps({ t, extractText, initial, onDone }) {
   const [step, setStep] = useState(initial?.items?.length ? "review" : "how");
   const [items, setItems] = useState(initial?.items || []);
+  const [file, setFile] = useState(initial?.file || null);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState("");
   const inputRef = useRef(null);
@@ -36,6 +38,7 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
     try {
       const found = parseWorkOrderItems(await extractText(file));
       setItems(found);
+      setFile(file);
       setStep(found.length ? "review" : "unread");
     } catch {
       setReadError(t("items.readFailed"));
@@ -45,7 +48,7 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
     }
   }
 
-  const finish = () => onDone({ items, fromCapture: true });
+  const finish = () => onDone({ items, fromCapture: true, file });
 
   const total = installedCount(items);
 

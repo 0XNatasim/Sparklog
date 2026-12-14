@@ -53,6 +53,7 @@ import { uploadNoteFiles } from "@/lib/note-files";
 import { dailyRegularMinutesFor } from "@/lib/payroll-calculations";
 import InstalledItemsDialog from "@/components/employee-form/InstalledItemsDialog";
 import { installedCount, installedItemsRequired, saveInstalledItems } from "@/lib/work-order-items";
+import { uploadItemsCapture } from "@/lib/items-captures";
 
 dayjs.locale("en");
 
@@ -704,9 +705,18 @@ export default function EmployeeForm() {
       if (installedItems && !installedItems.saved) {
         try {
           await saveInstalledItems(supabase, { jobId: savedJobId, items: installedItems.items });
-          setInstalledItems({ ...installedItems, saved: true });
+          setInstalledItems((current) => (current ? { ...current, saved: true } : current));
         } catch {
           setWarning(t("items.saveFailed"));
+        }
+      }
+      // The Items capture itself is kept 30 days for the managers (0182). A failure only warns: the list is what counts.
+      if (installedItems?.file && !installedItems.captureSaved) {
+        try {
+          await uploadItemsCapture(supabase, { userId: user.id, jobId: savedJobId }, installedItems.file);
+          setInstalledItems((current) => (current ? { ...current, captureSaved: true } : current));
+        } catch {
+          setWarning(t("items.captureFailed"));
         }
       }
 
@@ -1514,10 +1524,13 @@ export default function EmployeeForm() {
         onOpenChange={setShowItemsDialog}
         extractText={extractWorkOrderItemsReading}
         initial={installedItems}
-        onDone={({ items, fromCapture }) => {
+        onDone={({ items, fromCapture, file }) => {
           const fromAutofill = itemsFromAutofillRef.current;
           itemsFromAutofillRef.current = false;
-          setInstalledItems({ items, fromCapture, saved: false });
+          setInstalledItems((current) => ({
+            items, fromCapture, saved: false, file: file || null,
+            captureSaved: Boolean(current?.captureSaved && current.file === file),
+          }));
           setShowItemsDialog(false);
           setDirty(true);
           // First time through Auto-fill: the Bilan capture follows (step 2 of 2).

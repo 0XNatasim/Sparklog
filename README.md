@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.403 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.404 (2026-12-14).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.404 — Installed products: QR icon ignored, Sinope bars.** Text read from the QR icon of a bar (« 00 », « O:: ») no longer hides the product code; « Sinope - 4000W » / « Sinope - 3000W » are matched to their inventory codes. The Items capture itself (not the Bilan) is now kept 30 days (migration 0182, private bucket `items-captures`): managers open it from Inventaire › Appareils installés (« Capture » column) and download the week's captures as a ZIP; `cleanup_overtime_evidence` deletes it after 30 days.
 - **V2.4.403 — Installed products above the order.** A counter such as « 5/0 » (installed, nothing ordered) or « 9/2 » is kept and marked « not ordered » on the capture review; the instructions also name the « Inspections et appareils » tab, and the text under the list is no longer read as a product name.
 - **V2.4.402 — Defective-products question can't be skipped.** The « Produits défectueux ? » answer is kept on the device for the day, and submitting from History sends the employee back to the inventory step until the defective picture is sent or « Non » was answered (leaving the app to take the picture no longer skips it). Every end-of-shift step (overtime proof, inventory screenshots, month-end inventory, « submit the day ») and the Items list already read now come back after the employee leaves and reopens the app (same device, 24 h).
 - **V2.4.401 — Reopen a day from the week snapshot.** Clicking a red (nothing entered) or orange (not submitted) square in the week snapshot asks whether to see the timesheets or reopen the day so the employee can fill it in (a `job_entry_unlocks` row, same as Time › Reopen a day). A reopened day shows a small open-lock mark and can be closed again from the same window; jobs already submitted that day can be returned to the employee. A green square still opens the timesheets directly. No migration.

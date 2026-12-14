@@ -13,14 +13,23 @@ export const ITEM_ALIASES = Object.freeze({
   "controleur chauffe-eau hilo": "EQ000026",
   "thermostat plinthe et convecteur 4000w": "EQ000016",
   "thermostat plancher chauffant 3600w": "EQ000040",
+  // Same name as the inventory list (EQUIPMENT_NAMES), seen on a capture of 2026-12-14.
+  "sinope - 4000w": "EQ000047",
+  "sinope - 3000w": "EQ000046",
 });
 
 const normalize = (value) => String(value || "")
   .normalize("NFD").replace(/[̀-ͯ]/g, "")
   .toLowerCase().replace(/[^a-z0-9-]+/g, " ").replace(/\s+/g, " ").trim();
 
+// A word that is not part of a product name: the QR icon at the right of a bar is read « 00 », « O:: », « 88 »…, and a
+// lone dash may be dropped. A real word has two letters, or a number with its unit (« 4000W »).
+const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key);
+const nameKeys = (value) => normalize(value).split(" ").filter(isNameWord);
+const ALIAS_BY_KEYS = new Map(Object.entries(ITEM_ALIASES).map(([name, code]) => [nameKeys(name).join(" "), code]));
+
 export function itemCode(name) {
-  return ITEM_ALIASES[normalize(name)] || null;
+  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" ")) || null;
 }
 
 // « 7/7 », « 7 / 7 », « 0/1 ». The OCR may read the chevron « > » before it as « > », « › » or « ) ».
@@ -113,13 +122,13 @@ function parseItemsLayout(words) {
   return items.length ? items : null;
 }
 
-const KNOWN_NAMES = Object.keys(ITEM_ALIASES).map((name) => name.split(" ")).sort((a, b) => b.length - a.length);
+const KNOWN_NAMES = Object.keys(ITEM_ALIASES).map(nameKeys).sort((a, b) => b.length - a.length);
 
 // Text only: when every name of the list is a known product, the names are cut from the text with the known names
 // (in screen order), whatever line the counters landed on; each name keeps its words as read. Null if a part of the
 // text is not a known name.
 function knownNamesInOrder(source, count) {
-  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").filter((w) => normalize(w));
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").filter((w) => isNameWord(normalize(w)));
   const keys = words.map(normalize);
   const names = [];
   let pos = 0;
@@ -142,7 +151,7 @@ function nameOfSegment(segment) {
   const lines = String(segment).split(/\n/);
   const stop = lines.findIndex((line, i) => i > 0 && AFTER_LIST.test(line.replace(/^[\s>›»)\]|]+/, "")));
   const name = cleanName((stop > 0 ? lines.slice(0, stop) : lines).join("\n"));
-  const words = name.split(" ");
+  const words = name.split(" ").filter((word) => isNameWord(normalize(word)));
   const keys = words.map(normalize);
   const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => keys[i] === part));
   return known ? words.slice(0, known.length).join(" ") : name;
