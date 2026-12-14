@@ -143,7 +143,7 @@ export default function EmployeeForm() {
   const [workOrderProblems, setWorkOrderProblems] = useState([]);
   // profiles.km_apart_from_capture: this employee's km are typed by hand, not required on the screenshot.
   const [kmApartFromCapture, setKmApartFromCapture] = useState(false);
-  // profiles.installed_items_capture (0181): Auto-fill first asks for the Field Service « Items » capture.
+  // profiles.inventory_screenshots_enabled (since V2.4.405): Auto-fill first asks for the Field Service « Items » capture.
   // installedItems = { items, fromCapture, saved } once read (sent after the job is saved, like the foreman's note).
   const [installedItemsEnabled, setInstalledItemsEnabled] = useState(false);
   const [installedItems, setInstalledItems] = useState(null);
@@ -450,13 +450,6 @@ export default function EmployeeForm() {
     return () => window.clearTimeout(timeoutId);
   }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems, installedItems]);
 
-  // Separate read: before migration 0181 the column does not exist and the option simply stays off.
-  useEffect(() => {
-    if (!effectiveUserId) return;
-    supabase.from("profiles").select("installed_items_capture").eq("id", effectiveUserId).single()
-      .then(({ data, error }) => setInstalledItemsEnabled(!error && Boolean(data?.installed_items_capture)), () => undefined);
-  }, [effectiveUserId]);
-
   useEffect(() => {
     if (!effectiveUserId) return;
     supabase.from("profiles").select("role, parking_receipts_enabled, inventory_screenshots_enabled, first_trip_unpaid, ten_hour_days, km_apart_from_capture").eq("id", effectiveUserId).single().then(({ data, error }) => {
@@ -465,6 +458,8 @@ export default function EmployeeForm() {
         return;
       }
       setOfficeEmployee(isAdminEmployee(data?.role));
+      // The Items capture goes with the end-of-day inventory (owner, 2026-12-14): one choice, in Inventaire › Qui fait l'inventaire.
+      setInstalledItemsEnabled(Boolean(data?.inventory_screenshots_enabled));
       setForemanEmployee(isForemanRole(data?.role));
       setFirstTripUnpaid(Boolean(data?.first_trip_unpaid));
       setDailyRegularMinutes(dailyRegularMinutesFor(data));

@@ -382,8 +382,12 @@ describe("EmployeeForm — existing job", () => {
   });
 });
 
+// The Items capture goes with the inventory option (V2.4.405): a list already read, kept in the local draft.
+const itemsRead = () => state.drafts.set("emp-1:new", { userId: "emp-1", updatedAt: new Date().toISOString(), data: { installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }] } } });
+
 describe("EmployeeForm — end of the day", () => {
   it("saves the return to the shop, then asks for the inventory and submits the day", async () => {
+    itemsRead();
     const dayJob = { id: "job-new", user_id: "emp-1", job_date: TODAY, ot: "200451", depart: "07:00:00", arrivee: "07:30:00", fin: "15:00:00", km_total: 42, km_aller: 37, km_retour: 5, return_time_minutes: 30, status: "saved", locked: false };
     setup({
       profile: { inventory_screenshots_enabled: true },
@@ -465,7 +469,7 @@ describe("EmployeeForm — installed products (Items capture)", () => {
   it("asks for the Items capture first, then the Bilan, blocks Save without it and sends the list after the save", async () => {
     window.localStorage.setItem("autofill_tip_seen", "1");
     state.ocrText = "Produits\n> 1/1 Passerelle Hilo\n> 7/7 Thermostat plinthe et\nconvecteur 4000W";
-    setup({ profile: { installed_items_capture: true } });
+    setup({ profile: { inventory_screenshots_enabled: true } });
     await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
     fill();
     expect(saveButton().disabled).toBe(true);
@@ -500,13 +504,13 @@ describe("EmployeeForm — installed products (Items capture)", () => {
 
   it("keeps the Items capture already read in the local draft (leaving the app does not lose it)", async () => {
     state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "15:00", km_aller: "40", installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { position: 2, code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }] } }, updatedAt: new Date().toISOString() });
-    setup({ profile: { installed_items_capture: true } });
+    setup({ profile: { inventory_screenshots_enabled: true } });
     await screen.findByText(fr("items.attached", { count: 8 }));
     expect(saveButton().disabled).toBe(false);
   });
 
   it("does not ask for it on a preset OT", async () => {
-    setup({ profile: { installed_items_capture: true } });
+    setup({ profile: { inventory_screenshots_enabled: true } });
     await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
     fill({ ot: "FORMATION BRITTON" });
     expect(saveButton().disabled).toBe(false);
@@ -546,6 +550,7 @@ describe("EmployeeForm — coming back after leaving the app", () => {
   });
 
   it("keeps the record while the inventory step is on screen and drops it when closed", async () => {
+    itemsRead();
     inventorySetup();
     await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
     fill();
