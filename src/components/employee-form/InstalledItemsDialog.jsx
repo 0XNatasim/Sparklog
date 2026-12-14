@@ -101,6 +101,9 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block font-medium">{item.shownName || item.name}</span>
                       {!item.code && <span className="block text-xs text-muted-foreground">{t("items.unknown")}</span>}
+                      {item.done > item.planned && (
+                        <span className="block text-xs text-orange-700 dark:text-orange-400">{t("items.notOrdered", { count: item.done - item.planned })}</span>
+                      )}
                     </span>
                     <span className={`text-sm font-semibold tabular-nums ${item.done === 0 ? "text-muted-foreground" : ""}`}>{item.done}/{item.planned}</span>
                   </div>

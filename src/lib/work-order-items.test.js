@@ -110,7 +110,20 @@ describe("parseWorkOrderItems", () => {
 
   it("ignores dates and counters that are not « fait/prévu »", () => {
     expect(parseWorkOrderItems("15/10/2026 Statut")).toEqual([]);
-    expect(parseWorkOrderItems("9/2 Passerelle Hilo")).toEqual([]);
+    expect(parseWorkOrderItems("0/0 Passerelle Hilo")).toEqual([]);
+  });
+
+  it("keeps products installed above what was planned, also with nothing planned (5/0)", () => {
+    expect(parseWorkOrderItems("9/2 Passerelle Hilo").map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000017", 9, 2]]);
+    // « Inspections et appareils » tab (capture of 2026-12-14): text above and below the list.
+    const text = "08:25\nOT-000000\nRéservation\nent Inspections et appareils Notes et signature\nStatut de la réservation*\n"
+      + "Terminé\nProduits\n> 5/0 Thermostat plinthe et\nconvecteur 4000W\nPréparation en cours...\n"
+      + "Enregistrer Enregistrer et Nouveau Autres\nfermer";
+    expect(parseWorkOrderItems(text).map((i) => [i.shownName, i.code, i.done, i.planned]))
+      .toEqual([["Thermostat plinthe et convecteur 4000W", "EQ000016", 5, 0]]);
+    // An unknown name stops at the loading line too.
+    expect(parseWorkOrderItems("Produits\n> 2/0 Produit inconnu XYZ\nPréparation en cours...\nNouveau").map((i) => i.shownName))
+      .toEqual(["Produit inconnu XYZ"]);
   });
 
   it("matches names regardless of accents and case", () => {
