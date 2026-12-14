@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { installedTotals, itemCode, parseWorkOrderItems } from "./work-order-items";
+import { installedTotals, itemCode, parseWorkOrderItems, withItemCode } from "./work-order-items";
 
 // Text as OCR reads the « Items » tab (names wrap on two lines).
 const SCREEN = [
@@ -209,5 +209,14 @@ describe("QR icon and Sinope bars (captures of 2026-12-14)", () => {
     expect(parseWorkOrderItems(text).map((i) => [i.code, i.done, i.planned])).toEqual([
       ["EQ000016", 0, 8], ["EQ000026", 0, 1], ["EQ000047", 8, 0], ["EQ000017", 1, 1],
     ]);
+  });
+
+  it("finds the code of a row saved before the fix, never guesses an unknown name", () => {
+    const old = { job_id: "j", code: null, name: "Thermostat plinthe et 00 convecteur 4000W O::", done: 6, planned: 9 };
+    expect(withItemCode(old)).toEqual({ ...old, code: "EQ000016", name: "Thermostat intelligent Hilo 4000" });
+    const cut = { code: null, name: "Thermostat plinthe et", done: 10, planned: 0 };
+    expect(withItemCode(cut)).toBe(cut);
+    const known = { code: "EQ000047", name: "Sinope - 4000W" };
+    expect(withItemCode(known).code).toBe("EQ000047");
   });
 });

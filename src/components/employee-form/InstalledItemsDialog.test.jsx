@@ -57,4 +57,16 @@ describe("InstalledItemsDialog", () => {
     expect(screen.queryByText(/Entrer/)).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
   });
+
+  it("refuses a capture with a product read without its EQ code: retake only, never guessed", async () => {
+    const onDone = vi.fn();
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Produits\n> 1/1 Passerelle Hilo\n> 10/0 Thermostat plinthe et"} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText(t("items.unknownBlock"))).toBeTruthy());
+    const next = screen.getByText("Continuer").closest("button");
+    expect(next.disabled).toBe(true);
+    fireEvent.click(next);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByText("Reprendre la capture")).toBeTruthy();
+  });
 });

@@ -205,6 +205,16 @@ export function installedItemsRequired({ enabled, editId, officeEmployee, preset
   return Boolean(enabled) && !editId && !officeEmployee && !presetOt && !foremanOt;
 }
 
+// A row saved before a fix of the reader (ex. QR icon read « 00 » / « O:: », 2026-12-14) may have `code: null`
+// although its name is a known product: the code is found again from the name when it is read, and a known code
+// shows its official name. An unknown name stays as it was (never guessed). Nothing is written back.
+export function withItemCode(row) {
+  if (!row) return row;
+  const code = row.code || itemCode(row.name);
+  if (!code) return row;
+  return { ...row, code, name: canonicalEquipmentName(code, row.name) };
+}
+
 export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
 
 // Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
@@ -233,7 +243,7 @@ export async function fetchInstalledItems(client, jobIds) {
     if (error) throw error;
     for (const row of data || []) {
       if (!byJob.has(row.job_id)) byJob.set(row.job_id, []);
-      byJob.get(row.job_id).push(row);
+      byJob.get(row.job_id).push(withItemCode(row));
     }
   }
   return byJob;

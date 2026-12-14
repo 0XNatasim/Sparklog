@@ -3,6 +3,7 @@
 // job_installed_items through its RLS. Every job state counts (a draft is shown with its state).
 import { fetchAllRows } from "@/lib/fetch-all";
 import { displayName } from "@/lib/display-name";
+import { withItemCode } from "@/lib/work-order-items";
 
 const CHUNK = 200;
 
@@ -27,7 +28,7 @@ export async function loadInstalledWeek(client, { from, to }) {
     if (error.code === "42P01" || /job_installed_items/.test(error.message || "")) return { items: [], jobs: [], people: [] };
     throw error;
   }
-  const items = data || [];
+  const items = (data || []).map(withItemCode);
   if (!items.length) return { items, jobs: [], people: [] };
   const [jobs, people] = await Promise.all([
     readByIds(client, "jobs", "id, user_id, job_date, ot, depart, status", items.map((row) => row.job_id)),

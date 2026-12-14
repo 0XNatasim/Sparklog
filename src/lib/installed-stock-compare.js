@@ -8,6 +8,7 @@ import { fetchAllRows } from "@/lib/fetch-all";
 import { displayName } from "@/lib/display-name";
 import { compareInventory, summarizeInventoryDay } from "@/lib/inventory-items";
 import { canonicalEquipmentName } from "@/lib/equipment-names";
+import { withItemCode } from "@/lib/work-order-items";
 
 // How far before the week a previous list is looked for (the first interval of the week starts there).
 export const STOCK_LOOKBACK_DAYS = 14;
@@ -41,7 +42,7 @@ export async function loadStockComparison(client, { from, to }) {
     if (error.code === "42P01" || /job_installed_items/.test(error.message || "")) return { items: [], people: [], shots: [], invRows: [] };
     throw error;
   }
-  const items = data || [];
+  const items = (data || []).map(withItemCode);
   const userIds = [...new Set(items.map((row) => row.user_id))];
   if (!userIds.length) return { items, people: [], shots: [], invRows: [] };
   const start = shiftDay(from, -STOCK_LOOKBACK_DAYS);
