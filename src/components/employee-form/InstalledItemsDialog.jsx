@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { installedCount, isCancelledBooking, parseWorkOrderItems } from "@/lib/work-order-items";
+import { installedCount, isCancelledBooking, isEmptyProductList, parseWorkOrderItems } from "@/lib/work-order-items";
 
 // First step of Auto-fill for an employee with the « produits installés » option (0181): how to take the capture of
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
@@ -40,8 +40,11 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
       const found = parseWorkOrderItems(reading);
       setItems(found);
       setFile(file);
-      // Cancelled booking with no product: passes with an empty list (owner, 2026-12-14).
-      setStep(found.length ? "review" : isCancelledBooking(reading) ? "cancelled" : "unread");
+      // No product: passes with an empty list when the booking is cancelled or the « Produits » list says
+      // « Aucune donnée disponible » (owner, 2026-12-14); any other empty capture is retaken.
+      setStep(found.length ? "review"
+        : isCancelledBooking(reading) ? "cancelled"
+          : isEmptyProductList(reading) ? "noProducts" : "unread");
     } catch {
       setReadError(t("items.readFailed"));
       setStep("unread");
@@ -98,11 +101,11 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
           </>
         )}
 
-        {step === "cancelled" && (
+        {(step === "cancelled" || step === "noProducts") && (
           <>
             <div className="space-y-2 px-5 text-sm">
-              <p className="font-medium text-foreground">{t("items.cancelled")}</p>
-              <p className="text-muted-foreground">{t("items.cancelledHint")}</p>
+              <p className="font-medium text-foreground">{t(step === "cancelled" ? "items.cancelled" : "items.noProducts")}</p>
+              <p className="text-muted-foreground">{t(step === "cancelled" ? "items.cancelledHint" : "items.noProductsHint")}</p>
             </div>
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
               <Button className="w-full" onClick={() => onDone({ items: [], fromCapture: true, file })}>{t("items.next")}</Button>

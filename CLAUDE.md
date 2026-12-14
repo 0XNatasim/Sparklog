@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-14, V2.4.407)
+## 6. À faire / à préciser (mis à jour 2026-12-14, V2.4.408)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.408 (technique).** Fiche terminée sans produit (capture du propriétaire du 2026-12-14 : « Statut de la réservation : Terminé », « Produits » vide, « Aucune donnée disponible. » ; « pas que des annulés, même un terminé ça peut arriver »). `work-order-items.js` : `isEmptyProductList(lecture)` = le titre « Produits », puis « Aucune donnée disponible » après lui, et aucun compteur « n/n » dans le texte ; `InstalledItemsDialog.jsx` : aucun produit lu + réservation annulée = étape `cancelled` (comme avant), sinon liste « Produits » vide = étape `noProducts` (`items.noProducts` / `noProductsHint`), « Continuer » rend `items: []` ; toute autre capture vide (mauvais onglet, illisible) = « Aucun produit trouvé » (reprendre). Aucune migration. Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 
 **V2.4.407 (technique).** Réservation annulée sans produit (capture du propriétaire du 2026-12-14 : « Statut de la réservation : Annulé - Client absent », « Produits » vide, « Aucune donnée disponible. » ; « si on voit le statut annulé, ça doit passer même si vide »). `work-order-items.js` : `isCancelledBooking(lecture)` (le mot « Annulé » / « Annulée », pas « annulation », qui n'est qu'un libellé) ; `InstalledItemsDialog.jsx` : aucun produit lu + réservation annulée = étape `cancelled` (`items.cancelled` / `cancelledHint`), « Continuer » rend `items: []` ; sinon toujours « Aucun produit trouvé » (reprendre). `save_job_installed_items` accepte déjà une liste vide (0181) ; la capture est gardée 30 jours comme les autres. Un produit lu sur une réservation annulée suit la règle habituelle. Aucune migration. Tests : `InstalledItemsDialog.test.jsx`.
 

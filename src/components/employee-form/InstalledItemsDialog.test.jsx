@@ -57,8 +57,18 @@ describe("InstalledItemsDialog", () => {
     expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
   });
 
-  it("never lets an empty capture pass when the booking is not cancelled (« annulation » is only a label)", async () => {
-    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Statut de la réservation\nTerminé\nDétails additionnels sur l'annulation\nProduits\nAucune donnée disponible."} onDone={() => {}} />);
+  it("lets a finished booking with an empty « Produits » list pass with no product (owner, 2026-12-14)", async () => {
+    const onDone = vi.fn();
+    const done = "OT-123456\nRéservation\nInspections et appareils\nNotes et signature\nStatut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES\nDéplacement appel de service\n1 - 1 sur 1\nPage 1";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit sur cette fiche.")).toBeTruthy());
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("never lets an empty capture pass without the empty « Produits » list (wrong tab)", async () => {
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Statut de la réservation\nTerminé\nBilan\nHeure de début\nAucune donnée disponible."} onDone={() => {}} />);
     pick(container);
     await waitFor(() => expect(screen.getByText("Aucun produit trouvé sur cette capture.")).toBeTruthy());
     expect(screen.queryByText("Continuer")).toBeNull();
