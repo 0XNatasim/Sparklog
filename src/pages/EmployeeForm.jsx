@@ -10,7 +10,7 @@ import AppShell from "@/components/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { isAdminEmployee, isForemanRole, isManagerRole } from "@/lib/roles";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { useT } from "@/lib/use-t";
@@ -221,7 +221,9 @@ export default function EmployeeForm() {
   const [daySubmitError, setDaySubmitError] = useState("");
 
   const [status, setStatus] = useState("");
-  const statusLabel = editId ? (status || "saved") : "new";
+  // Sent back for correction and not corrected yet (0183): « À mettre à jour » instead of « Mis à jour ».
+  const [correctionRequested, setCorrectionRequested] = useState(false);
+  const statusLabel = editId ? jobStatusKey({ status: status || "saved", correction_requested_at: correctionRequested }) : "new";
 
   const departDj = useMemo(() => makeDayjsFromJob(job_date, depart), [job_date, depart]);
   const finDj = useMemo(() => makeDayjsFromJob(job_date, fin), [job_date, fin]);
@@ -317,6 +319,7 @@ export default function EmployeeForm() {
 
       const s = (data.status || "saved").trim();
       setStatus(s);
+      setCorrectionRequested(Boolean(data.correction_requested_at));
 
       const shouldLock = Boolean(data.locked) || !isEditableStatus(s);
       setLocked(shouldLock);
@@ -368,6 +371,7 @@ export default function EmployeeForm() {
     setFin("");
     setKmAller("");
     setStatus("");
+    setCorrectionRequested(false);
     setLocked(false);
     setErr("");
     setInfo("");
@@ -673,6 +677,7 @@ export default function EmployeeForm() {
         ? (nextStatus === "submitted" ? "form.toasts.submitted" : "form.toasts.updated")
         : (nextStatus === "submitted" ? "form.toasts.savedAndSubmitted" : "form.toasts.saved"));
       setStatus(data.status || nextStatus);
+      setCorrectionRequested(false); // the employee's own save is the correction (0183 clears it in the database)
       setLocked(Boolean(data.locked));
       setDirty(false);
       setWarning(overlapWarning || "");
@@ -978,6 +983,7 @@ export default function EmployeeForm() {
       setFin("");
       setKmAller("");
       setStatus("");
+      setCorrectionRequested(false);
       setLocked(false);
       setDirty(false);
       setInfo("");
@@ -1293,7 +1299,7 @@ export default function EmployeeForm() {
   }
 
   const disableInputs = isViewMode || locked || loadingEdit || saving || Boolean(entryBlockedReason);
-  const badgeVariant = statusBadgeVariant(editId ? (status || "saved") : "new");
+  const badgeVariant = statusBadgeVariant(statusLabel);
 
   // Save/Submit only appear once every field is filled — including parking
   // (amount + receipt) when the parking box is checked.

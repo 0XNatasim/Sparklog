@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { useT } from "@/lib/use-t";
 import { cn, withRetry } from "@/lib/utils";
 import { dateBandMap, overtimeMarkerJobIds } from "@/lib/timesheet-layout";
@@ -1179,7 +1179,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
             <div className="mt-1 text-sm text-muted-foreground"><span className="font-semibold text-foreground">{employeeName}</span>{employee?.phone ? <> · <a className="text-primary hover:underline" href={`tel:${String(employee.phone).replace(/[^+\d]/g, "")}`}>{employee.phone}</a></> : null}{employee?.email ? <> · <a className="text-primary hover:underline" href={`mailto:${employee.email}`}>{employee.email}</a></> : null}</div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={statusBadgeVariant(job.status)} className="uppercase tracking-wide">{t(`status.${job.status}`)}</Badge>
+            <Badge variant={statusBadgeVariant(jobStatusKey(job))} className="uppercase tracking-wide">{t(`status.${jobStatusKey(job)}`)}</Badge>
             <div className="flex flex-col gap-2">
               {evidence && <Button type="button" size="sm" variant="outline" onClick={() => toggleProof(job.id)}>{isProofVisible ? t("manager.notifications.hideOvertimeProof") : t("manager.notifications.showOvertimeProof")}</Button>}
               {receipt && <div className="flex flex-wrap gap-2">
