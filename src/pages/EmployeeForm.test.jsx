@@ -579,6 +579,15 @@ describe("EmployeeForm — coming back after leaving the app", () => {
     await screen.findByText(fr("form.evidence.title"));
   });
 
+  it("does not ask for the proof over a draft of a day already closed", async () => {
+    const yesterday = "2000-01-03";
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: yesterday, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "17:30", km_aller: "40" }, updatedAt: new Date().toISOString() });
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "evidence", date: yesterday, editId: null, endShift: true, endShiftDate: yesterday, pendingReturn: { minutes: 30, km: 5, mode: "draft" }, at: Date.now() }));
+    setup();
+    await waitFor(() => expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null));
+    expect(screen.queryByText(fr("form.evidence.title"))).toBe(null);
+  });
+
   it("keeps the record while the inventory step is on screen and drops it when closed", async () => {
     itemsRead();
     inventorySetup();
