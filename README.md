@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.413 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.414 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.414 — Blank « Produits » list.** An Items capture whose « Produits » list is just blank (no « Aucune donnée disponible » message, no « n/n » counter) passes with 0 products when the booking status « Statut de la réservation » is on the capture.
 - **V2.4.413 — Inventory names read on the Items tab.** Every name of the inventory list (e.g. « Calypso V2 ») is recognised on the Items capture with its EQ code; « V1 » / « V2 » are kept apart. A two-line name read in another order (same words, nothing more or less) keeps its code, and the grey counter badges (« 5/6 », « 0/1 ») are turned dark-on-white before the OCR so their figures are read.
 - **V2.4.412 — Items product without its quantity refused.** When a product name is on the Items capture but its counter « n/n » was not read (a grey bar was dropped), the capture is refused (retake) instead of passing without that product.
 - **V2.4.411 — « Mis à jour » vs « À mettre à jour ».** A job the employee edited shows « Mis à jour »; a job a manager sent back for correction shows « À mettre à jour » (amber) until the employee corrects it or it is resubmitted. Migration 0183 (`jobs.correction_requested_at`, set and cleared by the server only).

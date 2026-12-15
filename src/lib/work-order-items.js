@@ -276,7 +276,10 @@ export function isCancelledBooking(reading) {
 
 // A booking with no product at all, whatever its status (« Terminé » too, owner 2026-12-14): the capture shows the
 // « Produits » section followed by « Aucune donnée disponible. » and no « n/n » counter anywhere. Any other empty
-// capture (wrong tab, unreadable) is still refused.
+// capture (wrong tab, unreadable) is still refused. The list can also be just blank (owner capture 2026-12-15,
+// « Terminé », no message under « Produits »): then the booking status label « Statut de la réservation » must be on
+// the capture too, so a capture of another screen is not taken for an empty list.
+const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation/i;
 const PRODUCTS_TITLE = /(?:^|[^a-z])produits(?![a-z])/i;
 const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?/i;
 export function isEmptyProductList(reading) {
@@ -284,7 +287,7 @@ export function isEmptyProductList(reading) {
   const title = text.search(PRODUCTS_TITLE);
   if (title < 0) return false;
   if (new RegExp(FRACTION.source).test(text)) return false;
-  return NO_DATA.test(text.slice(title));
+  return NO_DATA.test(text.slice(title)) || BOOKING_STATUS.test(text);
 }
 
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
