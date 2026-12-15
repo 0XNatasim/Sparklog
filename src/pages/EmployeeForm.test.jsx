@@ -509,6 +509,36 @@ describe("EmployeeForm — installed products (Items capture)", () => {
     expect(saveButton().disabled).toBe(false);
   });
 
+  it("keeps the Items capture image in the local draft and sends it with the saved job (V2.4.410)", async () => {
+    uploadItemsCapture.mockClear();
+    const file = new File(["x"], "items-kept.jpg", { type: "image/jpeg" });
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "15:00", km_aller: "40", installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }], file } }, updatedAt: new Date().toISOString() });
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await screen.findByText(fr("items.attached", { count: 1 }));
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("common.no") }));
+    await waitFor(() => expect(uploadItemsCapture).toHaveBeenCalledTimes(1));
+    expect(uploadItemsCapture.mock.calls[0][2].name).toBe("items-kept.jpg");
+  });
+
+  it("writes the Items capture image into the local draft", async () => {
+    window.localStorage.setItem("autofill_tip_seen", "1");
+    state.ocrText = "Produits\n> 1/1 Passerelle Hilo";
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    const bilanPicker = document.querySelector("input[type=file]");
+    vi.spyOn(bilanPicker, "click").mockImplementation(() => {});
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.buttons.autofill") }));
+    await screen.findByText(fr("items.intro"));
+    const itemsPicker = [...document.querySelectorAll("input[type=file]")].find((input) => input !== bilanPicker && input.closest("[role=dialog]"));
+    fireEvent.change(itemsPicker, { target: { files: [new File(["x"], "items.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText(fr("items.total", { count: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: fr("items.next") }));
+    await waitFor(() => expect(state.drafts.get("emp-1:new")?.data?.installedItems?.file?.name).toBe("items.jpg"));
+  });
+
   it("does not ask for it on a preset OT", async () => {
     setup({ profile: { inventory_screenshots_enabled: true } });
     await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
