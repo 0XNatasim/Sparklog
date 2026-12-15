@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.416 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.417 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.417 — Stats sections reordered.** « Client time per device » is now section 03 (after trends); employee ranking 04, CCQ weeks 05 (by zone 05B), quality control 06.
 - **V2.4.416 — Client time per device.** Équipe › Statistiques has a section 06: time at the client (Arrival → End minus the billable return) against the devices read on the Items capture — minutes per thermostat (thermostat-only jobs), measured minutes per device type, by employee and by job, and optional reference minutes per device (kept in the browser; 15 min for the water-heater controller « CCE » by default) that give an expected time, a gap and a pace.
 - **V2.4.415 — Grey bar never dropped.** When a product name is on the Items capture without its counter (grey « 9/15 » bar unread), it is now caught even if the name was read with stray words or out of order: the product shows in red and the capture must be taken again.
 - **V2.4.414 — Blank « Produits » list.** An Items capture whose « Produits » list is just blank (no « Aucune donnée disponible » message, no « n/n » counter) passes with 0 products when the booking status « Statut de la réservation » is on the capture.

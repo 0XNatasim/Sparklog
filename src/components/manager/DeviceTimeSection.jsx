@@ -51,7 +51,7 @@ export default function DeviceTimeSection({ jobs, names, from, to }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base"><span className="me-2 text-muted-foreground">06</span>{t("stats.devices.title")}</CardTitle>
+        <CardTitle className="text-base"><span className="me-2 text-muted-foreground">03</span>{t("stats.devices.title")}</CardTitle>
         <CardDescription>{t("stats.devices.hint")}</CardDescription>
       </CardHeader>
       <CardContent className={cn("space-y-4", loading && state && "opacity-50")}>

@@ -1,4 +1,4 @@
-// Statistiques › 06 « Temps chez le client par appareil » (V2.4.416): the client time of each job (Fin − Arrivée −
+// Statistiques › 03 « Temps chez le client par appareil » (V2.4.416, section 03 depuis V2.4.417): the client time of each job (Fin − Arrivée −
 // billable return, as section 05) against the devices installed on it (job_installed_items, read on the Field Service
 // « Items » capture). Read-only. Reference minutes per device are typed by the manager and kept in this browser.
 import { fetchAllRows } from "@/lib/fetch-all";
