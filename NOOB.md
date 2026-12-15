@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.415).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.416).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -39,6 +39,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.416 — Temps chez le client par appareil.** Équipe › Statistiques, nouvelle section 06 : temps chez le client comparé aux appareils installés (capture Items) : minutes par thermostat, minutes mesurées par type d'appareil, par employé et par fiche. Vous pouvez taper un temps de référence par appareil (15 min pour le CCE déjà mis) : la fiche reçoit alors un temps prévu, un écart et un rythme. Cochez « Compter aussi les fiches soumises » pour voir les derniers jours.
 - 🟢 **V2.4.415 — Barre grise jamais perdue.** Quand le compteur d'une barre grise (ex. « 9/15 » thermostat) n'est pas lu, le produit apparaît en rouge et l'employé doit reprendre la capture, même si le nom est lu en désordre ou avec des bouts d'icône. Avant, il disparaissait sans avertissement.
 - 🟢 **V2.4.414 — Liste « Produits » vide sans message.** Une capture Items où la liste « Produits » est simplement vide (sans « Aucune donnée disponible ») passe avec 0 produit, si le « Statut de la réservation » est sur la capture.
 - 🟢 **V2.4.413 — Calypso V2 reconnu.** Tous les noms de la liste d'inventaire (Calypso V1, Calypso V2, Sonde - Calypso…) sont maintenant reconnus sur la capture Items, avec leur code EQ. Un nom sur deux lignes lu dans le désordre (mêmes mots) garde son code, et les petites cases grises « 5/6 », « 0/1 » sont éclaircies avant la lecture pour que leurs chiffres soient lus. À essayer sur une vraie capture.
