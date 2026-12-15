@@ -448,4 +448,21 @@ describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-
     const text = "Produits\n> 1/1 Passerelle Hilo\n> 0/0 Sonde pour CEE";
     expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
   });
+
+  // Owner capture of 2026-12-15 (OT « Terminé », grey bar « 9/15 », QR icon): the counter was read « EIB » and the
+  // name came back with stray words, or out of order. The thermostat vanished and « Continuer » let it pass.
+  const BLUE = "> 1/1 Passerelle Hilo\n> 1/1 Contrôleur chauffe-eau Hilo\n> 1/1 Sonde pour CEE";
+  it.each([
+    ["stray words", `Produits\nThermostat plinthe et 00\nEIB convecteur 4000W {= JN\n${BLUE}`],
+    ["out of order", `Produits\nThermostat plinthe et 00\n4000W O::\nconvecteur\n${BLUE}`],
+  ])("finds the thermostat read with %s", (_label, text) => {
+    const items = parseWorkOrderItems(text);
+    expect(items.map((i) => i.code)).toEqual(["EQ000017", "EQ000026", "EQ000031"]);
+    expect(uncountedProducts(text, items)).toEqual([{ code: "EQ000016", name: "Thermostat intelligent Hilo 4000", missing: 1 }]);
+  });
+
+  it("does not take a name missing one of its words", () => {
+    const text = `Produits\nThermostat plinthe et 00\nEIB 4000W {= JN\n${BLUE}`;
+    expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
+  });
 });

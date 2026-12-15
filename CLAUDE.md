@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.414)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.415)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.415 (technique).** Filet « produit sans compteur » en désordre (capture du propriétaire du 2026-12-15 : OT « Terminé », barre grise « 9/15 Thermostat plinthe et / convecteur 4000W » avec QR, compteur lu « EIB », nom lu « Thermostat plinthe et 00 / EIB convecteur 4000W {= JN » ; trois produits lus, le thermostat disparu, « Continuer » permis). `uncountedProducts` ne trouvait les noms connus que dans l'ordre, mot à mot (`knownNameSpans`) : un mot parasite (« JN ») ou l'ordre inversé le cachait. `work-order-items.js` : `knownCodesAnyOrder(words)` (filet seulement : il ne peut que bloquer) = noms lus dans l'ordre, puis, dans les mots restants, un nom dont tous les mots sont présents dans un autre ordre avec au plus 3 mots parasites (`UNCOUNTED_SLACK`) ; un ensemble de mots partagé par deux codes n'est jamais pris (`ALIAS_BY_WORD_SET`) ; un mot manquant = rien. La lecture du compteur gris lui-même n'est pas corrigée (inversion de V2.4.413 non vérifiée avec OCR.space). Aucune migration. Tests : `work-order-items.test.js`.
 
 **V2.4.414 (technique).** Liste « Produits » vide sans message (capture du propriétaire du 2026-12-15 : OT « Terminé », « Produits » sans aucune ligne ni « Aucune donnée disponible », employé bloqué). `work-order-items.js` : `isEmptyProductList` accepte aussi le titre « Produits » sans aucun compteur « n/n » quand « Statut de la réservation » est sur la capture (`BOOKING_STATUS`, preuve que c'est l'écran de la réservation) ; sans ce libellé ni le message, toujours refusé. Texte `items.noProductsHint` neutre. Aucune migration. Tests : `work-order-items.test.js`.
 
