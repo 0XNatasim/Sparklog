@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.410 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.411 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,7 +53,8 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
-- **V2.4.410 — « Mis à jour » vs « À mettre à jour ».** A job the employee edited shows « Mis à jour »; a job a manager sent back for correction shows « À mettre à jour » (amber) until the employee corrects it or it is resubmitted. Migration 0183 (`jobs.correction_requested_at`, set and cleared by the server only).
+- **V2.4.411 — « Mis à jour » vs « À mettre à jour ».** A job the employee edited shows « Mis à jour »; a job a manager sent back for correction shows « À mettre à jour » (amber) until the employee corrects it or it is resubmitted. Migration 0183 (`jobs.correction_requested_at`, set and cleared by the server only).
+- **V2.4.410 — Items capture kept after leaving the app.** The Items screenshot is now kept with the local draft (with its list), so a job saved after the employee left and came back to the app still sends its capture: managers get « Voir » on it.
 - **V2.4.409 — Name cut at its dash.** A product name split on two lines at its dash (« Contrôleur chauffe- / eau Hilo ») is recognised: a dash counts as a word break when matching known names.
 - **V2.4.408 — Empty product list passes.** An Items capture whose « Produits » list shows « Aucune donnée disponible » (no « n/n » counter) passes with 0 products whatever the booking status; an empty capture of another screen is still refused.
 - **V2.4.407 — Cancelled booking passes.** An Items capture that shows a cancelled booking (« Annulé ») and no product now passes with 0 products; an empty capture of a booking that is not cancelled is still refused.

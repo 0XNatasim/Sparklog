@@ -251,9 +251,11 @@ export default function EmployeeForm() {
     // (leaving the form and coming back must not unblock Save). A hand-entered card has none, and a preset OT ignores them.
     setWorkOrderProblems(draft.fromScreenshot && Array.isArray(draft.workOrderProblems) ? draft.workOrderProblems : []);
     setFromScreenshot(Boolean(draft.fromScreenshot));
-    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it.
+    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it. Its image comes back
+    // with it (V2.4.410: kept in the local draft, IndexedDB keeps a Blob), so the managers still get the capture.
     if (draft.installedItems && Array.isArray(draft.installedItems.items)) {
-      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false });
+      const file = typeof Blob !== "undefined" && draft.installedItems.file instanceof Blob ? draft.installedItems.file : null;
+      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false, file, captureSaved: false });
     }
     if (record.submissionKey) submissionKeyRef.current = record.submissionKey;
     setDirty(true);
@@ -447,7 +449,7 @@ export default function EmployeeForm() {
         data: {
           job_date, ot, depart, arrivee, fin, km_aller,
           returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems: fromScreenshot ? workOrderProblems : [],
-          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items } : null,
+          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items, file: installedItems.file || null } : null,
         },
       }).catch((error) => console.warn("[draft] local save failed", error));
     }, 350);
