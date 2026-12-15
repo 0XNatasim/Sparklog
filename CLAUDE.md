@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-14, V2.4.409)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.410)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.410 (technique).** Capture Items gardée avec le brouillon local (question du propriétaire du 2026-12-15 : des lignes d'Appareils installés sans « Voir »). Constat (base et journaux, 2026-12-14) : 9 fiches sur 33 sans capture ; 6 enregistrées avant la 0182 ; les 3 autres (deux employés qui avaient d'autres captures gardées le même jour) ont eu `save_job_installed_items` sans **aucun** envoi au bucket `items-captures` : la liste venait du brouillon restauré après une sortie de l'app (V2.4.400), sans le fichier (limite de V2.4.404). `EmployeeForm.jsx` : le brouillon garde `installedItems.file` (IndexedDB garde un `Blob` par clonage structuré) et `restoreLocalDraft` le remet (`file` seulement si c'est un `Blob`, `captureSaved` faux) ; l'envoi suit la règle existante (après `saveInstalledItems`). Un brouillon d'avant cette version n'a pas d'image (rien à rattraper). Aucune migration. Tests : `EmployeeForm.test.jsx` (image écrite dans le brouillon, image restaurée envoyée avec la fiche).
 
 **V2.4.409 (technique).** Nom coupé au tiret (capture du propriétaire du 2026-12-14 : barre « 1/1 Contrôleur chauffe- / eau Hilo », lue « Contrôleur chauffe- eau Hilo », code nul, capture bloquée). `work-order-items.js` : `nameKeys` traite le tiret comme une coupure de mot (« chauffe-eau », « chauffe- eau » et « chauffe -eau » donnent les mêmes mots) ; `keyedWords` / `wordsOf` : `knownNameSpans` (positions et texte) et `nameOfSegment` comparent mot de nom par mot de nom (un mot « chauffe-eau » en porte deux). « Sinope - 4000W » inchangé (le tiret seul était déjà ignoré). Aucune migration. Tests : `work-order-items.test.js` (capture 7, par positions et par texte).
 
