@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.412).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.413).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -39,6 +39,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.413 — Calypso V2 reconnu.** Tous les noms de la liste d'inventaire (Calypso V1, Calypso V2, Sonde - Calypso…) sont maintenant reconnus sur la capture Items, avec leur code EQ. Un nom sur deux lignes lu dans le désordre (mêmes mots) garde son code, et les petites cases grises « 5/6 », « 0/1 » sont éclaircies avant la lecture pour que leurs chiffres soient lus. À essayer sur une vraie capture.
 - 🟢 **V2.4.412 — Un produit sans sa quantité n'est plus oublié.** Si la capture Items montre un produit mais que Sparklog n'a pas lu son « n/n » (ex. une barre grise « 6/8 Thermostat »), la fenêtre le montre en rouge et oblige à reprendre la capture, au lieu de continuer sans ce produit.
 - 🟢 **V2.4.411 — « Mis à jour » ou « À mettre à jour ».** Une fiche que l'employé a modifiée s'affiche maintenant « Mis à jour » (bleu). « À mettre à jour » (orange) veut dire : un gestionnaire l'a renvoyée pour correction et l'employé ne l'a pas encore corrigée. Dès que l'employé change la fiche (heures, OT, km, retour, preuve) ou la soumet de nouveau, elle redevient « Mis à jour » / « Soumise ». La pile de la feuille de temps s'appelle « Mis à jour / à corriger ».
 - 🟢 **V2.4.410 — Le bouton « Voir » ne manque plus quand l'employé sort de l'app.** Avant, si l'employé quittait Sparklog après avoir lu sa capture Items (pour aller dans Field Service, par exemple), la liste revenait mais pas l'image : la fiche s'enregistrait sans capture, donc pas de « Voir » dans Appareils installés. Maintenant l'image revient aussi et part avec la fiche. Les fiches déjà enregistrées sans image ne peuvent pas être rattrapées.

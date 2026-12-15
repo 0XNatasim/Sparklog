@@ -3,7 +3,7 @@
 // plinthe et convecteur 4000W »). The screen shows no equipment code, so the name is matched to
 // a code of the inventory list (EQUIPMENT_NAMES) through ITEM_ALIASES; an unknown name keeps
 // `code: null` and is never guessed.
-import { canonicalEquipmentName } from "./equipment-names";
+import { canonicalEquipmentName, EQUIPMENT_NAMES } from "./equipment-names";
 
 // Names shown on the Items tab → code of the inventory list. The two lists name some products
 // differently: to confirm with the owner before trusting a count.
@@ -18,6 +18,9 @@ export const ITEM_ALIASES = Object.freeze({
   "sinope - 3000w": "EQ000046",
   // Same name as the inventory list, seen on a capture of 2026-12-14 (« 1/0 Sinopé Light (3 fils) »).
   "sinope light 3 fils": "EQ000048",
+  // Every name of the inventory list is also a name of the Items tab (« 0/1 Calypso V2 », owner's capture of
+  // 2026-12-15): same name as the list = same code, nothing guessed.
+  ...Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([code, name]) => [name.toLowerCase(), code])),
 });
 
 const normalize = (value) => String(value || "")
@@ -26,7 +29,8 @@ const normalize = (value) => String(value || "")
 
 // A word that is not part of a product name: the QR icon at the right of a bar is read « 00 », « O:: », « 88 »…, and a
 // lone dash may be dropped. A real word has two letters, or a number with its unit (« 4000W »).
-const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key);
+// « V2 » (Calypso V2 / V1) is a name word: a letter followed by a digit.
+const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key) || /^[a-z]\d+$/.test(key);
 // A dash is a word break: « Contrôleur chauffe- eau Hilo » (name cut on two lines at its dash, 2026-12-14) and
 // « chauffe-eau » give the same words.
 const nameKeys = (value) => normalize(value).replace(/-/g, " ").split(" ").filter(isNameWord);
@@ -35,8 +39,21 @@ const keyedWords = (words, textOf) => words.flatMap((word) => nameKeys(textOf(wo
 const wordsOf = (entries) => entries.map((e) => e.word).filter((word, i, all) => all.indexOf(word) === i);
 const ALIAS_BY_KEYS = new Map(Object.entries(ITEM_ALIASES).map(([name, code]) => [nameKeys(name).join(" "), code]));
 
+// Same words in another order (a two-line name read « Thermostat plinthe et 00 4000W O:: convecteur », owner capture of
+// 2026-12-15): every word of one known name and no other word. Only names whose word set no other code shares.
+const sortedKeys = (keys) => [...keys].sort().join(" ");
+const ALIAS_BY_WORD_SET = (() => {
+  const byKey = new Map();
+  for (const [name, code] of Object.entries(ITEM_ALIASES)) {
+    const key = sortedKeys(nameKeys(name));
+    byKey.set(key, byKey.has(key) && byKey.get(key) !== code ? null : code);
+  }
+  return byKey;
+})();
+
 export function itemCode(name) {
-  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" ")) || null;
+  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" "))
+    || ALIAS_BY_WORD_SET.get(sortedKeys(nameKeys(name))) || null;
 }
 
 // « 7/7 », « 7 / 7 », « 0/1 ». The OCR may read the chevron « > » before it as « > », « › » or « ) ».
