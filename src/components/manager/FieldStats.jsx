@@ -8,6 +8,7 @@ import { useT } from "@/lib/use-t";
 import { companyDate } from "@/lib/company-time";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { supabase } from "@/supabaseClient";
+import DeviceTimeSection from "@/components/manager/DeviceTimeSection";
 import {
   NO_ZONE, STATS_MAX_DAYS, STATS_STATUSES, buildStatsModel, filterStatsJobs, formatClock, formatMinutes, formatPercent,
   loadStatsData, presetRange, rankEmployees, zoneStats,
@@ -376,6 +377,8 @@ export default function FieldStats() {
               </div>
             )}
           </Section>
+
+          <DeviceTimeSection jobs={view.jobs} names={data.names} from={range.from} to={range.to} />
         </div>
       )}
     </div>
