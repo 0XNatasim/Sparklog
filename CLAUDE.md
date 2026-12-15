@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.417)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.418)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.418 (technique).** Demande de preuve de temps supp. qui s'ouvrait seule (capture du 2026-12-15 : un employé ouvre le formulaire sans rien entrer, l'étape « Preuve de temps supplémentaire requise » s'affiche au-dessus d'un brouillon local d'un jour déjà fermé, bandeau `form.deadline.passed` ; `daily_deadline` = 23:59, donc la fiche restaurée était d'un jour passé). Cause : la reprise de V2.4.402 (`shift-flow-resume.js`, gardée 24 h) rouvrait l'étape `evidence` sur **n'importe quel** brouillon restauré, sans regarder le jour ni la fiche ; « Je ne l'ai pas encore » échoue alors (jour fermé). `shift-flow-resume.js` : `fieldsKey({ date, ot, depart, fin })` gardé dans l'enregistrement `evidence` (`fields`) et `canResumeShiftFlow(record, { today, editId, fields })` : une étape ne revient que si `record.date` = aujourd'hui (`companyDate()`, pour `evidence` et `endOfDay`) et, pour une nouvelle fiche, si le brouillon restauré a les mêmes jour / OT / Départ / Fin (un enregistrement d'avant cette version, sans `fields` : le jour du brouillon suffit) ; sinon l'enregistrement est effacé. `EmployeeForm.jsx` passe `fields` à `shiftFlowRecord` et appelle `canResumeShiftFlow` avant toute reprise. Limite : une étape laissée avant minuit ne revient plus après minuit (la journée se soumet depuis l'Historique). Aucune migration. Tests : `shift-flow-resume.test.js`, `EmployeeForm.test.jsx` (brouillon d'un jour fermé : aucune demande).
 
 **V2.4.417 (technique).** Statistiques : ordre des sections (demande du 2026-12-15). `FieldStats.jsx` rend `DeviceTimeSection` juste après 02 (numéro « 03 » dans `DeviceTimeSection.jsx`) ; classement 04, semaines CCQ 05, par zone 05B, contrôle qualité 06 (`num` et textes `stats.rankingTitle` / `weeksTitle` / `zonesTitle` / `alertsTitle`, FR / EN). Les numéros du Google Sheet (`apps-script-feuille3.js`) ne changent pas. Aucune migration.
 

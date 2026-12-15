@@ -20,7 +20,7 @@ import { buildJobSaveRpcArgs, buildJobSaveWithEvidenceRpcArgs, kilometreFieldVal
 import { validateJobSubmissionContract } from "@/lib/job-contract";
 import { COMPANY_TIME_ZONE, companyDate } from "@/lib/company-time";
 import { deleteDraft, loadDraft, saveDraft as persistDraft } from "@/lib/draft-store";
-import { clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
+import { canResumeShiftFlow, clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
 import { evidenceUploadFailure, isFileFailure, prepareEvidenceImage, readPickedFile } from "@/lib/evidence-file";
 import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage, isOfflineError } from "@/lib/error-messages";
@@ -829,6 +829,7 @@ export default function EmployeeForm() {
       pendingReturn,
       endShift: endShiftRef.current,
       endShiftDate: endShiftDateRef.current,
+      fields: { ot, depart, fin },
     });
     if (record) saveShiftFlow(user.id, record);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -841,6 +842,12 @@ export default function EmployeeForm() {
     if (loadingEdit || !draftReady || searchParams.get("submit") === "1") return;
     const record = readShiftFlow(user.id);
     if (!record) { resumeDoneRef.current = true; return; }
+    // A step left on another day, or asked for another entry, never comes back (V2.4.418).
+    if (!canResumeShiftFlow(record, { today: companyDate(), editId: record.editId ? editId : null, fields: { date: job_date, ot, depart, fin } })) {
+      resumeDoneRef.current = true;
+      clearShiftFlow(user.id);
+      return;
+    }
     if (record.kind === "evidence") {
       if ((record.editId || null) !== (editId || null)) {
         // The proof was asked for a saved job opened from History: open it again.
