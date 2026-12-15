@@ -219,7 +219,9 @@ export default function FieldStats() {
             </p>
           </Section>
 
-          <Section num="03" title={t("stats.rankingTitle")} hint={t("stats.rankingHint")}>
+          <DeviceTimeSection jobs={view.jobs} names={data.names} from={range.from} to={range.to} />
+
+          <Section num="04" title={t("stats.rankingTitle")} hint={t("stats.rankingHint")}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -266,7 +268,7 @@ export default function FieldStats() {
             </div>
           </Section>
 
-          <Section num="04" title={t("stats.weeksTitle")} hint={t("stats.weeksHint")}>
+          <Section num="05" title={t("stats.weeksTitle")} hint={t("stats.weeksHint")}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -297,7 +299,7 @@ export default function FieldStats() {
             </div>
           </Section>
 
-          <Section num="04B" title={t("stats.zonesTitle")} hint={t("stats.zonesHint")}>
+          <Section num="05B" title={t("stats.zonesTitle")} hint={t("stats.zonesHint")}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -334,7 +336,7 @@ export default function FieldStats() {
             </div>
           </Section>
 
-          <Section num="05" title={t("stats.alertsTitle", { view: viewName })} hint={t("stats.alertsHint", { count: view.alertJobs.length })}>
+          <Section num="06" title={t("stats.alertsTitle", { view: viewName })} hint={t("stats.alertsHint", { count: view.alertJobs.length })}>
             {view.alertJobs.length === 0 ? <p className="text-sm text-emerald-700">{t("stats.noAlerts")}</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -378,7 +380,6 @@ export default function FieldStats() {
             )}
           </Section>
 
-          <DeviceTimeSection jobs={view.jobs} names={data.names} from={range.from} to={range.to} />
         </div>
       )}
     </div>

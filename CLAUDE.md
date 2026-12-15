@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.416)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.417)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.417 (technique).** Statistiques : ordre des sections (demande du 2026-12-15). `FieldStats.jsx` rend `DeviceTimeSection` juste après 02 (numéro « 03 » dans `DeviceTimeSection.jsx`) ; classement 04, semaines CCQ 05, par zone 05B, contrôle qualité 06 (`num` et textes `stats.rankingTitle` / `weeksTitle` / `zonesTitle` / `alertsTitle`, FR / EN). Les numéros du Google Sheet (`apps-script-feuille3.js`) ne changent pas. Aucune migration.
 
 **V2.4.416 (technique).** Statistiques › section 06 « Temps chez le client par appareil » (demande du 2026-12-15 : temps chez le client contre le nombre de thermostats installés ; « pour le CCE ça me prend généralement 15 min »). `src/lib/device-time.js` : `clientMinutes(statsJob)` (Fin − Arrivée − `return_time_minutes`, arrivée hors fiche = inconnu), `THERMOSTAT_CODES` (EQ000016, EQ000040, EQ000046, EQ000047), `loadDeviceItems` (`job_installed_items` de la période par pages, `withItemCode`, table absente = rien), `buildDeviceTime({ jobs, items, names, refs })` : seulement les fiches qui ont une liste Items (fiches de la vue : période, statuts, zone, employé) ; par fiche : appareils installés (`done > 0`), thermostats, min / thermostat (fiche de thermostats seulement), temps prévu (= Σ fait × référence, seulement si **chaque** appareil a une référence) et écart ; par appareil : installés, fiches, fiches où il est seul (le CCE EQ000026 avec sa sonde EQ000031 compte comme seul), mesuré = temps ÷ appareils sur ces fiches ; par employé : min / thermostat, rythme = temps ÷ prévu. Références : `DEFAULT_DEVICE_MINUTES` = { EQ000026: 15 } (chiffre du propriétaire, « CCE » lu comme le contrôleur de chauffe-eau Hilo), les autres tapées dans la page, gardées dans `localStorage` (`sparklog.deviceMinutes`, par navigateur, pas partagées entre gestionnaires). `DeviceTimeSection.jsx` (branché au bas de `FieldStats`). Lecture seule, aucune migration, aucune fonction Edge. Constat du 2026-12-15 : 58 fiches avec liste Items (14 et 15 déc., toutes soumises ou brouillon) : la section est vide tant que « Compter aussi les fiches soumises » n'est pas coché. Tests : `device-time.test.js`.
 
