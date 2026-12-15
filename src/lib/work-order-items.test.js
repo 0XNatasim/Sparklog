@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { installedTotals, itemCode, parseWorkOrderItems, withItemCode } from "./work-order-items";
+import { installedTotals, itemCode, parseWorkOrderItems, uncountedProducts, withItemCode } from "./work-order-items";
 
 // Text as OCR reads the « Items » tab (names wrap on two lines).
 const SCREEN = [
@@ -383,5 +383,29 @@ describe("isEmptyProductList", () => {
     expect(isEmptyProductList("Bilan\nAucune donnée disponible.")).toBe(false);
     expect(isEmptyProductList("Aucune donnée disponible.\nProduits")).toBe(false);
     expect(isEmptyProductList("Produits\n> 2/2 Thermostat\nAucune donnée disponible.")).toBe(false);
+  });
+});
+
+describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-15)", () => {
+  const MISSED = "OT-000000\nInspections et appareils\nProduits\nThermostat plinthe et\nconvecteur 4000W\n00\nO::\n"
+    + "> 1/1 Passerelle Hilo\n> 1/1 Contrôleur chauffe-eau Hilo\n> 1/1 Sonde pour CEE\nInstallation et inspection\n"
+    + "Fiche d'inspection pour le travail sur le te...\n2,07 heures\nInstallation CEE";
+
+  it("finds the thermostat named on the capture without its counter", () => {
+    const items = parseWorkOrderItems(MISSED);
+    expect(items.map((i) => i.code)).toEqual(["EQ000017", "EQ000026", "EQ000031"]);
+    expect(uncountedProducts(MISSED, items)).toEqual([{ code: "EQ000016", name: "Thermostat intelligent Hilo 4000", missing: 1 }]);
+  });
+
+  it("finds nothing when the counter was read", () => {
+    const text = MISSED.replace("Thermostat plinthe et", "> 6/8 Thermostat plinthe et");
+    const items = parseWorkOrderItems(text);
+    expect(items.map((i) => [i.code, i.done, i.planned])[0]).toEqual(["EQ000016", 6, 8]);
+    expect(uncountedProducts(text, items)).toEqual([]);
+  });
+
+  it("keeps a « 0/0 » bar silent (dropped on purpose, it has its counter)", () => {
+    const text = "Produits\n> 1/1 Passerelle Hilo\n> 0/0 Sonde pour CEE";
+    expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
   });
 });

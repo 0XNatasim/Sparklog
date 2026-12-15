@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { installedCount, isCancelledBooking, isEmptyProductList, parseWorkOrderItems } from "@/lib/work-order-items";
+import { installedCount, isCancelledBooking, isEmptyProductList, parseWorkOrderItems, uncountedProducts } from "@/lib/work-order-items";
 
 // First step of Auto-fill for an employee with the « produits installés » option (0181): how to take the capture of
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
@@ -27,6 +27,8 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
   const [file, setFile] = useState(initial?.file || null);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState("");
+  // Products named on the capture without their counter (V2.4.411): the capture is taken again.
+  const [uncounted, setUncounted] = useState([]);
   const inputRef = useRef(null);
 
   async function readFile(event) {
@@ -38,14 +40,17 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
     try {
       const reading = await extractText(file);
       const found = parseWorkOrderItems(reading);
+      const missed = uncountedProducts(reading, found);
       setItems(found);
+      setUncounted(missed);
       setFile(file);
       // No product: passes with an empty list when the booking is cancelled or the « Produits » list says
       // « Aucune donnée disponible » (owner, 2026-12-14); any other empty capture is retaken.
-      setStep(found.length ? "review"
+      setStep(found.length || missed.length ? "review"
         : isCancelledBooking(reading) ? "cancelled"
           : isEmptyProductList(reading) ? "noProducts" : "unread");
     } catch {
+      setUncounted([]);
       setReadError(t("items.readFailed"));
       setStep("unread");
     } finally {
@@ -54,8 +59,10 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
   }
 
   // A product read without its EQ code = the capture was badly read: never guessed, never accepted (owner, 2026-12-14).
+  // A product named on the capture but not counted would be lost without a word: refused too (owner, 2026-12-15).
   const unknown = items.some((item) => !item.code);
-  const finish = () => { if (!unknown) onDone({ items, fromCapture: true, file }); };
+  const blocked = unknown || uncounted.length > 0;
+  const finish = () => { if (!blocked) onDone({ items, fromCapture: true, file }); };
 
   const total = installedCount(items);
 
@@ -135,10 +142,17 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
                 ))}
               </div>
               <p className="text-sm font-semibold">{t("items.total", { count: total })}</p>
+              {uncounted.map((miss) => (
+                <div key={miss.code} className="rounded-md border border-destructive px-2 py-1.5 text-sm">
+                  <span className="block font-medium">{miss.name}</span>
+                  <span className="block text-xs text-destructive">{t("items.uncounted")}</span>
+                </div>
+              ))}
               {unknown && <p className="text-sm font-medium text-destructive" role="alert">{t("items.unknownBlock")}</p>}
+              {uncounted.length > 0 && <p className="text-sm font-medium text-destructive" role="alert">{t("items.uncountedBlock")}</p>}
             </div>
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
-              <Button className="w-full" disabled={unknown} onClick={finish}>{t("items.next")}</Button>
+              <Button className="w-full" disabled={blocked} onClick={finish}>{t("items.next")}</Button>
               <Button variant="outline" className="w-full" disabled={reading} onClick={() => inputRef.current?.click()}>
                 {reading ? t("common.extracting") : t("items.retake")}
               </Button>

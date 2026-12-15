@@ -96,4 +96,17 @@ describe("InstalledItemsDialog", () => {
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByText("Reprendre la capture")).toBeTruthy();
   });
+
+  it("refuses a capture where a product is named but its quantity was not read (owner, 2026-12-15)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\nThermostat plinthe et\nconvecteur 4000W\n> 1/1 Passerelle Hilo\n> 1/1 Sonde pour CEE";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText(t("items.uncountedBlock"))).toBeTruthy());
+    expect(screen.getByText("Thermostat intelligent Hilo 4000")).toBeTruthy();
+    const next = screen.getByText("Continuer").closest("button");
+    expect(next.disabled).toBe(true);
+    fireEvent.click(next);
+    expect(onDone).not.toHaveBeenCalled();
+  });
 });

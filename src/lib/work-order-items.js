@@ -228,6 +228,27 @@ export function parseWorkOrderItems(reading) {
   return layout;
 }
 
+// Products whose name is on the capture but that have no line in `items`: the OCR missed their counter (a grey bar
+// « 6/8 » with white figures was dropped, owner 2026-12-15) and a name without its counter is never a product line, so
+// it would vanish without a word. Every bar has a counter (« 0/0 » too, dropped on purpose): when the text names more
+// known products than it has counters, the products named more times than they were read are returned (official
+// name, how many). Never guessed: the capture is taken again.
+export function uncountedProducts(reading, items) {
+  const { text = "" } = typeof reading === "object" && reading !== null ? reading : { text: reading };
+  const source = String(text || "");
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").map((word) => ({ text: word }));
+  const codes = knownNameSpans(words).map((span) => itemCode(span.map((w) => w.text).join(" "))).filter(Boolean);
+  const counters = [...source.matchAll(FRACTION)].length;
+  if (codes.length <= counters) return [];
+  const named = new Map();
+  for (const code of codes) named.set(code, (named.get(code) || 0) + 1);
+  const read = new Map();
+  for (const item of items || []) if (item.code) read.set(item.code, (read.get(item.code) || 0) + 1);
+  return [...named]
+    .filter(([code, count]) => count > (read.get(code) || 0))
+    .map(([code, count]) => ({ code, name: canonicalEquipmentName(code, code), missing: count - (read.get(code) || 0) }));
+}
+
 // A cancelled booking (« Statut de la réservation : Annulé - Client absent », owner 2026-12-14) has no product at all:
 // an empty Items capture passes then. « Annulé » / « Annulée » as a word (not « annulation », which is only a label).
 const CANCELLED = /(?:^|[^a-z])annul[ée]e?s?(?![a-z])/i;
