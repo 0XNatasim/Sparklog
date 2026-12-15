@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.413)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.414)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.414 (technique).** Liste « Produits » vide sans message (capture du propriétaire du 2026-12-15 : OT « Terminé », « Produits » sans aucune ligne ni « Aucune donnée disponible », employé bloqué). `work-order-items.js` : `isEmptyProductList` accepte aussi le titre « Produits » sans aucun compteur « n/n » quand « Statut de la réservation » est sur la capture (`BOOKING_STATUS`, preuve que c'est l'écran de la réservation) ; sans ce libellé ni le message, toujours refusé. Texte `items.noProductsHint` neutre. Aucune migration. Tests : `work-order-items.test.js`.
 
 **V2.4.413 (technique).** Noms de la liste d'inventaire sur l'onglet Items (capture du propriétaire du 2026-12-15 : « 0/1 Calypso V2 » refusé, « produit absent de la liste d'inventaire »). `work-order-items.js` : `ITEM_ALIASES` reçoit tous les noms d'`EQUIPMENT_NAMES` (même nom que la liste = même code ; jamais deviné) ; `isNameWord` garde un mot « lettre + chiffres » (« V2 ») : avant, « Calypso V1 » et « Calypso V2 » donnaient tous deux « calypso ». **Même version** (capture du propriétaire du 2026-12-15, OT avec barres grises « 5/6 Thermostat plinthe et / convecteur 4000W », « 0/1 Contrôleur chauffe-eau / Hilo » : nom lu « Thermostat plinthe et 00 4000W O:: convecteur », code nul, et compteur du contrôleur non lu) : `itemCode` reconnaît aussi un nom dont les mots sont exactement ceux d'un nom connu dans un autre ordre (`ALIAS_BY_WORD_SET`, ensemble trié des `nameKeys` ; un ensemble partagé par deux codes n'est jamais pris ; un mot de plus ou de moins = nul) ; `src/lib/items-image.js` : `invertGreyBadges(data, w, h)` (composantes de pixels gris foncé, boîte remplie à 50 %, 3–20 % de la largeur, plus large que haute : le gris devient blanc, les chiffres blancs noirs, coins arrondis gardés) appliquée par `compressImage` avant l'envoi à OCR.space pour l'onglet Items seulement (`overlay`), JPEG à 0,9 au lieu de 0,7 ; un échec de `getImageData` garde l'image. **Non vérifié avec OCR.space** (bloqué dans le bac à sable ; Tesseract local lit les compteurs gris seulement après la transformation). Tests : `items-image.test.js`.
 

@@ -378,6 +378,14 @@ describe("isEmptyProductList", () => {
     expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES")).toBe(true);
     expect(isEmptyProductList({ text: "Produits\nAucune donnee disponible", words: [] })).toBe(true);
   });
+  it("is true for a blank « Produits » list on the booking screen (owner capture 2026-12-15)", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    const text = "OT-276829\nRéservation\nInspections et appareils\nStatut de la réservation*\nTerminé\nProduits\n"
+      + "RÉPARATION THERMOSTAT\nthermostat éteint\n1,50 heures\nInformation interaction de soutien\nTitre de l'intéraction";
+    expect(isEmptyProductList(text)).toBe(true);
+    expect(isEmptyProductList("Produits\nRÉPARATION THERMOSTAT\n1,50 heures")).toBe(false);
+    expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\n> 1/1 Passerelle Hilo")).toBe(false);
+  });
   it("is false without the list, with the message only before it, or with a counter", async () => {
     const { isEmptyProductList } = await import("./work-order-items.js");
     expect(isEmptyProductList("Bilan\nAucune donnée disponible.")).toBe(false);
