@@ -250,11 +250,56 @@ export function parseWorkOrderItems(reading) {
 // it would vanish without a word. Every bar has a counter (« 0/0 » too, dropped on purpose): when the text names more
 // known products than it has counters, the products named more times than they were read are returned (official
 // name, how many). Never guessed: the capture is taken again.
+// Known product names in a text, for the safety net only (it can only block a capture, never let one pass). First the
+// names read in order, then, in the words left, a name whose words are all there in another order, with at most
+// three stray words among them (a two-line name read « Thermostat plinthe et 00 / EIB convecteur 4000W {= JN » or
+// « Thermostat plinthe et 00 4000W O:: convecteur », owner capture 2026-12-15, the grey counter « 9/15 » unread).
+// A word set two codes share is never taken.
+const UNCOUNTED_SLACK = 3;
+function knownCodesAnyOrder(words) {
+  const kept = keyedWords(words, (word) => word.text);
+  const used = new Array(kept.length).fill(false);
+  const codes = [];
+  for (let pos = 0; pos < kept.length;) {
+    const found = KNOWN_NAMES.find((name) => name.every((part, i) => kept[pos + i]?.key === part));
+    if (!found) { pos += 1; continue; }
+    const code = ALIAS_BY_KEYS.get(found.join(" "));
+    if (code) codes.push(code);
+    for (let i = 0; i < found.length; i += 1) used[pos + i] = true;
+    pos += found.length;
+  }
+  const left = kept.map((entry, i) => ({ ...entry, i })).filter((entry) => !used[entry.i]);
+  for (const name of KNOWN_NAMES) {
+    const code = ALIAS_BY_WORD_SET.get(sortedKeys(name));
+    if (!code) continue;
+    for (let start = 0; start < left.length; start += 1) {
+      if (used[left[start].i] || !name.includes(left[start].key)) continue;
+      const need = new Map();
+      for (const part of name) need.set(part, (need.get(part) || 0) + 1);
+      let missing = name.length;
+      const taken = [];
+      for (let j = start; j < left.length && j < start + name.length + UNCOUNTED_SLACK && missing; j += 1) {
+        const entry = left[j];
+        if (used[entry.i]) break;
+        if ((need.get(entry.key) || 0) > 0) {
+          need.set(entry.key, need.get(entry.key) - 1);
+          missing -= 1;
+          taken.push(entry.i);
+        }
+      }
+      if (missing) continue;
+      codes.push(code);
+      for (const i of taken) used[i] = true;
+    }
+  }
+  return codes;
+}
+
 export function uncountedProducts(reading, items) {
   const { text = "" } = typeof reading === "object" && reading !== null ? reading : { text: reading };
   const source = String(text || "");
   const words = cleanName(source.replace(FRACTION, "\n")).split(" ").map((word) => ({ text: word }));
-  const codes = knownNameSpans(words).map((span) => itemCode(span.map((w) => w.text).join(" "))).filter(Boolean);
+  const codes = knownCodesAnyOrder(words);
   const counters = [...source.matchAll(FRACTION)].length;
   if (codes.length <= counters) return [];
   const named = new Map();
