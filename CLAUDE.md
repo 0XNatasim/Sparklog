@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.412)
+## 6. À faire / à préciser (mis à jour 2026-12-15, V2.4.413)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.413 (technique).** Noms de la liste d'inventaire sur l'onglet Items (capture du propriétaire du 2026-12-15 : « 0/1 Calypso V2 » refusé, « produit absent de la liste d'inventaire »). `work-order-items.js` : `ITEM_ALIASES` reçoit tous les noms d'`EQUIPMENT_NAMES` (même nom que la liste = même code ; jamais deviné) ; `isNameWord` garde un mot « lettre + chiffres » (« V2 ») : avant, « Calypso V1 » et « Calypso V2 » donnaient tous deux « calypso ». Aucune migration. Tests : `work-order-items.test.js`.
 
 **V2.4.412 (technique).** Produit nommé sans compteur (capture du propriétaire du 2026-12-15 : barre grise « 6/8 Thermostat plinthe et convecteur 4000W » + trois barres bleues ; la fenêtre n'a lu que les trois bleues, « Total installé : 3 », et laissait continuer ; reprise de la capture lue correctement). Cause probable (texte OCR non gardé) : le compteur blanc sur gris n'est pas lu, et un nom sans compteur n'est jamais une ligne de produit (V2.4.406), donc il disparaissait sans avertissement. `work-order-items.js` : `uncountedProducts(lecture, items)` : quand le texte nomme plus de produits connus (`knownNameSpans`) qu'il n'a de compteurs (« 0/0 » compris), rend les codes nommés plus souvent qu'ils ne sont lus (`{ code, name, missing }`) ; jamais deviné. `InstalledItemsDialog.jsx` : ces produits affichés en rouge (`items.uncounted`), alerte `items.uncountedBlock`, « Continuer » désactivé (reprendre seulement) ; une capture qui ne lit que des noms sans compteur passe aussi par cette étape. Vérifié : aucune des captures de test existantes n'est touchée. Aucune migration. Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 

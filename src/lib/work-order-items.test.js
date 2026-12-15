@@ -386,6 +386,16 @@ describe("isEmptyProductList", () => {
   });
 });
 
+describe("inventory-list names on the Items tab (owner capture 2026-12-15)", () => {
+  it("reads « Calypso V2 » as EQ000052 and keeps V1 / V2 apart", () => {
+    expect(itemCode("Calypso V2")).toBe("EQ000052");
+    expect(itemCode("00 Calypso V2")).toBe("EQ000052");
+    expect(itemCode("Calypso V1")).toBe("EQ000049");
+    const items = parseWorkOrderItems("Produits\n0/1 Calypso V2 00\n1/1 Passerelle Hilo\n4/4 Thermostat plinthe et convecteur 4000W");
+    expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000052", 0, 1], ["EQ000017", 1, 1], ["EQ000016", 4, 4]]);
+  });
+});
+
 describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-15)", () => {
   const MISSED = "OT-000000\nInspections et appareils\nProduits\nThermostat plinthe et\nconvecteur 4000W\n00\nO::\n"
     + "> 1/1 Passerelle Hilo\n> 1/1 Contrôleur chauffe-eau Hilo\n> 1/1 Sonde pour CEE\nInstallation et inspection\n"
