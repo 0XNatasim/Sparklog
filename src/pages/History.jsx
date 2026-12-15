@@ -11,7 +11,7 @@ import AppShell from "@/components/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { isAdminEmployee } from "@/lib/roles";
 import { useT } from "@/lib/use-t";
 import { dailyRegularMinutesFor, dayFirstTripUnpaidMinutes as dayUnpaidTrip, getKilometreBreakdown } from "@/lib/payroll-calculations";
@@ -581,8 +581,8 @@ export default function History() {
                             {isPendingManagerEntry(j) && (
                               <Badge variant="warning" className="uppercase tracking-wide">{t("history.badge.managerEntry")}</Badge>
                             )}
-                            <Badge variant={statusBadgeVariant(j.status)} className="uppercase tracking-wide">
-                              {t(`status.${j.status}`)}
+                            <Badge variant={statusBadgeVariant(jobStatusKey(j))} className="uppercase tracking-wide">
+                              {t(`status.${jobStatusKey(j)}`)}
                             </Badge>
                           </div>
                         </div>

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import JobCaptureIcons from "@/components/JobCaptureIcons";
 import ManualEntryStar from "@/components/ManualEntryStar";
 import { clockOrDash as fmtTimeHHmm, formatHM } from "@/lib/time";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { jobCodeTintClass } from "@/lib/job-code";
@@ -148,8 +148,8 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
             </div>
 
             {/* Status badge */}
-            <Badge variant={statusBadgeVariant(j.status)} className="uppercase tracking-wide">
-              {t(`status.${j.status}`)}
+            <Badge variant={statusBadgeVariant(jobStatusKey(j))} className="uppercase tracking-wide">
+              {t(`status.${jobStatusKey(j)}`)}
             </Badge>
 
             {/* CCQ sector (migration 0180): IC by default, a manager marks the rare sheet done in another sector. */}

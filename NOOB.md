@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.410).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-15 (V2.4.411).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -37,7 +37,9 @@
 - [ ] **OCR : clé du service de lecture (V2.4.277)** : **37 captures « illisibles » sur 59 lues les 16-17 novembre, c'était en fait le service OCR.space qui refusait les demandes (erreur 429 « trop de demandes »)**, pas les captures. Cause probable : la clé OCR.space est la clé de démonstration partagée (« helloworld ») ou un forfait gratuit épuisé. **À faire :** créer ta propre clé gratuite sur ocr.space (25 000 lectures par mois), puis la mettre dans Supabase › Edge Functions › Secrets sous le nom `OCR_SPACE_API_KEY` (ne la colle jamais dans le chat). Ensuite, dans À traiter › OCR, bouton **« Remettre les échecs en file »**.
 - [ ] **Migrations 0148 et 0149 + fonction (V2.4.281)** : appliquer la 0148 puis la 0149, puis redéployer `process_overtime_evidence` (je le fais sur demande). Je remets ensuite en file les 7 preuves « conformes » où seul le numéro d'OT avait été lu, pour qu'elles soient relues avec la nouvelle règle.
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
+- [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.411 — « Mis à jour » ou « À mettre à jour ».** Une fiche que l'employé a modifiée s'affiche maintenant « Mis à jour » (bleu). « À mettre à jour » (orange) veut dire : un gestionnaire l'a renvoyée pour correction et l'employé ne l'a pas encore corrigée. Dès que l'employé change la fiche (heures, OT, km, retour, preuve) ou la soumet de nouveau, elle redevient « Mis à jour » / « Soumise ». La pile de la feuille de temps s'appelle « Mis à jour / à corriger ».
 - 🟢 **V2.4.410 — Le bouton « Voir » ne manque plus quand l'employé sort de l'app.** Avant, si l'employé quittait Sparklog après avoir lu sa capture Items (pour aller dans Field Service, par exemple), la liste revenait mais pas l'image : la fiche s'enregistrait sans capture, donc pas de « Voir » dans Appareils installés. Maintenant l'image revient aussi et part avec la fiche. Les fiches déjà enregistrées sans image ne peuvent pas être rattrapées.
 - 🟢 **V2.4.409 — « Contrôleur chauffe-eau Hilo » coupé sur deux lignes reconnu.** Quand le nom est coupé au tiret (« chauffe- » puis « eau Hilo »), Sparklog le reconnaît maintenant (EQ000026) au lieu de dire « produit absent de la liste d'inventaire ».
 - 🟢 **V2.4.408 — Fiche sans produit acceptée, même terminée.** Quand la capture « Inspections et appareils » montre la liste « Produits » avec « Aucune donnée disponible », Sparklog dit « Aucun produit sur cette fiche » et laisse continuer avec 0 produit, quel que soit le statut (terminé, annulé…). Une capture vide d'un autre écran est toujours refusée.
