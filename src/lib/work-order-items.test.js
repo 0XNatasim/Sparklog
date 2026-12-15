@@ -386,6 +386,28 @@ describe("isEmptyProductList", () => {
   });
 });
 
+describe("two-line name read in another order (owner capture 2026-12-15)", () => {
+  it("finds the code when every word of one known name is there, in any order", () => {
+    expect(itemCode("Thermostat plinthe et 00 4000W O:: convecteur")).toBe("EQ000016");
+    expect(itemCode("Hilo Passerelle")).toBe("EQ000017");
+  });
+
+  it("never takes a name with a word more or a word less", () => {
+    expect(itemCode("Thermostat plinthe convecteur 4000W")).toBeNull();
+    expect(itemCode("Thermostat plinthe et convecteur 4000W chauffant")).toBeNull();
+  });
+
+  it("the scrambled bar counts as the thermostat, so it is not « quantité non lue »", () => {
+    const text = "Produits\n> 5/6 Thermostat plinthe et 00\nconvecteur 4000W O::\n> 0/1 Sonde pour CEE\n> 1/1 Passerelle Hilo";
+    const items = [
+      { name: "Thermostat plinthe et 00 4000W O:: convecteur", code: itemCode("Thermostat plinthe et 00 4000W O:: convecteur"), done: 5, planned: 6 },
+      { name: "Sonde pour CEE", code: "EQ000031", done: 0, planned: 1 },
+      { name: "Passerelle Hilo", code: "EQ000017", done: 1, planned: 1 },
+    ];
+    expect(uncountedProducts(text, items)).toEqual([]);
+  });
+});
+
 describe("inventory-list names on the Items tab (owner capture 2026-12-15)", () => {
   it("reads « Calypso V2 » as EQ000052 and keeps V1 / V2 apart", () => {
     expect(itemCode("Calypso V2")).toBe("EQ000052");

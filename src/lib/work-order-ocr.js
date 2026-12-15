@@ -2,10 +2,11 @@
 // timesheet: compress the image in the browser, read it with ocr.space (French engine,
 // table mode) and fall back to local tesseract.js, then pull the job fields out of the text.
 import { withTimeout } from "./utils";
+import { invertGreyBadges } from "./items-image";
 
 export { parseExtractedText, workOrderIssues } from "./work-order-parse";
 
-async function compressImage(file, maxEdge = 1600, quality = 0.7) {
+async function compressImage(file, maxEdge = 1600, quality = 0.7, prepare = null) {
   const url = URL.createObjectURL(file);
   try {
     // A very large image, an odd format, or memory pressure on a phone can make
@@ -26,7 +27,17 @@ async function compressImage(file, maxEdge = 1600, quality = 0.7) {
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
-    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+    const context = canvas.getContext("2d");
+    context.drawImage(img, 0, 0, w, h);
+    if (prepare) {
+      try {
+        const pixels = context.getImageData(0, 0, w, h);
+        prepare(pixels.data, w, h);
+        context.putImageData(pixels, 0, 0);
+      } catch (error) {
+        console.warn("[compressImage] image preparation skipped:", error?.message || error);
+      }
+    }
     const blob = await withTimeout(
       new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", quality)),
       15000
@@ -43,7 +54,8 @@ async function compressImage(file, maxEdge = 1600, quality = 0.7) {
 
 async function ocrSpaceExtract(file, { overlay = false } = {}) {
   const apiKey = import.meta.env.VITE_OCR_SPACE_API_KEY || "helloworld";
-  const blob = await compressImage(file);
+  // Items tab: grey counter badges made dark on light, and a sharper JPEG for the small figures.
+  const blob = overlay ? await compressImage(file, 1600, 0.9, invertGreyBadges) : await compressImage(file);
   const fd = new FormData();
   fd.append("file", blob, "job.jpg");
   fd.append("language", "fre");

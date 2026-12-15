@@ -39,8 +39,21 @@ const keyedWords = (words, textOf) => words.flatMap((word) => nameKeys(textOf(wo
 const wordsOf = (entries) => entries.map((e) => e.word).filter((word, i, all) => all.indexOf(word) === i);
 const ALIAS_BY_KEYS = new Map(Object.entries(ITEM_ALIASES).map(([name, code]) => [nameKeys(name).join(" "), code]));
 
+// Same words in another order (a two-line name read « Thermostat plinthe et 00 4000W O:: convecteur », owner capture of
+// 2026-12-15): every word of one known name and no other word. Only names whose word set no other code shares.
+const sortedKeys = (keys) => [...keys].sort().join(" ");
+const ALIAS_BY_WORD_SET = (() => {
+  const byKey = new Map();
+  for (const [name, code] of Object.entries(ITEM_ALIASES)) {
+    const key = sortedKeys(nameKeys(name));
+    byKey.set(key, byKey.has(key) && byKey.get(key) !== code ? null : code);
+  }
+  return byKey;
+})();
+
 export function itemCode(name) {
-  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" ")) || null;
+  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" "))
+    || ALIAS_BY_WORD_SET.get(sortedKeys(nameKeys(name))) || null;
 }
 
 // « 7/7 », « 7 / 7 », « 0/1 ». The OCR may read the chevron « > » before it as « > », « › » or « ) ».
