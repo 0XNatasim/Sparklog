@@ -80,7 +80,9 @@ export function printedLineAmount(units, rate) {
 // premium (team_leader_premium_ccq), printed on its own lines and returned as `ccqPremiumPay`
 // so the CCQ layer can put it in the 13 % and prélèvement bases. `premiumOnOvertime` majore both.
 export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours = 0, returnNbHours = 0, baseOnlyHours = 0, baseRate = 0, premium = 0, ccqPremium = 0, premiumOnOvertime = false } = {}) {
-  const r2 = (x) => Math.round(x * 100) / 100;
+  // Majored rate rounded in whole cents, half a cent up, like the CCQ's published « Demi » / « Double » rates
+  // (résidentiel apprenti 1 : 23,93 × 1,5 = 35,895 → 35,90 ; in floating point 35,895 rounded to 35,89).
+  const r2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
   const base = Number(baseRate) || 0;
   const prem = Number(premium) || 0;
   const ccq = Number(ccqPremium) || 0;
