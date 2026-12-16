@@ -140,3 +140,59 @@ describe("autres cas", () => {
     });
   });
 });
+
+// Niveaux d'apprentissage : apprenti 1re à 4e période et compagnon (relevés publics de la CCQ du 2026-12-11,
+// annexes de la règle générale : C3 pour l'IC, B3 industriel, R résidentiel léger, D3 génie civil).
+const LEVEL_RATES = [
+  { level: "apprenti_1", skill: "1", C3: 25.4, B3: 25.4, R: 23.93, D3: 25.44, halfR: 35.9, doubleB3: 50.8 },
+  { level: "apprenti_2", skill: "2", C3: 30.47, B3: 30.47, R: 28.72, D3: 30.52, halfR: 43.08, doubleB3: 60.94 },
+  { level: "apprenti_3", skill: "3", C3: 35.55, B3: 35.55, R: 33.5, D3: 35.61, halfR: 50.25, doubleB3: 71.1 },
+  { level: "apprenti_4", skill: "4", C3: 43.17, B3: 43.17, R: 40.68, D3: 43.24, halfR: 61.02, doubleB3: 86.34 },
+  { level: "compagnon", skill: "6", C3: 50.79, B3: 50.79, R: 47.85, D3: 50.87, halfR: 71.78, doubleB3: 101.58 },
+];
+const LEVEL_SNAPS = LEVEL_RATES.flatMap((l) => [
+  { date: "2026-06-19", sector: "C", skill: l.skill, rates: { C3: l.C3 } },
+  { date: "2026-06-19", sector: "B", skill: l.skill, rates: { B3: l.B3 } },
+  { date: "2026-06-19", sector: "D", skill: l.skill, rates: { R: l.R } },
+  { date: "2026-06-19", sector: "A", skill: l.skill, rates: { D3: l.D3 } },
+]);
+const r2t = (x) => Math.round(x * 100) / 100;
+
+describe("niveaux d'apprentissage (1re, 2e, 3e, 4e période et compagnon)", () => {
+  beforeEach(() => setCcqWageSnapshots(LEVEL_SNAPS));
+
+  it.each(LEVEL_RATES)("$level : taux de chaque secteur au niveau de l'employé", (l) => {
+    const p = { ...PROFILE, apprentice_level: l.level };
+    expect(sectorRateOn(p, "IC", MON).rate).toBe(l.C3);
+    expect(sectorRateOn(p, "IND", MON).rate).toBe(l.B3);
+    expect(sectorRateOn(p, "RES", MON).rate).toBe(l.R);
+    expect(sectorRateOn(p, "GCV", MON).rate).toBe(l.D3);
+  });
+
+  it.each(LEVEL_RATES)("$level : dimanche 8 h IND à 2× + lundi-vendredi 40 h GCV au taux simple", (l) => {
+    const p = { ...PROFILE, apprentice_level: l.level };
+    const pay = computeSectorPay({ profile: p, jobs: [job(SUN, "07:00", "15:00", "IND"), ...days(WEEKDAYS, "07:00", "15:00", "GCV")] });
+    expect(hours(pay, "IND")).toEqual({ reg: 0, ot150: 0, ot200: 8 });
+    expect(hours(pay, "GCV")).toEqual({ reg: 40, ot150: 0, ot200: 0 });
+    // Le taux double calculé = le taux « Double » publié par la CCQ pour ce niveau.
+    expect(pay.overtime).toBe(r2t(8 * l.doubleB3));
+    expect(pay.regular).toBe(r2t(40 * l.D3));
+    expect(pay.total).toBe(r2t(8 * l.doubleB3 + 40 * l.D3));
+  });
+
+  it.each(LEVEL_RATES)("$level : lundi-vendredi 8 h IC + samedi 6 h RES, tout le samedi à 1,5×", (l) => {
+    const p = { ...PROFILE, apprentice_level: l.level };
+    const pay = computeSectorPay({ profile: p, jobs: [...days(WEEKDAYS, "07:00", "15:00", "IC"), job(SAT, "07:00", "13:00", "RES")] });
+    expect(hours(pay, "RES")).toEqual({ reg: 0, ot150: 6, ot200: 0 });
+    // Le taux demi calculé = le taux « Demi » publié par la CCQ pour ce niveau (ex. apprenti 1 : 35,90 $).
+    expect(pay.overtime).toBe(r2t(6 * l.halfR));
+    expect(pay.regular).toBe(r2t(40 * l.C3));
+  });
+
+  it("apprenti 2 avec 9 h par jour en IC : 1 h à 1,5× et 4 h à 2× au taux C3 de son niveau", () => {
+    const p = { ...PROFILE, apprentice_level: "apprenti_2" };
+    const pay = computeSectorPay({ profile: p, jobs: days(WEEKDAYS, "07:00", "16:00", "IC") });
+    expect(hours(pay, "IC")).toEqual({ reg: 40, ot150: 1, ot200: 4 });
+    expect(pay.overtime).toBe(r2t(45.71 + 4 * 60.94));
+  });
+});
