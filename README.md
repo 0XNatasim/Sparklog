@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.418 (2026-12-15).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.419 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.419 — Multi-sector payroll engine, phase 3 (tests first, not wired yet).** Engine 2.12.0 reads `jobs.sector` and applies each sector's overtime rule (IC / industriel: 1st weekly overtime hour at 1.5× then 2×, Sunday 2×; résidentiel léger: all overtime at 1.5×; génie civil: all overtime at 2×), with day / week counters cumulative across sectors. `src/payroll/multi-sector.js` pays each sector's hours at that sector's CCQ rate; 16 tests cover spec cases T1–T8 and « dimanche en industriel, semaine en génie civil ». Talons, DAS and the CCQ report still pay every sheet as IC (their queries do not read the sector yet): no pay amount changes. Draft, to be validated (ADR 0001).
 - **V2.4.418 — No stray overtime-proof request.** Opening the form no longer brings back an overtime-proof step left on a previous day, or asked for another entry: it comes back only on the same day, over the same restored entry (day, OT, start, end).
 - **V2.4.417 — Stats sections reordered.** « Client time per device » is now section 03 (after trends); employee ranking 04, CCQ weeks 05 (by zone 05B), quality control 06.
 - **V2.4.416 — Client time per device.** Équipe › Statistiques has a section 06: time at the client (Arrival → End minus the billable return) against the devices read on the Items capture — minutes per thermostat (thermostat-only jobs), measured minutes per device type, by employee and by job, and optional reference minutes per device (kept in the browser; 15 min for the water-heater controller « CCE » by default) that give an expected time, a gap and a pace.
