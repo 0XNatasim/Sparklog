@@ -47,6 +47,33 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Total installé : 5")).toBeTruthy();
   });
 
+  it("lets an empty capture of a cancelled booking pass with no product (« Annulé »)", async () => {
+    const onDone = vi.fn();
+    const cancelled = "OT-123456\nRéservation\nInspections et appareils\nStatut de la réservation\nAnnulé - Client absent\nDétails additionnels sur l'annulation\nReporter rendez-vous\nProduits\nAucune donnée disponible.\nInformation interaction de soutien";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: cancelled, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Réservation annulée : aucun produit installé.")).toBeTruthy());
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("lets a finished booking with an empty « Produits » list pass with no product (owner, 2026-12-14)", async () => {
+    const onDone = vi.fn();
+    const done = "OT-123456\nRéservation\nInspections et appareils\nNotes et signature\nStatut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES\nDéplacement appel de service\n1 - 1 sur 1\nPage 1";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit sur cette fiche.")).toBeTruthy());
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("never lets an empty capture pass without the empty « Produits » list (wrong tab)", async () => {
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Statut de la réservation\nTerminé\nBilan\nHeure de début\nAucune donnée disponible."} onDone={() => {}} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit trouvé sur cette capture.")).toBeTruthy());
+    expect(screen.queryByText("Continuer")).toBeNull();
+  });
+
   it("only offers to take the capture again when nothing can be read", async () => {
     const onDone = vi.fn();
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "rien"} onDone={onDone} />);
@@ -55,6 +82,31 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Reprendre la capture")).toBeTruthy();
     expect(screen.queryByText("Continuer")).toBeNull();
     expect(screen.queryByText(/Entrer/)).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("refuses a capture with a product read without its EQ code: retake only, never guessed", async () => {
+    const onDone = vi.fn();
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => "Produits\n> 1/1 Passerelle Hilo\n> 10/0 Thermostat plinthe et"} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText(t("items.unknownBlock"))).toBeTruthy());
+    const next = screen.getByText("Continuer").closest("button");
+    expect(next.disabled).toBe(true);
+    fireEvent.click(next);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByText("Reprendre la capture")).toBeTruthy();
+  });
+
+  it("refuses a capture where a product is named but its quantity was not read (owner, 2026-12-15)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\nThermostat plinthe et\nconvecteur 4000W\n> 1/1 Passerelle Hilo\n> 1/1 Sonde pour CEE";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText(t("items.uncountedBlock"))).toBeTruthy());
+    expect(screen.getByText("Thermostat intelligent Hilo 4000")).toBeTruthy();
+    const next = screen.getByText("Continuer").closest("button");
+    expect(next.disabled).toBe(true);
+    fireEvent.click(next);
     expect(onDone).not.toHaveBeenCalled();
   });
 });

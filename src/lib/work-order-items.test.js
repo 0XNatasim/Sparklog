@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { installedTotals, itemCode, parseWorkOrderItems } from "./work-order-items";
+import { installedTotals, itemCode, parseWorkOrderItems, uncountedProducts, withItemCode } from "./work-order-items";
 
 // Text as OCR reads the « Items » tab (names wrap on two lines).
 const SCREEN = [
@@ -85,6 +85,39 @@ describe("parseWorkOrderItems", () => {
       ["Inconnu produit XYZ", null, 2, 3],
       ["Sonde pour CEE", "EQ000031", 1, 1],
     ]);
+  });
+
+  it("joins the 2nd line of a wrapped name a bit further than usual (one bar, 5/0)", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [
+      small("Inspections", 365, 545), small("et", 560, 545), small("appareils", 600, 545),
+      small("Produits", 100, 1058),
+      small(">", 180, 1250), small("5/0", 282, 1250),
+      small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232),
+      small("convecteur", 395, 1292), small("4000W", 600, 1292),
+      small("Aucune", 295, 1850), small("donnée", 430, 1850), small("disponible.", 560, 1850),
+    ];
+    const items = parseWorkOrderItems({ text: "pas utilisé", words });
+    expect(items.map((i) => [i.shownName, i.code, i.done, i.planned]))
+      .toEqual([["Thermostat plinthe et convecteur 4000W", "EQ000016", 5, 0]]);
+  });
+
+  it("never joins a next line that does not make a known name", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [
+      small("5/0", 282, 1250), small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232),
+      small("autre", 395, 1292), small("chose", 600, 1292),
+    ];
+    const items = parseWorkOrderItems({ text: "pas utilisé", words });
+    expect(items.map((i) => [i.shownName, i.code])).toEqual([["Thermostat plinthe et", null]]);
+  });
+
+  it("keeps the text reading when the positions leave a name unrecognised", () => {
+    const small = (text, left, top) => ({ text, left, top, height: 24, width: text.length * 18 });
+    const words = [small("5/0", 282, 1262), small("Thermostat", 395, 1232), small("plinthe", 600, 1232), small("et", 740, 1232)];
+    const text = "Produits\n> 5/0\nThermostat plinthe et\nconvecteur 4000W\nAucune donnée disponible.";
+    const items = parseWorkOrderItems({ text, words });
+    expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000016", 5, 0]]);
   });
 
   it("falls back to the text when the positions are not clear", () => {
@@ -192,6 +225,9 @@ describe("QR icon and Sinope bars (captures of 2026-12-14)", () => {
     expect(itemCode("Sinope - 4000W")).toBe("EQ000047");
     expect(itemCode("Sinope 3000W")).toBe("EQ000046");
     expect(itemCode("Thermostat plinthe 4000W")).toBeNull();
+    // Name cut on two lines at its dash (capture of 2026-12-14).
+    expect(itemCode("Contrôleur chauffe- eau Hilo")).toBe("EQ000026");
+    expect(itemCode("Contrôleur chauffe -eau Hilo")).toBe("EQ000026");
   });
 
   it("reads the « Inspections et appareils » list with QR icons and a Sinope bar", () => {
@@ -209,5 +245,224 @@ describe("QR icon and Sinope bars (captures of 2026-12-14)", () => {
     expect(parseWorkOrderItems(text).map((i) => [i.code, i.done, i.planned])).toEqual([
       ["EQ000016", 0, 8], ["EQ000026", 0, 1], ["EQ000047", 8, 0], ["EQ000017", 1, 1],
     ]);
+  });
+
+  it("finds the code of a row saved before the fix, never guesses an unknown name", () => {
+    const old = { job_id: "j", code: null, name: "Thermostat plinthe et 00 convecteur 4000W O::", done: 6, planned: 9 };
+    expect(withItemCode(old)).toEqual({ ...old, code: "EQ000016", name: "Thermostat intelligent Hilo 4000" });
+    const cut = { code: null, name: "Thermostat plinthe et", done: 10, planned: 0 };
+    expect(withItemCode(cut)).toBe(cut);
+    const known = { code: "EQ000047", name: "Sinope - 4000W" };
+    expect(withItemCode(known).code).toBe("EQ000047");
+  });
+});
+
+// The six captures sent by the owner on 2026-12-14 (« ça doit toujours passer »), rebuilt as the OCR returns them:
+// each bar = « > fait/prévu » then its name on one or two lines, blue or grey, with or without the QR icon at its
+// right, and other text of the screen above and below the list.
+describe("every bar of the six captures of 2026-12-14", () => {
+  const H = 40;
+  const word = (text, left, top) => ({ text, left, top, height: H, width: text.length * 22 });
+  const lineWords = (line, left, top) => {
+    let x = left;
+    return line.split(" ").map((text) => { const w = word(text, x, top); x += w.width + 14; return w; });
+  };
+  // bars: [counter, [name line 1, name line 2?], qr?]; pitch: distance between two bars.
+  function screen(bars, { above = [], below = [], pitch = 170, firstTop = 900, secondLine = 56 } = {}) {
+    const words = [];
+    const text = [];
+    above.forEach((line, i) => { words.push(...lineWords(line, 60, 300 + i * 80)); text.push(line); });
+    words.push(word("Produits", 60, firstTop - 120));
+    text.push("Produits");
+    bars.forEach(([counter, name, qr], i) => {
+      const top = firstTop + i * pitch;
+      words.push(word(">", 180, top), word(counter, 240, top));
+      if (name.length === 1) words.push(...lineWords(name[0], 420, top));
+      else {
+        words.push(...lineWords(name[0], 420, top - secondLine / 2));
+        words.push(...lineWords(name[1], 420, top + secondLine / 2));
+      }
+      if (qr) words.push(word("00", 1300, top));
+      // ocr.space text: the counter of a two-line name comes between its lines.
+      if (name.length === 1) text.push(`> ${counter} ${name[0]}${qr ? " 00" : ""}`);
+      else text.push(name[0], `> ${counter}${qr ? " O::" : ""}`, name[1]);
+    });
+    const end = firstTop + bars.length * pitch + 120;
+    below.forEach((line, i) => { words.push(...lineWords(line, 60, end + i * 80)); text.push(line); });
+    return { words, text: text.join("\n") };
+  }
+  const read = (reading) => parseWorkOrderItems(reading).map((i) => [i.code, i.done, i.planned]);
+  const TOP = ["OT-222026", "Inspections et appareils", "Statut de la réservation"];
+
+  const CAPTURES = {
+    "1 — one bar 5/0, two-line name": [
+      screen([["5/0", ["Thermostat plinthe et", "convecteur 4000W"]]],
+        { above: TOP, below: ["Aucune donnée disponible.", "Information interaction de soutien", "Enregistrer Nouveau Autres"] }),
+      [["EQ000016", 5, 0]],
+    ],
+    "2 — grey 0/5 with QR, Sinope, Sinopé Light, Passerelle": [
+      screen([
+        ["0/5", ["Thermostat plinthe et", "convecteur 4000W"], true],
+        ["4/0", ["Sinope - 4000W"]],
+        ["1/0", ["Sinopé Light (3 fils)"]],
+        ["1/1", ["Passerelle Hilo"]],
+      ], { above: TOP, below: ["Aucune donnée disponible."] }),
+      [["EQ000016", 0, 5], ["EQ000047", 4, 0], ["EQ000048", 1, 0], ["EQ000017", 1, 1]],
+    ],
+    "3 — five bars, grey ones with QR, a 0/0 probe": [
+      screen([
+        ["0/8", ["Thermostat plinthe et convecteur 4000W"], true],
+        ["0/1", ["Contrôleur chauffe-eau", "Hilo"], true],
+        ["8/0", ["Sinope - 4000W"]],
+        ["1/1", ["Passerelle Hilo"]],
+        ["0/0", ["Sonde pour CEE"]],
+      ], { above: TOP }),
+      [["EQ000016", 0, 8], ["EQ000026", 0, 1], ["EQ000047", 8, 0], ["EQ000017", 1, 1]],
+    ],
+    "4 — Android, 6/9 with QR, services below the list": [
+      screen([
+        ["6/9", ["Thermostat plinthe et", "convecteur 4000W"], true],
+        ["1/1", ["Passerelle Hilo"]],
+      ], { above: TOP, below: ["Installation et inspection", "Fiche d'inspection 1,65 heures", "SERVICES", "Installation", "1 - 1 sur 1", "Page 1"] }),
+      [["EQ000016", 6, 9], ["EQ000017", 1, 1]],
+    ],
+    "5 — one bar, « Préparation en cours » below": [
+      screen([["5/0", ["Thermostat plinthe et", "convecteur 4000W"]]], { above: TOP, below: ["Préparation en cours..."] }),
+      [["EQ000016", 5, 0]],
+    ],
+    "6 — old Items tab, five blue bars": [
+      screen([
+        ["1/1", ["Passerelle Hilo"]],
+        ["7/7", ["Thermostat plinthe et", "convecteur 4000W"]],
+        ["1/1", ["Thermostat plancher", "chauffant 3600W"]],
+        ["1/1", ["Contrôleur chauffe-eau", "Hilo"]],
+        ["1/1", ["Sonde pour CEE"]],
+      ], { above: ["New Réservation", "Général Items Notes / Signature"] }),
+      [["EQ000017", 1, 1], ["EQ000016", 7, 7], ["EQ000040", 1, 1], ["EQ000026", 1, 1], ["EQ000031", 1, 1]],
+    ],
+    "7 — name cut at its dash « chauffe- / eau Hilo », finished booking": [
+      screen([
+        ["1/1", ["Contrôleur chauffe-", "eau Hilo"]],
+        ["1/1", ["Sonde pour CEE"]],
+      ], { above: ["OT-222026", "Inspections et appareils", "Statut de la réservation", "Terminé"],
+        below: ["Fiche d'inspection - réparati...", "Chauffe-eau", "1,50 heures"] }),
+      [["EQ000026", 1, 1], ["EQ000031", 1, 1]],
+    ],
+  };
+
+  for (const [label, [reading, expected]] of Object.entries(CAPTURES)) {
+    it(`capture ${label}: by position`, () => {
+      expect(read(reading)).toEqual(expected);
+    });
+    it(`capture ${label}: by text only`, () => {
+      expect(read(reading.text)).toEqual(expected);
+    });
+  }
+
+  it("reads a lone two-line name whose counter sits between its lines, wide apart", () => {
+    const reading = screen([["5/0", ["Thermostat plinthe et", "convecteur 4000W"]]],
+      { above: TOP, below: ["Aucune donnée disponible."], secondLine: 100 });
+    expect(read(reading)).toEqual([["EQ000016", 5, 0]]);
+  });
+
+  it("keeps a product of an unknown name without a code (blocked, never guessed)", () => {
+    const reading = screen([["1/1", ["Passerelle Hilo"]], ["2/0", ["Appareil inconnu", "modèle X"]]], { above: TOP });
+    const items = parseWorkOrderItems(reading);
+    expect(items.map((i) => [i.code, i.shownName])).toEqual([["EQ000017", "Passerelle Hilo"], [null, "Appareil inconnu modèle X"]]);
+  });
+});
+
+describe("isEmptyProductList", () => {
+  it("is true for an empty « Produits » list, whatever the booking status", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES")).toBe(true);
+    expect(isEmptyProductList({ text: "Produits\nAucune donnee disponible", words: [] })).toBe(true);
+  });
+  it("is true for a blank « Produits » list on the booking screen (owner capture 2026-12-15)", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    const text = "OT-276829\nRéservation\nInspections et appareils\nStatut de la réservation*\nTerminé\nProduits\n"
+      + "RÉPARATION THERMOSTAT\nthermostat éteint\n1,50 heures\nInformation interaction de soutien\nTitre de l'intéraction";
+    expect(isEmptyProductList(text)).toBe(true);
+    expect(isEmptyProductList("Produits\nRÉPARATION THERMOSTAT\n1,50 heures")).toBe(false);
+    expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\n> 1/1 Passerelle Hilo")).toBe(false);
+  });
+  it("is false without the list, with the message only before it, or with a counter", async () => {
+    const { isEmptyProductList } = await import("./work-order-items.js");
+    expect(isEmptyProductList("Bilan\nAucune donnée disponible.")).toBe(false);
+    expect(isEmptyProductList("Aucune donnée disponible.\nProduits")).toBe(false);
+    expect(isEmptyProductList("Produits\n> 2/2 Thermostat\nAucune donnée disponible.")).toBe(false);
+  });
+});
+
+describe("two-line name read in another order (owner capture 2026-12-15)", () => {
+  it("finds the code when every word of one known name is there, in any order", () => {
+    expect(itemCode("Thermostat plinthe et 00 4000W O:: convecteur")).toBe("EQ000016");
+    expect(itemCode("Hilo Passerelle")).toBe("EQ000017");
+  });
+
+  it("never takes a name with a word more or a word less", () => {
+    expect(itemCode("Thermostat plinthe convecteur 4000W")).toBeNull();
+    expect(itemCode("Thermostat plinthe et convecteur 4000W chauffant")).toBeNull();
+  });
+
+  it("the scrambled bar counts as the thermostat, so it is not « quantité non lue »", () => {
+    const text = "Produits\n> 5/6 Thermostat plinthe et 00\nconvecteur 4000W O::\n> 0/1 Sonde pour CEE\n> 1/1 Passerelle Hilo";
+    const items = [
+      { name: "Thermostat plinthe et 00 4000W O:: convecteur", code: itemCode("Thermostat plinthe et 00 4000W O:: convecteur"), done: 5, planned: 6 },
+      { name: "Sonde pour CEE", code: "EQ000031", done: 0, planned: 1 },
+      { name: "Passerelle Hilo", code: "EQ000017", done: 1, planned: 1 },
+    ];
+    expect(uncountedProducts(text, items)).toEqual([]);
+  });
+});
+
+describe("inventory-list names on the Items tab (owner capture 2026-12-15)", () => {
+  it("reads « Calypso V2 » as EQ000052 and keeps V1 / V2 apart", () => {
+    expect(itemCode("Calypso V2")).toBe("EQ000052");
+    expect(itemCode("00 Calypso V2")).toBe("EQ000052");
+    expect(itemCode("Calypso V1")).toBe("EQ000049");
+    const items = parseWorkOrderItems("Produits\n0/1 Calypso V2 00\n1/1 Passerelle Hilo\n4/4 Thermostat plinthe et convecteur 4000W");
+    expect(items.map((i) => [i.code, i.done, i.planned])).toEqual([["EQ000052", 0, 1], ["EQ000017", 1, 1], ["EQ000016", 4, 4]]);
+  });
+});
+
+describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-15)", () => {
+  const MISSED = "OT-000000\nInspections et appareils\nProduits\nThermostat plinthe et\nconvecteur 4000W\n00\nO::\n"
+    + "> 1/1 Passerelle Hilo\n> 1/1 Contrôleur chauffe-eau Hilo\n> 1/1 Sonde pour CEE\nInstallation et inspection\n"
+    + "Fiche d'inspection pour le travail sur le te...\n2,07 heures\nInstallation CEE";
+
+  it("finds the thermostat named on the capture without its counter", () => {
+    const items = parseWorkOrderItems(MISSED);
+    expect(items.map((i) => i.code)).toEqual(["EQ000017", "EQ000026", "EQ000031"]);
+    expect(uncountedProducts(MISSED, items)).toEqual([{ code: "EQ000016", name: "Thermostat intelligent Hilo 4000", missing: 1 }]);
+  });
+
+  it("finds nothing when the counter was read", () => {
+    const text = MISSED.replace("Thermostat plinthe et", "> 6/8 Thermostat plinthe et");
+    const items = parseWorkOrderItems(text);
+    expect(items.map((i) => [i.code, i.done, i.planned])[0]).toEqual(["EQ000016", 6, 8]);
+    expect(uncountedProducts(text, items)).toEqual([]);
+  });
+
+  it("keeps a « 0/0 » bar silent (dropped on purpose, it has its counter)", () => {
+    const text = "Produits\n> 1/1 Passerelle Hilo\n> 0/0 Sonde pour CEE";
+    expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
+  });
+
+  // Owner capture of 2026-12-15 (OT « Terminé », grey bar « 9/15 », QR icon): the counter was read « EIB » and the
+  // name came back with stray words, or out of order. The thermostat vanished and « Continuer » let it pass.
+  const BLUE = "> 1/1 Passerelle Hilo\n> 1/1 Contrôleur chauffe-eau Hilo\n> 1/1 Sonde pour CEE";
+  it.each([
+    ["stray words", `Produits\nThermostat plinthe et 00\nEIB convecteur 4000W {= JN\n${BLUE}`],
+    ["out of order", `Produits\nThermostat plinthe et 00\n4000W O::\nconvecteur\n${BLUE}`],
+  ])("finds the thermostat read with %s", (_label, text) => {
+    const items = parseWorkOrderItems(text);
+    expect(items.map((i) => i.code)).toEqual(["EQ000017", "EQ000026", "EQ000031"]);
+    expect(uncountedProducts(text, items)).toEqual([{ code: "EQ000016", name: "Thermostat intelligent Hilo 4000", missing: 1 }]);
+  });
+
+  it("does not take a name missing one of its words", () => {
+    const text = `Produits\nThermostat plinthe et 00\nEIB 4000W {= JN\n${BLUE}`;
+    expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
   });
 });

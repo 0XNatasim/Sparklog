@@ -14,7 +14,7 @@ import { companyDate } from "@/lib/company-time";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { deleteForemanReport, fetchForemanReports, fetchNoteReads, filterReports, foremanReportsCsv, isNoteReturned, isNoteUnread, markNoteRead, MAX_RETURN_REASON, returnReportedJob } from "@/lib/foreman-reports";
 import { fetchNoteFiles, removeNoteObjects } from "@/lib/note-files";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { useT } from "@/lib/use-t";
 
 const STATUSES = ["saved", "updated", "submitted", "approved"];
@@ -155,7 +155,7 @@ export default function ForemanReportsPanel() {
                   <span className="text-muted-foreground">{t("foremanNotes.sheet")} :</span>
                   <b>{job.ot}</b>
                   <span>{dayjs(job.job_date).format("D MMM")} · {String(job.depart || "").slice(0, 5)}–{String(job.fin || "").slice(0, 5)}</span>
-                  <Badge variant={statusBadgeVariant(job.status)} className="uppercase tracking-wide">{t(`status.${job.status}`)}</Badge>
+                  <Badge variant={statusBadgeVariant(jobStatusKey(job))} className="uppercase tracking-wide">{t(`status.${jobStatusKey(job)}`)}</Badge>
                 </div>
               ) : (
                 <div className="text-xs text-muted-foreground">{t("foremanNotes.noSheet")}</div>

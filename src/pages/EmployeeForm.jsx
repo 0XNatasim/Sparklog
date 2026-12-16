@@ -10,7 +10,7 @@ import AppShell from "@/components/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { isAdminEmployee, isForemanRole, isManagerRole } from "@/lib/roles";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { useT } from "@/lib/use-t";
@@ -20,7 +20,7 @@ import { buildJobSaveRpcArgs, buildJobSaveWithEvidenceRpcArgs, kilometreFieldVal
 import { validateJobSubmissionContract } from "@/lib/job-contract";
 import { COMPANY_TIME_ZONE, companyDate } from "@/lib/company-time";
 import { deleteDraft, loadDraft, saveDraft as persistDraft } from "@/lib/draft-store";
-import { clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
+import { canResumeShiftFlow, clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
 import { evidenceUploadFailure, isFileFailure, prepareEvidenceImage, readPickedFile } from "@/lib/evidence-file";
 import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage, isOfflineError } from "@/lib/error-messages";
@@ -143,7 +143,7 @@ export default function EmployeeForm() {
   const [workOrderProblems, setWorkOrderProblems] = useState([]);
   // profiles.km_apart_from_capture: this employee's km are typed by hand, not required on the screenshot.
   const [kmApartFromCapture, setKmApartFromCapture] = useState(false);
-  // profiles.installed_items_capture (0181): Auto-fill first asks for the Field Service « Items » capture.
+  // profiles.inventory_screenshots_enabled (since V2.4.405): Auto-fill first asks for the Field Service « Items » capture.
   // installedItems = { items, fromCapture, saved } once read (sent after the job is saved, like the foreman's note).
   const [installedItemsEnabled, setInstalledItemsEnabled] = useState(false);
   const [installedItems, setInstalledItems] = useState(null);
@@ -221,7 +221,9 @@ export default function EmployeeForm() {
   const [daySubmitError, setDaySubmitError] = useState("");
 
   const [status, setStatus] = useState("");
-  const statusLabel = editId ? (status || "saved") : "new";
+  // Sent back for correction and not corrected yet (0183): « À mettre à jour » instead of « Mis à jour ».
+  const [correctionRequested, setCorrectionRequested] = useState(false);
+  const statusLabel = editId ? jobStatusKey({ status: status || "saved", correction_requested_at: correctionRequested }) : "new";
 
   const departDj = useMemo(() => makeDayjsFromJob(job_date, depart), [job_date, depart]);
   const finDj = useMemo(() => makeDayjsFromJob(job_date, fin), [job_date, fin]);
@@ -249,9 +251,11 @@ export default function EmployeeForm() {
     // (leaving the form and coming back must not unblock Save). A hand-entered card has none, and a preset OT ignores them.
     setWorkOrderProblems(draft.fromScreenshot && Array.isArray(draft.workOrderProblems) ? draft.workOrderProblems : []);
     setFromScreenshot(Boolean(draft.fromScreenshot));
-    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it.
+    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it. Its image comes back
+    // with it (V2.4.410: kept in the local draft, IndexedDB keeps a Blob), so the managers still get the capture.
     if (draft.installedItems && Array.isArray(draft.installedItems.items)) {
-      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false });
+      const file = typeof Blob !== "undefined" && draft.installedItems.file instanceof Blob ? draft.installedItems.file : null;
+      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false, file, captureSaved: false });
     }
     if (record.submissionKey) submissionKeyRef.current = record.submissionKey;
     setDirty(true);
@@ -317,6 +321,7 @@ export default function EmployeeForm() {
 
       const s = (data.status || "saved").trim();
       setStatus(s);
+      setCorrectionRequested(Boolean(data.correction_requested_at));
 
       const shouldLock = Boolean(data.locked) || !isEditableStatus(s);
       setLocked(shouldLock);
@@ -368,6 +373,7 @@ export default function EmployeeForm() {
     setFin("");
     setKmAller("");
     setStatus("");
+    setCorrectionRequested(false);
     setLocked(false);
     setErr("");
     setInfo("");
@@ -443,19 +449,12 @@ export default function EmployeeForm() {
         data: {
           job_date, ot, depart, arrivee, fin, km_aller,
           returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems: fromScreenshot ? workOrderProblems : [],
-          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items } : null,
+          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items, file: installedItems.file || null } : null,
         },
       }).catch((error) => console.warn("[draft] local save failed", error));
     }, 350);
     return () => window.clearTimeout(timeoutId);
   }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems, installedItems]);
-
-  // Separate read: before migration 0181 the column does not exist and the option simply stays off.
-  useEffect(() => {
-    if (!effectiveUserId) return;
-    supabase.from("profiles").select("installed_items_capture").eq("id", effectiveUserId).single()
-      .then(({ data, error }) => setInstalledItemsEnabled(!error && Boolean(data?.installed_items_capture)), () => undefined);
-  }, [effectiveUserId]);
 
   useEffect(() => {
     if (!effectiveUserId) return;
@@ -465,6 +464,8 @@ export default function EmployeeForm() {
         return;
       }
       setOfficeEmployee(isAdminEmployee(data?.role));
+      // The Items capture goes with the end-of-day inventory (owner, 2026-12-14): one choice, in Inventaire › Qui fait l'inventaire.
+      setInstalledItemsEnabled(Boolean(data?.inventory_screenshots_enabled));
       setForemanEmployee(isForemanRole(data?.role));
       setFirstTripUnpaid(Boolean(data?.first_trip_unpaid));
       setDailyRegularMinutes(dailyRegularMinutesFor(data));
@@ -678,6 +679,7 @@ export default function EmployeeForm() {
         ? (nextStatus === "submitted" ? "form.toasts.submitted" : "form.toasts.updated")
         : (nextStatus === "submitted" ? "form.toasts.savedAndSubmitted" : "form.toasts.saved"));
       setStatus(data.status || nextStatus);
+      setCorrectionRequested(false); // the employee's own save is the correction (0183 clears it in the database)
       setLocked(Boolean(data.locked));
       setDirty(false);
       setWarning(overlapWarning || "");
@@ -827,6 +829,7 @@ export default function EmployeeForm() {
       pendingReturn,
       endShift: endShiftRef.current,
       endShiftDate: endShiftDateRef.current,
+      fields: { ot, depart, fin },
     });
     if (record) saveShiftFlow(user.id, record);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -839,6 +842,12 @@ export default function EmployeeForm() {
     if (loadingEdit || !draftReady || searchParams.get("submit") === "1") return;
     const record = readShiftFlow(user.id);
     if (!record) { resumeDoneRef.current = true; return; }
+    // A step left on another day, or asked for another entry, never comes back (V2.4.418).
+    if (!canResumeShiftFlow(record, { today: companyDate(), editId: record.editId ? editId : null, fields: { date: job_date, ot, depart, fin } })) {
+      resumeDoneRef.current = true;
+      clearShiftFlow(user.id);
+      return;
+    }
     if (record.kind === "evidence") {
       if ((record.editId || null) !== (editId || null)) {
         // The proof was asked for a saved job opened from History: open it again.
@@ -983,6 +992,7 @@ export default function EmployeeForm() {
       setFin("");
       setKmAller("");
       setStatus("");
+      setCorrectionRequested(false);
       setLocked(false);
       setDirty(false);
       setInfo("");
@@ -1298,7 +1308,7 @@ export default function EmployeeForm() {
   }
 
   const disableInputs = isViewMode || locked || loadingEdit || saving || Boolean(entryBlockedReason);
-  const badgeVariant = statusBadgeVariant(editId ? (status || "saved") : "new");
+  const badgeVariant = statusBadgeVariant(statusLabel);
 
   // Save/Submit only appear once every field is filled — including parking
   // (amount + receipt) when the parking box is checked.
@@ -1314,7 +1324,8 @@ export default function EmployeeForm() {
   const itemsRequired = installedItemsRequired({
     enabled: installedItemsEnabled, editId, officeEmployee, presetOt, foremanOt: foremanEmployee && isForemanOt(ot),
   });
-  const itemsMissing = itemsRequired && !installedItems;
+  // A list with a product without its EQ code (badly read capture, kept in an older draft) is not accepted: retake.
+  const itemsMissing = itemsRequired && (!installedItems || installedItems.items.some((item) => !item.code));
 
   // Names of the required fields still empty, shown next to the disabled Save button.
   const missingFields = [

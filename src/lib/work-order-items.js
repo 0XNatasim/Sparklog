@@ -3,7 +3,7 @@
 // plinthe et convecteur 4000W »). The screen shows no equipment code, so the name is matched to
 // a code of the inventory list (EQUIPMENT_NAMES) through ITEM_ALIASES; an unknown name keeps
 // `code: null` and is never guessed.
-import { canonicalEquipmentName } from "./equipment-names";
+import { canonicalEquipmentName, EQUIPMENT_NAMES } from "./equipment-names";
 
 // Names shown on the Items tab → code of the inventory list. The two lists name some products
 // differently: to confirm with the owner before trusting a count.
@@ -16,6 +16,11 @@ export const ITEM_ALIASES = Object.freeze({
   // Same name as the inventory list (EQUIPMENT_NAMES), seen on a capture of 2026-12-14.
   "sinope - 4000w": "EQ000047",
   "sinope - 3000w": "EQ000046",
+  // Same name as the inventory list, seen on a capture of 2026-12-14 (« 1/0 Sinopé Light (3 fils) »).
+  "sinope light 3 fils": "EQ000048",
+  // Every name of the inventory list is also a name of the Items tab (« 0/1 Calypso V2 », owner's capture of
+  // 2026-12-15): same name as the list = same code, nothing guessed.
+  ...Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([code, name]) => [name.toLowerCase(), code])),
 });
 
 const normalize = (value) => String(value || "")
@@ -24,12 +29,31 @@ const normalize = (value) => String(value || "")
 
 // A word that is not part of a product name: the QR icon at the right of a bar is read « 00 », « O:: », « 88 »…, and a
 // lone dash may be dropped. A real word has two letters, or a number with its unit (« 4000W »).
-const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key);
-const nameKeys = (value) => normalize(value).split(" ").filter(isNameWord);
+// « V2 » (Calypso V2 / V1) is a name word: a letter followed by a digit.
+const isNameWord = (key) => /[a-z].*[a-z]/.test(key) || /\d[a-z]/.test(key) || /^[a-z]\d+$/.test(key);
+// A dash is a word break: « Contrôleur chauffe- eau Hilo » (name cut on two lines at its dash, 2026-12-14) and
+// « chauffe-eau » give the same words.
+const nameKeys = (value) => normalize(value).replace(/-/g, " ").split(" ").filter(isNameWord);
+// Each word with the name words it holds (« chauffe-eau » holds two, « 00 » none).
+const keyedWords = (words, textOf) => words.flatMap((word) => nameKeys(textOf(word)).map((key) => ({ word, key })));
+const wordsOf = (entries) => entries.map((e) => e.word).filter((word, i, all) => all.indexOf(word) === i);
 const ALIAS_BY_KEYS = new Map(Object.entries(ITEM_ALIASES).map(([name, code]) => [nameKeys(name).join(" "), code]));
 
+// Same words in another order (a two-line name read « Thermostat plinthe et 00 4000W O:: convecteur », owner capture of
+// 2026-12-15): every word of one known name and no other word. Only names whose word set no other code shares.
+const sortedKeys = (keys) => [...keys].sort().join(" ");
+const ALIAS_BY_WORD_SET = (() => {
+  const byKey = new Map();
+  for (const [name, code] of Object.entries(ITEM_ALIASES)) {
+    const key = sortedKeys(nameKeys(name));
+    byKey.set(key, byKey.has(key) && byKey.get(key) !== code ? null : code);
+  }
+  return byKey;
+})();
+
 export function itemCode(name) {
-  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" ")) || null;
+  return ITEM_ALIASES[normalize(name)] || ALIAS_BY_KEYS.get(nameKeys(name).join(" "))
+    || ALIAS_BY_WORD_SET.get(sortedKeys(nameKeys(name))) || null;
 }
 
 // « 7/7 », « 7 / 7 », « 0/1 ». The OCR may read the chevron « > » before it as « > », « › » or « ) ».
@@ -58,12 +82,32 @@ function toItem(name, done, planned) {
   return { name: code ? canonicalEquipmentName(code, shownName) : shownName, shownName, code, done, planned };
 }
 
-// Reading by position (ocr.space overlay): a bar is a block of name lines close to each other; the counter belongs to
-// the block it faces. Needed because the plain text puts the counter of a two-line name between its two lines, so a
-// name read « after the counter » took the first line of the next bar. Null when the layout is not clear (a block
-// with two counters, a counter facing no block): the text reading is used then.
+// Reading by position (ocr.space overlay). Every product line starts with its counter « > fait/prévu » (owner,
+// 2026-12-14), and each bar (blue or grey, one or two name lines, QR icon or not) holds one name: a name line belongs
+// to the counter it is nearest to, within half the gap between two bars. Text far from every counter (tab title,
+// « Aucune donnée disponible », « Préparation en cours », « SERVICES », buttons) is never part of a name. Inside a
+// bar, a known product name is taken wherever it is; otherwise the lines closest to the counter (unknown name, never
+// guessed). Null when a counter has no name line at all: the text reading is used then.
 const FRACTION_WORD = /^[>›»)\]|]*(\d{1,3})\s*\/\s*(\d{1,3})$/;
 const CHEVRON_WORD = /^[>›»)\]|]+$/;
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+// Known product names found in a list of words (reading order): [{ start, length }], longest name first at each place.
+function knownNameSpans(words) {
+  const kept = keyedWords(words, (word) => word.text);
+  const spans = [];
+  for (let pos = 0; pos < kept.length;) {
+    const found = KNOWN_NAMES.find((name) => name.every((part, i) => kept[pos + i]?.key === part));
+    if (!found) { pos += 1; continue; }
+    spans.push(wordsOf(kept.slice(pos, pos + found.length)));
+    pos += found.length;
+  }
+  return spans;
+}
 
 function parseItemsLayout(words) {
   if (!Array.isArray(words) || !words.length) return null;
@@ -72,13 +116,13 @@ function parseItemsLayout(words) {
   for (const word of words) {
     const match = String(word.text || "").match(FRACTION_WORD);
     const cy = word.top + word.height / 2;
-    if (match) counters.push({ ...word, cy, done: Number(match[1]), planned: Number(match[2]) });
+    if (match) counters.push({ ...word, cy, done: Number(match[1]), planned: Number(match[2]), lines: [] });
     else if (!CHEVRON_WORD.test(word.text)) others.push({ ...word, cy });
   }
-  const valid = counters.filter((c) => isCounter(c.done, c.planned));
-  if (!valid.length) return null;
+  if (!counters.some((c) => isCounter(c.done, c.planned))) return null;
+  counters.sort((a, b) => a.cy - b.cy);
   // Names are to the right of the counters (the « Produits » title and the chevrons are to their left).
-  const nameStart = Math.min(...valid.map((c) => c.left + c.width));
+  const nameStart = Math.min(...counters.map((c) => c.left + c.width));
   const nameWords = others.filter((w) => w.left >= nameStart - 2).sort((a, b) => a.cy - b.cy);
 
   const lines = [];
@@ -93,51 +137,59 @@ function parseItemsLayout(words) {
     }
   }
   if (!lines.length) return null;
-  const heights = lines.map((l) => l.height).sort((a, b) => a - b);
-  const lineHeight = heights[Math.floor(heights.length / 2)];
-
-  const blocks = [];
   for (const line of lines) {
-    const block = blocks[blocks.length - 1];
-    if (block && line.cy - block.lines[block.lines.length - 1].cy <= 1.8 * lineHeight) {
-      block.lines.push(line);
-      block.bottom = line.bottom;
-    } else {
-      blocks.push({ top: line.top, bottom: line.bottom, lines: [line], counters: [] });
+    line.words.sort((a, b) => a.left - b.left);
+    line.cy = (line.top + line.bottom) / 2;
+  }
+  const lineHeight = median(lines.map((l) => l.height));
+  // Half the distance between two bars; one bar alone: a name of up to three lines.
+  const gaps = counters.slice(1).map((c, i) => c.cy - counters[i].cy).filter((gap) => gap > lineHeight / 2);
+  const reach = gaps.length ? Math.max(median(gaps) * 0.6, lineHeight) : 3 * lineHeight;
+
+  for (const line of lines) {
+    let best = null;
+    for (const counter of counters) {
+      const distance = Math.abs(line.cy - counter.cy);
+      if (!best || distance < best.distance) best = { counter, distance };
     }
+    if (best.distance <= reach) best.counter.lines.push(line);
   }
-  for (const counter of valid) {
-    const block = blocks.find((b) => counter.cy >= b.top - lineHeight / 2 && counter.cy <= b.bottom + lineHeight / 2);
-    if (!block) return null;
-    block.counters.push(counter);
-  }
+
   const items = [];
-  for (const block of blocks) {
-    if (!block.counters.length) continue; // title, « Terminé »…
-    if (block.counters.length > 1) return null;
-    const name = block.lines.map((l) => l.words.sort((a, b) => a.left - b.left).map((w) => w.text).join(" ")).join(" ");
-    const item = toItem(cleanName(name), block.counters[0].done, block.counters[0].planned);
-    if (item) items.push(item);
+  for (const counter of counters) {
+    if (!isCounter(counter.done, counter.planned)) continue; // « 0/0 »: its name stays on its own bar, dropped
+    const barLines = counter.lines.sort((a, b) => a.top - b.top);
+    if (!barLines.length) return null;
+    const spans = knownNameSpans(barLines.flatMap((l) => l.words));
+    let name;
+    if (spans.length) {
+      const distance = (span) => Math.abs(span.reduce((sum, w) => sum + w.cy, 0) / span.length - counter.cy);
+      name = spans.sort((a, b) => distance(a) - distance(b))[0].map((w) => w.text).join(" ");
+    } else {
+      // Unknown name: the line facing the counter and the lines right next to it.
+      const nearest = barLines.reduce((a, b) => (Math.abs(b.cy - counter.cy) < Math.abs(a.cy - counter.cy) ? b : a));
+      const at = barLines.indexOf(nearest);
+      let from = at;
+      let to = at;
+      while (from > 0 && barLines[from].cy - barLines[from - 1].cy <= 1.8 * lineHeight) from -= 1;
+      while (to < barLines.length - 1 && barLines[to + 1].cy - barLines[to].cy <= 1.8 * lineHeight) to += 1;
+      name = cleanName(barLines.slice(from, to + 1).map((l) => l.words.map((w) => w.text).join(" ")).join("\n"));
+    }
+    const item = toItem(name, counter.done, counter.planned);
+    if (!item) return null;
+    items.push(item);
   }
   return items.length ? items : null;
 }
 
 const KNOWN_NAMES = Object.keys(ITEM_ALIASES).map(nameKeys).sort((a, b) => b.length - a.length);
 
-// Text only: when every name of the list is a known product, the names are cut from the text with the known names
-// (in screen order), whatever line the counters landed on; each name keeps its words as read. Null if a part of the
-// text is not a known name.
+// Text only: every product line has its counter and a name. When the known names found in the text (other screen
+// text skipped) are as many as the counters, they go to the counters in screen order, whatever line each counter
+// landed on (a two-line name has its counter between its lines). Null otherwise.
 function knownNamesInOrder(source, count) {
-  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").filter((w) => isNameWord(normalize(w)));
-  const keys = words.map(normalize);
-  const names = [];
-  let pos = 0;
-  while (pos < words.length) {
-    const found = KNOWN_NAMES.find((name) => name.every((part, i) => keys[pos + i] === part));
-    if (!found) return null;
-    names.push(words.slice(pos, pos + found.length).join(" "));
-    pos += found.length;
-  }
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").map((text) => ({ text }));
+  const names = knownNameSpans(words).map((span) => span.map((w) => w.text).join(" "));
   return names.length === count ? names : null;
 }
 
@@ -151,19 +203,19 @@ function nameOfSegment(segment) {
   const lines = String(segment).split(/\n/);
   const stop = lines.findIndex((line, i) => i > 0 && AFTER_LIST.test(line.replace(/^[\s>›»)\]|]+/, "")));
   const name = cleanName((stop > 0 ? lines.slice(0, stop) : lines).join("\n"));
-  const words = name.split(" ").filter((word) => isNameWord(normalize(word)));
-  const keys = words.map(normalize);
-  const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => keys[i] === part));
-  return known ? words.slice(0, known.length).join(" ") : name;
+  const kept = keyedWords(name.split(" "), (word) => word);
+  const known = KNOWN_NAMES.find((parts) => parts.every((part, i) => kept[i]?.key === part));
+  return known ? wordsOf(kept.slice(0, known.length)).join(" ") : name;
 }
 
 function parseItemsText(text) {
   const source = String(text || "");
-  const marks = [...source.matchAll(FRACTION)].filter((m) => isCounter(Number(m[1]), Number(m[2])));
-  const known = marks.length ? knownNamesInOrder(source, marks.length) : null;
+  const allMarks = [...source.matchAll(FRACTION)];
+  const known = allMarks.length ? knownNamesInOrder(source, allMarks.length) : null;
   if (known) {
-    return marks.map((mark, i) => toItem(known[i], Number(mark[1]), Number(mark[2]))).filter(Boolean);
+    return allMarks.map((mark, i) => toItem(known[i], Number(mark[1]), Number(mark[2]))).filter(Boolean);
   }
+  const marks = allMarks.filter((m) => isCounter(Number(m[1]), Number(m[2])));
   const items = [];
   marks.forEach((mark, i) => {
     const end = marks[i + 1]?.index ?? source.length;
@@ -179,7 +231,108 @@ function parseItemsText(text) {
 // read is dropped.
 export function parseWorkOrderItems(reading) {
   const { text = "", words = null } = typeof reading === "object" && reading !== null ? reading : { text: reading };
-  return parseItemsLayout(words) || parseItemsText(text);
+  const layout = parseItemsLayout(words);
+  if (!layout) return parseItemsText(text);
+  // The positions give an unrecognised name: the text reading is kept when it reads the same counters and recognises
+  // more products.
+  const unknown = (items) => items.filter((item) => !item.code).length;
+  if (unknown(layout)) {
+    const fromText = parseItemsText(text);
+    const sameCounters = fromText.length === layout.length
+      && fromText.every((item, i) => item.done === layout[i].done && item.planned === layout[i].planned);
+    if (sameCounters && unknown(fromText) < unknown(layout)) return fromText;
+  }
+  return layout;
+}
+
+// Products whose name is on the capture but that have no line in `items`: the OCR missed their counter (a grey bar
+// « 6/8 » with white figures was dropped, owner 2026-12-15) and a name without its counter is never a product line, so
+// it would vanish without a word. Every bar has a counter (« 0/0 » too, dropped on purpose): when the text names more
+// known products than it has counters, the products named more times than they were read are returned (official
+// name, how many). Never guessed: the capture is taken again.
+// Known product names in a text, for the safety net only (it can only block a capture, never let one pass). First the
+// names read in order, then, in the words left, a name whose words are all there in another order, with at most
+// three stray words among them (a two-line name read « Thermostat plinthe et 00 / EIB convecteur 4000W {= JN » or
+// « Thermostat plinthe et 00 4000W O:: convecteur », owner capture 2026-12-15, the grey counter « 9/15 » unread).
+// A word set two codes share is never taken.
+const UNCOUNTED_SLACK = 3;
+function knownCodesAnyOrder(words) {
+  const kept = keyedWords(words, (word) => word.text);
+  const used = new Array(kept.length).fill(false);
+  const codes = [];
+  for (let pos = 0; pos < kept.length;) {
+    const found = KNOWN_NAMES.find((name) => name.every((part, i) => kept[pos + i]?.key === part));
+    if (!found) { pos += 1; continue; }
+    const code = ALIAS_BY_KEYS.get(found.join(" "));
+    if (code) codes.push(code);
+    for (let i = 0; i < found.length; i += 1) used[pos + i] = true;
+    pos += found.length;
+  }
+  const left = kept.map((entry, i) => ({ ...entry, i })).filter((entry) => !used[entry.i]);
+  for (const name of KNOWN_NAMES) {
+    const code = ALIAS_BY_WORD_SET.get(sortedKeys(name));
+    if (!code) continue;
+    for (let start = 0; start < left.length; start += 1) {
+      if (used[left[start].i] || !name.includes(left[start].key)) continue;
+      const need = new Map();
+      for (const part of name) need.set(part, (need.get(part) || 0) + 1);
+      let missing = name.length;
+      const taken = [];
+      for (let j = start; j < left.length && j < start + name.length + UNCOUNTED_SLACK && missing; j += 1) {
+        const entry = left[j];
+        if (used[entry.i]) break;
+        if ((need.get(entry.key) || 0) > 0) {
+          need.set(entry.key, need.get(entry.key) - 1);
+          missing -= 1;
+          taken.push(entry.i);
+        }
+      }
+      if (missing) continue;
+      codes.push(code);
+      for (const i of taken) used[i] = true;
+    }
+  }
+  return codes;
+}
+
+export function uncountedProducts(reading, items) {
+  const { text = "" } = typeof reading === "object" && reading !== null ? reading : { text: reading };
+  const source = String(text || "");
+  const words = cleanName(source.replace(FRACTION, "\n")).split(" ").map((word) => ({ text: word }));
+  const codes = knownCodesAnyOrder(words);
+  const counters = [...source.matchAll(FRACTION)].length;
+  if (codes.length <= counters) return [];
+  const named = new Map();
+  for (const code of codes) named.set(code, (named.get(code) || 0) + 1);
+  const read = new Map();
+  for (const item of items || []) if (item.code) read.set(item.code, (read.get(item.code) || 0) + 1);
+  return [...named]
+    .filter(([code, count]) => count > (read.get(code) || 0))
+    .map(([code, count]) => ({ code, name: canonicalEquipmentName(code, code), missing: count - (read.get(code) || 0) }));
+}
+
+// A cancelled booking (« Statut de la réservation : Annulé - Client absent », owner 2026-12-14) has no product at all:
+// an empty Items capture passes then. « Annulé » / « Annulée » as a word (not « annulation », which is only a label).
+const CANCELLED = /(?:^|[^a-z])annul[ée]e?s?(?![a-z])/i;
+export function isCancelledBooking(reading) {
+  const text = typeof reading === "object" && reading !== null ? reading.text : reading;
+  return CANCELLED.test(String(text || "").normalize("NFC"));
+}
+
+// A booking with no product at all, whatever its status (« Terminé » too, owner 2026-12-14): the capture shows the
+// « Produits » section followed by « Aucune donnée disponible. » and no « n/n » counter anywhere. Any other empty
+// capture (wrong tab, unreadable) is still refused. The list can also be just blank (owner capture 2026-12-15,
+// « Terminé », no message under « Produits »): then the booking status label « Statut de la réservation » must be on
+// the capture too, so a capture of another screen is not taken for an empty list.
+const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation/i;
+const PRODUCTS_TITLE = /(?:^|[^a-z])produits(?![a-z])/i;
+const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?/i;
+export function isEmptyProductList(reading) {
+  const text = String((typeof reading === "object" && reading !== null ? reading.text : reading) || "").normalize("NFC");
+  const title = text.search(PRODUCTS_TITLE);
+  if (title < 0) return false;
+  if (new RegExp(FRACTION.source).test(text)) return false;
+  return NO_DATA.test(text.slice(title)) || BOOKING_STATUS.test(text);
 }
 
 // Installed quantities of a set of parsed screenshots (one per job), by code; unknown names apart.
@@ -203,6 +356,16 @@ export function installedTotals(itemLists) {
 // (formation, réunion…) or the foreman's « CONTREMAÎTRE » sheet: no Field Service work order there.
 export function installedItemsRequired({ enabled, editId, officeEmployee, presetOt, foremanOt }) {
   return Boolean(enabled) && !editId && !officeEmployee && !presetOt && !foremanOt;
+}
+
+// A row saved before a fix of the reader (ex. QR icon read « 00 » / « O:: », 2026-12-14) may have `code: null`
+// although its name is a known product: the code is found again from the name when it is read, and a known code
+// shows its official name. An unknown name stays as it was (never guessed). Nothing is written back.
+export function withItemCode(row) {
+  if (!row) return row;
+  const code = row.code || itemCode(row.name);
+  if (!code) return row;
+  return { ...row, code, name: canonicalEquipmentName(code, row.name) };
 }
 
 export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
@@ -233,7 +396,7 @@ export async function fetchInstalledItems(client, jobIds) {
     if (error) throw error;
     for (const row of data || []) {
       if (!byJob.has(row.job_id)) byJob.set(row.job_id, []);
-      byJob.get(row.job_id).push(row);
+      byJob.get(row.job_id).push(withItemCode(row));
     }
   }
   return byJob;

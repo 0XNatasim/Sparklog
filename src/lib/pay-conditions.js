@@ -13,7 +13,7 @@ export const PAY_CONDITION_PROFILE_COLUMNS = Object.freeze([
   "first_trip_unpaid", "return_with_benefits_to_8h", "overtime_first_hour_double", "ten_hour_days", "team_leader_premium_overtime",
   "team_leader_premium", "team_leader_premium_ccq",
   "km_rate", "phone_data_reimbursement", "storage_compensation", "storage_compensation_amount",
-  "parking_receipts_enabled", "inventory_screenshots_enabled", "km_apart_from_capture", "installed_items_capture", "hourly_rate",
+  "parking_receipts_enabled", "km_apart_from_capture", "hourly_rate",
 ]);
 
 const toggle = (field, labelKey, hintKey) => Object.freeze({ key: field, field, kind: "toggle", labelKey, hintKey, shortKey: `payConditions.short.${field}` });
@@ -41,9 +41,7 @@ export const PAY_CONDITION_GROUPS = Object.freeze([
   ]) }),
   Object.freeze({ id: "capture", labelKey: "payConditions.group.capture", columns: Object.freeze([
     toggle("parking_receipts_enabled", "employees.parkingReceipts"),
-    toggle("inventory_screenshots_enabled", "employees.inventoryScreenshots"),
     toggle("km_apart_from_capture", "employees.kmApartFromCapture", "employees.kmApartFromCaptureHint"),
-    toggle("installed_items_capture", "employees.installedItemsCapture", "employees.installedItemsCaptureHint"),
   ]) }),
   ...TRAVEL_RULE_SECTIONS.map((section) => Object.freeze({
     id: `travel_${section.id}`,
@@ -95,9 +93,7 @@ export function cellState(column, profile) {
         : none;
     case "parking_receipts_enabled":
       return isOffice(role) ? none : { applies: true, locked: false, value: Boolean(profile.parking_receipts_enabled) };
-    case "inventory_screenshots_enabled":
     case "km_apart_from_capture":
-    case "installed_items_capture":
       return isOffice(role) || isAdminEmployee(role) ? none : { applies: true, locked: false, value: Boolean(profile[column.field]) };
     default:
       return none;
