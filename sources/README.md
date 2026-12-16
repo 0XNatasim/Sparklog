@@ -24,6 +24,19 @@ Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
 | `t4127-01-26f.pdf`, `t4127-jul-26f.pdf` | ARC — T4127, janvier et juillet 2026 | impôt fédéral 2026 |
 | `t4032-qc-1-26f.pdf` | ARC — T4032-QC | tables fédérales pour le Québec |
 | `Tableau-Institutionnel-Commercial-2026-2027.pdf` (+ GCV, Industriel, Résidentiel) | CCQ — avantages imposables 2026-2027 | avantage imposable MÉDIC, retenues |
+| `Tableau-Institutionnel-Commercial-2027.pdf` (+ `Tableau-Industriel-2027.pdf`, `Tableau-Residentiel-2027.pdf`, `Tableau-GCV-2027.pdf`) | CCQ — avantages imposables du 27 décembre 2026 au 24 avril 2027 | avantage imposable par secteur (électricien, code 220 : C3 3,407 $, B3 3,407 $, R 3,174 $ / R1 3,205 $, D3 3,408 $) |
+
+## Pages web officielles de la CCQ (sources en ligne, consultées le 2026-12-16)
+
+Pages publiques de la CCQ qui servent de référence pour les 4 secteurs (institutionnel-commercial, industriel,
+résidentiel, génie civil et voirie). Elles changent : relire la page à la date voulue avant d'en tirer un chiffre.
+
+| Page | Contenu | Utilisé pour |
+|---|---|---|
+| [Conventions collectives 2025-2029](https://www.ccq.org/fr-CA/loi-r20/conventions-collectives/conventions-collectives) | les 4 conventions, section par section (pages HTML) | règles de chaque secteur ; avantages sociaux : résidentiel section 26 (26.03, règle des électriciens 26.05), industriel section XXVII, génie civil et voirie section XXVIII |
+| [Salaire et taux](https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux) | taux de salaire et de cotisations (le service de taux lu par `ccq_rates`, `ccq_rates_daily_sync`) | taux par secteur, annexe et niveau |
+| [Avantages imposables](https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux/avantages-imposables) | tableaux PDF par secteur et par période (`Tableau-*.pdf` ci-dessus) | avantage imposable MÉDIC par secteur |
+| [Cotisations syndicales](https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux/cotisations-syndicales) | taux actuels par association syndicale (lien vers les taux antérieurs) | `CCQ_UNIONS` (`src/payroll/ccq-benefits.js`) |
 
 ## Résultats de lecture à retenir
 
