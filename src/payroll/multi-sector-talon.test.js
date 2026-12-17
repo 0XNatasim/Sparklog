@@ -90,3 +90,69 @@ describe("talon d'une semaine IC + résidentiel", () => {
     expect(t.hours.regularHours).toBe(41);
   });
 });
+
+// Avantages publiés par la CCQ pour chaque secteur (V2.4.422) : relevés publics du 2026-12-11 (ccq-rates-2026-12-11.fixture.json).
+describe("avantages par secteur (étape 3)", () => {
+  let fixture;
+  beforeEach(async () => {
+    const { readFileSync } = await import("node:fs");
+    fixture = JSON.parse(readFileSync(new URL("../lib/ccq-rates-2026-12-11.fixture.json", import.meta.url), "utf8"));
+    const { regularRatesByAnnex, benefitsByAnnex } = await import("../lib/ccq-wages-load.js");
+    setCcqWageSnapshots(Object.entries(fixture).map(([key, raw]) => {
+      const [sector, skill] = key.split(":");
+      return { date: "2026-06-19", sector, skill, rates: regularRatesByAnnex(raw), benefits: benefitsByAnnex(raw) };
+    }));
+  });
+
+  it("lecture des avantages d'un relevé de la CCQ", async () => {
+    const { benefitsByAnnex } = await import("../lib/ccq-wages-load.js");
+    expect(benefitsByAnnex(fixture["D:6"]).R).toEqual({ pensionPerHour: 4.594, employerPerHour: 8.608, medicPerHour: 0.68, taxablePerHour: 3.146, safetyPerHour: 0.65 });
+    expect(benefitsByAnnex(fixture["C:6"]).C3).toEqual({ pensionPerHour: 5.165, employerPerHour: 8.875, medicPerHour: 0.68, taxablePerHour: 3.377, safetyPerHour: 0.8 });
+    expect(benefitsByAnnex(fixture["A:1"]).D3).toMatchObject({ pensionPerHour: 0.956, employerPerHour: 7.956 });
+    expect(benefitsByAnnex(null)).toEqual({});
+  });
+
+  it("les montants codés de l'IC sont ceux que la CCQ publie (C3, compagnon et apprentis 2 à 4)", async () => {
+    const { ccqBenefitsOn } = await import("./ccq-wages.js");
+    const c3 = ccqBenefitsOn({ level: "compagnon", annex: "C3", date: SUN });
+    expect(c3).toMatchObject({ pensionPerHour: 5.165, employerPerHour: 8.875, taxablePerHour: 3.377, safetyPerHour: 0.8 });
+    expect(ccqBenefitsOn({ level: "apprenti_4", annex: "C3", date: SUN }).employerPerHour).toBe(7.955);
+    expect(ccqBenefitsOn({ level: "compagnon", annex: "C3", date: "2026-01-01" })).toBeNull(); // avant tout relevé : jamais deviné
+  });
+
+  it("semaine tout en IC : avantages inchangés", () => {
+    const t = talon(WEEK.map((d) => job(d, "15:00")));
+    expect(t.ccqAmounts).toMatchObject({ taxableBenefit: 135.08, pensionDeduction: 206.6, employerSocialBenefit: 355, safetyEquipment: 32 });
+  });
+
+  it("IC + résidentiel : chaque heure avec les avantages de son secteur", () => {
+    // 32 h IC + 8 h R (compagnon).
+    const t = talon([...WEEK.slice(0, 4).map((d) => job(d, "15:00", "IC")), job(WEEK[4], "15:00", "RES")]);
+    expect(t.ccqAmounts.taxableBenefit).toBe(133.23); // 32 × 3,377 + 8 × 3,146
+    expect(t.ccqAmounts.pensionDeduction).toBe(202.03); // 32 × 5,165 + 8 × 4,594
+    expect(t.ccqAmounts.employerSocialBenefit).toBe(352.86); // 32 × 8,875 + 8 × 8,608
+    expect(t.ccqAmounts.safetyEquipment).toBe(30.8); // 32 × 0,80 + 8 × 0,65
+    expect(t.ccqAmounts.vacation).toBe(261.05); // inchangé : 13 % du salaire de chaque secteur
+    expect(t.ccqAmounts.medicWithholding).toBe(29.65); // 40 × 0,68 + taxe 9 % : pareil dans tous les secteurs
+    expect(t.result.reviewReasons.some((r) => r.startsWith("Avantages CCQ introuvables"))).toBe(false);
+  });
+
+  it("apprenti 1 en génie civil le samedi : montants D3 de l'apprenti", () => {
+    const profile = { ...PROFILE, apprentice_level: "apprenti_1" };
+    const t = computeEmployeeWeekTalon({ profile, jobs: [...WEEK.slice(0, 4).map((d) => job(d, "15:00", "IC")), job("2026-12-12", "11:00", "GCV")], weekDate: SUN });
+    // IC 32 h : 28,70 × 4,5 % × 32 = 41,33 (règle de l'IC inchangée) ; GCV 4 h : 4 × 0,956 $/h publié = 3,824
+    expect(t.ccqAmounts.pensionDeduction).toBe(45.15);
+    expect(t.ccqAmounts.employerSocialBenefit).toBe(286.38); // 32 × 7,955 + 4 × 7,956
+    expect(t.ccqAmounts.taxableBenefit).toBe(121.58); // 32 × 3,377 + 4 × 3,378
+  });
+
+  it("avantages introuvables pour un secteur : ceux de l'IC, et le talon le dit", () => {
+    setCcqWageSnapshots([
+      { date: "2026-06-19", sector: "C", skill: "6", rates: { C3: 50.79 } },
+      { date: "2026-06-19", sector: "D", skill: "6", rates: { R: 47.85 } },
+    ]);
+    const t = talon([...WEEK.slice(0, 4).map((d) => job(d, "15:00", "IC")), job(WEEK[4], "15:00", "RES")]);
+    expect(t.ccqAmounts).toMatchObject({ taxableBenefit: 135.08, pensionDeduction: 206.6, safetyEquipment: 32 });
+    expect(t.result.reviewReasons.some((r) => r.startsWith("Avantages CCQ introuvables pour le secteur RES"))).toBe(true);
+  });
+});
