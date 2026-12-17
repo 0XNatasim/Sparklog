@@ -14,7 +14,7 @@ import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
 import { printedPayLines, sectorBaseLines } from "./earnings.js";
-import { talonSectorSplit } from "./multi-sector.js";
+import { talonSectorSplit, sectorBenefitsOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
@@ -220,6 +220,10 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     date: payWeekDate,
   });
   const pensionRate = employeePensionRateFor(status, payWeekDate);
+  // Employee pension of the IC hours = the « part du salarié (retraite) » the CCQ publishes for the employee's level and annex
+  // (V2.4.423). It already applies convention IC 27.05 3) (pension capped at 18 % of wage + 13 %: an apprenti 1 pays 0,947 $/h,
+  // not 4,5 %). Used only when the base rate itself comes from the CCQ snapshots (same wage); otherwise the 9 % / 4,5 % formula.
+  const icPublished = rateInfo.source === "snapshot" ? sectorBenefitsOn(profile, "IC", payWeekDate) : null;
   // Hours of another sector take the benefits the CCQ publishes for it (V2.4.422); unknown benefits = the IC ones (review reason).
   const sectorParts = split
     ? split.sectors.filter((l) => l.sector !== "IC" && l.benefits).map((l) => ({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, ...l.benefits }))
@@ -237,6 +241,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     ccqPremiumPay: printed.ccqPremiumPay,
     sectorParts,
     ...(split ? { pensionHourlyWage: base } : {}),
+    ...(icPublished ? { pensionDeductionPerHour: icPublished.pensionPerHour } : {}),
   });
   const unionDuesFederalAnnual = (ccqAmounts.federalDeduction || 0) * (PAY_PERIODS_PER_YEAR[frequency] || 52);
 

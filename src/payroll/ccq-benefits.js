@@ -441,9 +441,8 @@ export function computeCcqBenefits({
   // deduction). See docs/rules/2026-das-payroll.md.
   prelevementCcq = 0,
   caisseEducationSyndicale = 0,
-  // Test-only overrides (reproducing a stub issued under another collective agreement):
-  // a stated pension deduction per hour, and a stated union-dues amount for the period.
-  // null = use the sourced formula.
+  // A stated pension deduction per hour (the CCQ's published « part du salarié (retraite) », passed by the talon since
+  // V2.4.423, or a test stub) and a stated union-dues amount for the period. null = use the sourced formula.
   pensionDeductionPerHour = null,
   unionDuesOverride = null,
   // CCQ team-leader premium paid this period (dollars): added to the 13 % base.
