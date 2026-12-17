@@ -28,12 +28,15 @@ describe("FieldStats", () => {
         employee_location_history: [],
         work_zones: [{ id: "z1", name: "Zone Nord" }],
         employee_groups: [],
+        job_installed_items: [{ id: 1, job_id: "j1", user_id: "u1", job_date: day, code: "EQ000016", name: "Thermostat intelligent Hilo 4000", done: 3 }],
       },
     });
     render(<FieldStats />);
     await waitFor(() => expect(screen.getAllByText("Personne Exemple").length).toBeGreaterThan(0));
-    expect(screen.getByText(fr["stats.kpi.efficiency"])).toBeTruthy();
-    expect(screen.getAllByText("75,0 %").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(fr["stats.kpi.efficiency"]).length).toBeGreaterThan(0);
+    // Efficacité: the only Hilo-4000-only job is the average itself (no reference typed) = 100 %, 30 min each.
+    await waitFor(() => expect(screen.getByText(/3 thermostats Hilo 4000W sur 1 fiches/)).toBeTruthy());
+    expect(screen.getAllByText("100,0 %").length).toBeGreaterThan(0);
     expect(screen.getAllByText(new RegExp(fr["stats.alert.missingHours"])).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: /Personne Exemple/ })[0]);
     await waitFor(() => expect(screen.queryAllByText(new RegExp(fr["stats.alert.missingHours"]))).toHaveLength(0));

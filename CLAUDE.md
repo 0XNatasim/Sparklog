@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.424)
+## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.425)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.425 (technique).** Statistiques : vraie « Efficacité » (demande du propriétaire du 2026-12-16 : « le % efficacité devient les fiches avec seulement des thermostats 4000W Hilo vs temps chez client »). `src/lib/hilo-efficiency.js` : `hiloOnlyJobs(jobs, items)` = fiches dont **tous** les appareils installés (`done > 0`, `job_installed_items`) sont EQ000016 et dont le temps chez le client est connu (`clientMinutes` : Arrivée → Fin moins le retour facturable) ; `buildHiloEfficiency({ jobs, items, refMinutes })` : efficacité = thermostats × minutes de base ÷ temps chez le client ; base = référence du Hilo 4000W tapée en section 03 (`sparklog.deviceMinutes`, ce navigateur), sinon la moyenne des fiches de la vue (100 % = la moyenne ; jamais un chiffre deviné) ; aucune fiche = « — » ; `overall`, `byUser`, `byWeek` (semaine CCQ). `src/lib/use-device-data.js` (`useDeviceData`, sorti de `DeviceTimeSection` : lecture des Items de la période + références) partagé par la section 03 et `FieldStats` : carte 01 « Efficacité » (vue en cours ; pour un employé choisi, même base que l'équipe), colonne du classement 04 (tri `efficiency` sur `byUser`) et colonne des semaines 05 (`byWeek`, zone choisie) remplacent le « % chez le client » (doublon de « % route »). Textes `stats.kpi.efficiency` / `col.efficiency` = « Efficacité », `stats.kpi.effRef` / `effAvg` / `effNone`, `stats.rankingHint` explique le calcul ; `stats.kpi.onSite` supprimé. Le Google Sheet garde « % chez le client » (il n'a pas les listes Items). Aucune migration, aucune fonction Edge. Tests : `hilo-efficiency.test.js`, `FieldStats.test.jsx`.
 
 **V2.4.424 (technique).** Statistiques : libellé (remarque du propriétaire du 2026-12-16 : « ce n'est pas de l'efficacité mais un ratio route / client »). Textes `stats.kpi.efficiency` = « % chez le client », `stats.kpi.onSite` = « du temps des fiches (le reste = route) », `stats.col.efficiency` = « % client » (FR / EN) ; calcul inchangé (`efficiency` = 1 − route ÷ total, `field-stats.js`). `apps-script-feuille3.js` (v1.7.0) : carte 01, titre du classement et choix de tri « % chez le client » (une ancienne valeur de tri « Efficacité terrain » retombe sur « Heures ») ; **à recoller dans Google**. Aucune migration.
 
