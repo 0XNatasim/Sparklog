@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-16, V2.4.422)
+## 6. À faire / à préciser (mis à jour 2026-12-16, V2.4.423)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.423 (technique).** Statistiques : libellé (remarque du propriétaire du 2026-12-16 : « ce n'est pas de l'efficacité mais un ratio route / client »). Textes `stats.kpi.efficiency` = « % chez le client », `stats.kpi.onSite` = « du temps des fiches (le reste = route) », `stats.col.efficiency` = « % client » (FR / EN) ; calcul inchangé (`efficiency` = 1 − route ÷ total, `field-stats.js`). Le Sheet (`apps-script-feuille3.js`) garde « Efficacité terrain ». Aucune migration.
 
 **V2.4.422 (technique).** Avantages par secteur, étape 3 du plan multi-secteurs (demande du 2026-12-16 « fusionne et fait la prochaine étape logique »). Source : le service de taux de la CCQ (mêmes relevés `ccq_rate_snapshots` que les salaires), groupe « Avantages sociaux » + « Équipement de sécurité » de chaque annexe : vérifié le 2026-12-16 que C3 (compagnon et apprentis 2 à 4) donne exactement les montants codés (retraite 5,165 $/h = 57,39 × 9 %, employeur 8,875 / 7,955 $, avantage imposable 3,377 $, équipement 0,80 $). `ccq-wages-load.js` : `benefitsByAnnex(raw)` (`pensionPerHour` = « part du salarié (retraite) », `employerPerHour` = « Total part de l'employeur », `medicPerHour`, `taxablePerHour` = « Avantages imposables* », `safetyPerHour` ; annexe incomplète ignorée), gardé dans chaque relevé (`benefits`). `ccq-wages.js` : `ccqBenefitsOn({ level, annex, date, sector })` (dernier relevé ≤ date, sinon `null` : jamais un montant codé). `multi-sector.js` : `sectorBenefitsOn` (annexe du secteur comme `sectorRateOn`) ; `talonSectorSplit` met `benefits` sur chaque secteur hors IC (introuvable = raison « Avantages CCQ introuvables… », avantages de l'IC). `computeCcqBenefits` : `sectorParts` (`[{ hours, pensionPerHour, employerPerHour, taxablePerHour, safetyPerHour }]`) : ces heures prennent les montants du secteur (retraite = montant publié au millième × heures), le reste garde les formules de l'IC (vide = calcul d'avant) ; `pensionHourlyWage` : une semaine découpée calcule la retraite de la part IC sur le taux IC (avant : taux moyen de la semaine). `employee-week.js` les passe. MÉDIC (0,68 $/h dans les 4 secteurs, relevé du 2026-12-11) et cotisation syndicale inchangés ; `MULTI_SECTOR_REVIEW_TALON` réécrit. Constat : la CCQ publie pour un apprenti 1 en C3 une retraite de 0,947 $/h, alors que le code retient 4,5 % (1,29 $/h) : **à vérifier avec la CCQ**, non changé (ADR 0001). Les nouveaux avantages imposables du 27 décembre 2026 (tableaux de `sources/`) n'arrivent dans les relevés qu'après la synchronisation de ce jour-là. Pas encore : Calcul, Coûts, rapport CCQ, `push_approved_batch`. Aucune migration, aucune fonction Edge. Tests : `multi-sector-talon.test.js`.
 

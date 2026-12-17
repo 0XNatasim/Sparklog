@@ -1,6 +1,6 @@
 // « Statistiques » (Gestion › Équipe): the Google Sheet's Stats tab, computed in the app from the jobs themselves.
 // Same model as apps-script-feuille3.js (F3_buildModel_): total = Départ → Fin, route = Départ → Arrivée when the
-// Arrivée falls inside [Départ, Fin], terrain = the rest; « Efficacité terrain » = 1 − route ÷ total over those jobs;
+// Arrivée falls inside [Départ, Fin], terrain = the rest; « % chez le client » (« Efficacité terrain » in the Sheet) = 1 − route ÷ total over those jobs;
 // « H > 8 h / jour » = the minutes past 8 h of each person-day (an estimate, the pay is the engine's); the same
 // quality alerts (missing hours, arrival outside, long job, speed, route without km, km without route, route share,
 // overlap, long day, possible duplicate). KM = the outbound km (km_aller), as the Sheet's « KM » column.

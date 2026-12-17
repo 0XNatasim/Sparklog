@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.422 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.423 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.423 — « % at the client » label.** The Stats page's « Efficiency » card and column (1 − driving ÷ job time) are renamed « % chez le client » / « % client »; same calculation. The Google Sheet keeps « Efficacité terrain ».
 - **V2.4.422 — Benefits per CCQ sector.** On a talon with a sheet outside the IC, the hours of each sector take the taxable benefit, employee pension, employer social benefits and safety-equipment amount that the CCQ publishes for that sector and level (read from the daily CCQ rate snapshots; unknown amounts fall back to the IC ones with a review reason). MÉDIC (0,68 $/h in every sector) and union dues are unchanged. An all-IC talon is unchanged.
 - **V2.4.421 — Talon paid per CCQ sector.** A sheet marked industrial, residential or civil engineering is paid on the talon at the CCQ rate of its sector (one line per sector); benefits, pension, MÉDIC and union dues still follow the IC rules, so such a talon is always flagged for review. Rates of the 4 sectors are synced daily. CCQ taxable-benefit tables and CCQ page links added to `sources/`.
 - **V2.4.420 — Multi-sector pay by apprenticeship level.** The per-sector rate follows the employee's level (apprentice periods 1–4 and journeyman), now tested for every level against the CCQ's public rates; majored (1.5× / 2×) rates are rounded to the cent half-up like the CCQ publishes them (residential apprentice 1: 35.90, not 35.89). No IC rate in force changes.
