@@ -1,12 +1,14 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.425).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.426).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
 ## Où on en est
 
 ### À faire maintenant (par vous)
+
+- [ ] **Migration 0184** (V2.4.426) : à appliquer dans le SQL Editor de Supabase. Sans elle, les journées rouvertes restent ouvertes jusqu'à ce qu'on les referme à la main.
 
 - [ ] **Migration 0145** (refus d'un OT au-delà de la ligne sans sa capture, V2.4.272) : à appliquer. À partir de là, 2 OT au-delà de 8 h = 2 captures obligatoires pour pouvoir soumettre.
 
@@ -39,6 +41,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.426 — Les journées rouvertes se referment seules.** Une journée que tu rouvres pour un employé (snapshot de la semaine, « Rouvrir une journée », À traiter, Équipe en direct) se referme toute seule chaque nuit à **0 h 01** (heure de Montréal). Tu n'as plus à penser à la refermer. Ne changent pas : les jours de congé cochés dans « Qui peut entrer pendant les congés » et l'ouverture de 14 jours d'une feuille d'urgence. Une fiche déjà retournée à l'employé reste « à mettre à jour ».
 - 🟢 **V2.4.425 — Statistiques : la vraie « Efficacité ».** La carte 01, la colonne du classement (04) et celle des semaines (05) montrent maintenant l'efficacité calculée seulement sur les fiches où l'employé n'a installé **que des thermostats Hilo 4000W** : thermostats installés comparés au temps chez le client. Si tu tapes un temps de référence pour le Hilo 4000W dans la section 03, 100 % = ce temps ; sinon 100 % = la moyenne des fiches affichées (au-dessus = plus rapide que la moyenne). Le Google Sheet ne change pas (il n'a pas les listes Items).
 - 🟢 **V2.4.424 — Statistiques : « Efficacité » devient « % chez le client ».** Le calcul ne change pas (part du temps des fiches passée chez le client, le reste est de la route) ; seul le nom change, dans l'app et dans le Google Sheet. **À faire : recoller le script Stats (Feuille3) dans Google** pour voir le nouveau nom dans le Sheet. La vraie efficacité d'installation est dans la section 03 (minutes par thermostat, rythme).
 - 🟢 **V2.4.423 — Retraite de l'apprenti 1 corrigée.** La convention IC (art. 27.05 3)) plafonne la retraite : quand la part de l'employeur plus celle de l'employé dépasse 18 % du salaire avec le 13 %, la part de l'employé baisse. L'app ne le faisait pas. Maintenant, le talon prend directement le montant que la CCQ publie pour chaque niveau (lu chaque matin) : un apprenti de 1re période paie 0,947 $/h au lieu d'environ 1,29 $/h. Les autres niveaux ne changent pas (au plus 1 ¢ d'arrondi par semaine). Les talons déjà comptabilisés gardent leur montant.
