@@ -12,6 +12,8 @@ import { useHolidayDates } from "@/lib/company-holidays";
 import { formatRoundingMinutes, loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { isSubcontractorRole } from "@/lib/roles";
 import WeeklyReportButton from "@/components/WeeklyReportButton";
+import { fixedPayDayHours, isFixedPayWeek } from "@/lib/fixed-pay";
+import { taxProfileFromRow } from "@/lib/payroll-settings";
 
 const isNonEmptyOT = (ot) => String(ot || "").trim().length > 0;
 function fmtHM(hoursFloat) {
@@ -32,6 +34,7 @@ export default function WeekViewTab() {
   const [employees, setEmployees] = useState([]);
   const [jobsByEmp, setJobsByEmp] = useState(new Map());
   const [roundingByEmp, setRoundingByEmp] = useState(new Map());
+  const [fixedByEmp, setFixedByEmp] = useState(new Map()); // fixed weekly pay (Impôts), engine shape
   const [weeks, setWeeks] = useState([]);
   const [selectedWeek, setSelectedWeek] = useState("");
   const [openId, setOpenId] = useState(null);
@@ -44,10 +47,13 @@ export default function WeekViewTab() {
       setLoading(true);
       try {
         const since = dayjs().subtract(16, "week").format("YYYY-MM-DD");
-        const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, rounding] = await Promise.all([
+        const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, rounding, fixedRows] = await Promise.all([
           supabase.from("profiles").select("id, full_name, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
           fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", since).order("id")),
           loadDayRounding(),
+          // Fixed weekly pay (0091 / 0187): a failure only hides it.
+          Promise.resolve(supabase.from("employee_tax_profiles").select("user_id, fixed_weekly_hours, fixed_pay_start, fixed_pay_end").gt("fixed_weekly_hours", 0))
+            .then(({ data }) => data || []).catch(() => []),
         ]);
         if (pErr) throw pErr;
         if (jErr) throw jErr;
@@ -61,11 +67,23 @@ export default function WeekViewTab() {
           const w = ccqWeekOf(j.job_date);
           if (!weekMap.has(w.key)) weekMap.set(w.key, { ...w, weekNo: ccqWeekNumber(w.end) });
         });
+        // A week of a dated fixed pay (start and end, e.g. the construction holiday) is listed even without any job.
+        const fixed = new Map(fixedRows.map((row) => [row.user_id, taxProfileFromRow(row)]));
+        fixed.forEach((tp) => {
+          if (!tp.fixedPayStart || !tp.fixedPayEnd) return;
+          for (let d = weekStartSundayD(tp.fixedPayStart > since ? tp.fixedPayStart : since); d.format("YYYY-MM-DD") <= tp.fixedPayEnd; d = d.add(7, "day")) {
+            const w = ccqWeekOf(d.format("YYYY-MM-DD"));
+            if (!weekMap.has(w.key)) weekMap.set(w.key, { ...w, weekNo: ccqWeekNumber(w.end) });
+          }
+        });
+        setFixedByEmp(fixed);
         setJobsByEmp(jByE);
         setRoundingByEmp(rounding);
         const wk = [...weekMap.values()].sort((a, b) => (a.key < b.key ? 1 : -1));
         setWeeks(wk);
-        setSelectedWeek(wk[0]?.key || "");
+        // A future fixed-pay week is listed, but the default stays the latest week already started.
+        const today = dayjs().format("YYYY-MM-DD");
+        setSelectedWeek((wk.find((w) => w.start.format("YYYY-MM-DD") <= today) || wk[0])?.key || "");
       } catch (e) {
         if (!cancelled) setError(e?.message || String(e));
       } finally {
@@ -83,6 +101,19 @@ export default function WeekViewTab() {
     const out = [];
     for (const profile of employees) {
       const jobs = (jobsByEmp.get(profile.id) || []).filter((j) => ccqWeekOf(j.job_date).key === week.key);
+      // Fixed weekly pay this week: the pay is the fixed hours (regular, hors CCQ), not the jobs' time (computeEmployeeWeekTalon).
+      const fixedTp = fixedByEmp.get(profile.id);
+      if (fixedTp && isFixedPayWeek(fixedTp, week.key)) {
+        const weekDates = Array.from({ length: 7 }, (_, i) => week.start.add(i, "day").format("YYYY-MM-DD"));
+        const fixedDays = fixedPayDayHours(fixedTp, weekDates);
+        const km = jobs.reduce((sum, j) => sum + (Number(j.km_total) || (Number(j.km_aller) || 0) + (Number(j.km_retour) || 0)), 0);
+        const days = [...fixedDays].map(([dayKey, hours]) => ({
+          dayKey, date: dayjs(dayKey), hours, km: 0, otCount: 0, rounding: 0, counter: 0, fixed: true,
+        })).sort((a, b) => (a.dayKey < b.dayKey ? 1 : -1));
+        const fixedHours = [...fixedDays.values()].reduce((sum, h) => sum + h, 0);
+        out.push({ profile, days, regularHours: fixedHours, ot15: 0, ot20: 0, returnNb: 0, km, totalHours: fixedHours, counter: 0, fixedPay: true });
+        continue;
+      }
       if (!jobs.length) continue;
       const rounding = roundingFor(roundingByEmp, profile.id);
       const daily = dailyTotalsFromEntries(calculatePayrollEntriesFor(jobs, profile, { holidayDates, rounding }));
@@ -106,7 +137,7 @@ export default function WeekViewTab() {
       out.push({ profile, days, ...acc, totalHours: acc.regularHours + acc.ot15 + acc.ot20 + acc.returnNb, counter: rounding.balanceAfter(week.end.format("YYYY-MM-DD")) });
     }
     return out;
-  }, [week, employees, jobsByEmp, holidayDates, roundingByEmp]);
+  }, [week, employees, jobsByEmp, holidayDates, roundingByEmp, fixedByEmp]);
 
   const subcontractors = cards.filter((c) => isSubcontractorRole(c.profile.role));
 
@@ -195,7 +226,9 @@ export default function WeekViewTab() {
                         <span className="mx-2 text-muted-foreground">•</span>
                         <b>{Math.round(w.km)}</b> km
                       </div>
-                      <div className="text-xs text-muted-foreground">{t("rounding.counter")}: <b className="font-mono">{formatRoundingMinutes(w.counter)}</b></div>
+                      {w.fixedPay
+                        ? <div className="text-xs font-semibold text-info" title={t("live.week.fixedTitle")}>{t("live.week.fixedPaid", { time: fmtHM(w.totalHours) })}</div>
+                        : <div className="text-xs text-muted-foreground">{t("rounding.counter")}: <b className="font-mono">{formatRoundingMinutes(w.counter)}</b></div>}
                     </div>
                     <div className="grid gap-0.5 text-sm min-w-[130px]">
                       <div className="flex items-baseline justify-between gap-3"><span className="text-muted-foreground">{t("week.regular")}:</span><b>{fmtHM(w.regularHours)}</b></div>
@@ -215,9 +248,9 @@ export default function WeekViewTab() {
                       <div key={d.dayKey} className="flex items-center justify-between gap-3 rounded-md border p-3">
                         <div className="text-sm font-bold">{d.date.format("DD MMM YYYY")}</div>
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs"><b>{fmtHM(d.hours)}</b></span>
-                          <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs"><b>{Math.round(d.km)}</b> km</span>
-                          <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs">{t("week.otCountLabel")}<b>{d.otCount}</b></span>
+                          <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs"><b>{d.fixed ? t("live.week.fixedDay", { time: fmtHM(d.hours) }) : fmtHM(d.hours)}</b></span>
+                          {!d.fixed && <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs"><b>{Math.round(d.km)}</b> km</span>}
+                          {!d.fixed && <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs">{t("week.otCountLabel")}<b>{d.otCount}</b></span>}
                           {d.rounding !== 0 && <span className="rounded-full border bg-muted px-2.5 py-0.5 text-xs" title={t("rounding.help")}>{t("rounding.dayChip", { minutes: formatRoundingMinutes(d.rounding), counter: formatRoundingMinutes(d.counter) })}</span>}
                         </div>
                       </div>

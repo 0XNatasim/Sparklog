@@ -23,12 +23,13 @@ const job = (id, job_date, depart, fin, extra = {}) => ({
 
 const fr = (key) => dictionaries.fr[key];
 
-function setup(jobs, profileExtra = {}, props = {}) {
+function setup(jobs, profileExtra = {}, props = {}, fixed = []) {
   state.fake = createFakeSupabase({
     tables: {
       profiles: [{ id: "e1", full_name: "Employé Test", email: "e@test.invalid", role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", first_trip_unpaid: false, ...profileExtra }],
       jobs,
       employee_time_off: [],
+      employee_tax_profiles: fixed,
     },
   });
   return render(<WeekSnapshot {...props} />);
@@ -304,5 +305,20 @@ describe("WeekSnapshot reopen a day", () => {
     fireEvent.click(screen.getAllByRole("button").find((button) => button.textContent.startsWith("8h00")));
     expect(onSelectEmployee).toHaveBeenCalledWith("e1", "2026-10-19");
     expect(screen.queryByText(fr("live.week.day.view"))).toBeNull();
+  });
+});
+
+describe("WeekSnapshot fixed pay (hors CCQ)", () => {
+  it("shows the fixed hours on Monday → Friday and under the total, even without a job", async () => {
+    setup([], { role: "foreman" }, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-10-18", fixed_pay_end: "2026-10-24" }]);
+    await screen.findByText("Employé Test");
+    expect(await screen.findAllByText("Admin 8h00")).toHaveLength(5);
+    expect(screen.getByText(fr("live.week.fixedPaid").replace("{time}", "40h00"))).toBeTruthy();
+  });
+
+  it("shows nothing outside the fixed-pay period", async () => {
+    setup([job("a", "2026-10-19", "07:00", "15:00")], {}, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-12-20", fixed_pay_end: "2027-01-02" }]);
+    await screen.findByText("Employé Test");
+    expect(screen.queryByText("Admin 8h00")).toBeNull();
   });
 });
