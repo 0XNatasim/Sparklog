@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.428).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.429).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -9,6 +9,7 @@
 ### À faire maintenant (par vous)
 
 
+- [ ] **Migration 0186** (V2.4.429) : à appliquer dans le SQL Editor **avant de fusionner**. Sans elle, un nombre manquant plus grand que l'écart (ex. 2 sur un « 9/10 ») est refusé à l'enregistrement.
 - [ ] **Migration 0184** (V2.4.426) : à appliquer dans le SQL Editor de Supabase. Sans elle, les journées rouvertes restent ouvertes jusqu'à ce qu'on les referme à la main.
 
 - [ ] **Migration 0145** (refus d'un OT au-delà de la ligne sans sa capture, V2.4.272) : à appliquer. À partir de là, 2 OT au-delà de 8 h = 2 captures obligatoires pour pouvoir soumettre.
@@ -42,6 +43,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.429 — Case pour le nombre manquant.** Après « erreur de synchronisation », l'employé **tape** combien de produits manquent dans une case (vide au départ, de 1 à 999), au lieu de choisir un bouton : ça peut être plus que l'écart lu (ex. 2 sur un « 9/10 »). Le total et le message au contremaître suivent le chiffre tapé.
 - 🟢 **V2.4.428 — Les manquants comptent.** Quand l'employé répond « erreur de synchronisation » et dit combien manquent, ces produits sont maintenant **ajoutés à la quantité installée** partout dans Sparklog (total de la fenêtre, pastille de la fiche, Inventaire › Appareils installés et Comparaison, Statistiques), pour que ça balance. La question « Combien manquent ? » s'affiche aussi quand un seul peut manquer (déjà choisi). La quantité lue sur la capture reste telle quelle à côté (ex. « 9 +1/10 »). Migration 0185 appliquée le 2026-12-17.
 - 🟢 **V2.4.427 — Moins de produits que prévu.** Sur la capture Items, un produit qui a moins d'installés que prévu (barre grise « 9/10 », ou « 0/1 ») pose maintenant une question à l'employé : **« Oui, erreur de synchronisation »** (un produit n'a pas pu être scanné) ou **« Non, le compte est bon »**. Avec « Oui », Sparklog demande aussi **combien manquent** (pour chaque appareil différent), puis dit : « Textez un contremaître avec l'OT et la quantité TOTALE installée : il ajoutera le produit manquant. » « Continuer » reste bloqué tant qu'il n'a pas répondu. Dans Inventaire › Appareils installés, la fiche montre « erreur de synchronisation : n à ajouter » sous le produit. Les quantités ne changent jamais (lues sur la capture).
 - 🟢 **V2.4.426 — Les journées rouvertes se referment seules.** Une journée que tu rouvres pour un employé (snapshot de la semaine, « Rouvrir une journée », À traiter, Équipe en direct) se referme toute seule chaque nuit à **0 h 01** (heure de Montréal). Tu n'as plus à penser à la refermer. Ne changent pas : les jours de congé cochés dans « Qui peut entrer pendant les congés » et l'ouverture de 14 jours d'une feuille d'urgence. Une fiche déjà retournée à l'employé reste « à mettre à jour ».

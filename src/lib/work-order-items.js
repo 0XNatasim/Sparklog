@@ -379,12 +379,20 @@ export const installedCount = (items) => (items || []).reduce((sum, item) => sum
 // Fewer installed than planned (« 9/10 », grey bar, « 0/1 »): the employee says why (owner, 2026-12-16).
 // « sync » = a product could not be scanned (synchronisation error): a foreman adds the missing one later;
 // « ok » = the count is right. Never guessed: the capture cannot go on without an answer.
-// With « sync » the employee also says how many are missing (1 to planned − done): `missing`. The quantity read
-// (done) is never changed; `missing` is kept beside it.
+// With « sync » the employee also types how many are missing: `missing`, 1 to MAX_MISSING, may exceed
+// planned − done (owner, 2026-12-17: « ça pourrait être 2 »). The quantity read (done) is never changed.
 export const SHORTFALL_ANSWERS = Object.freeze(["sync", "ok"]);
 export const hasShortfall = (item) => (Number(item?.done) || 0) < (Number(item?.planned) || 0);
 export const shortfallGap = (item) => Math.max(0, (Number(item?.planned) || 0) - (Number(item?.done) || 0));
-export const validMissing = (item) => Number.isInteger(item?.missing) && item.missing >= 1 && item.missing <= shortfallGap(item);
+export const MAX_MISSING = 999;
+export const validMissing = (item) => Number.isInteger(item?.missing) && item.missing >= 1 && item.missing <= MAX_MISSING;
+// Typed text → whole number 1 … MAX_MISSING, else null (empty, 0, decimal, letters).
+export const parseMissing = (text) => {
+  const value = String(text ?? "").trim();
+  if (!/^\d{1,3}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 1 && n <= MAX_MISSING ? n : null;
+};
 const shortfallAnswered = (item) => item.shortfall === "ok" || (item.shortfall === "sync" && validMissing(item));
 export const shortfallUnanswered = (items) => (items || []).some((item) => hasShortfall(item) && !shortfallAnswered(item));
 

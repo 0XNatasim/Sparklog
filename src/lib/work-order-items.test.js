@@ -199,7 +199,9 @@ describe("installed items helpers", async () => {
     const { shortfallUnanswered } = await import("./work-order-items");
     expect(shortfallUnanswered([{ done: 9, planned: 10 }])).toBe(true);
     expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync" }])).toBe(true);
-    expect(shortfallUnanswered([{ done: 7, planned: 10, shortfall: "sync", missing: 4 }])).toBe(true);
+    expect(shortfallUnanswered([{ done: 7, planned: 10, shortfall: "sync", missing: 0 }])).toBe(true);
+    // The typed count may exceed planned − done (owner, 2026-12-17).
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync", missing: 2 }])).toBe(false);
     expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync", missing: 1 }, { done: 1, planned: 1 }, { done: 5, planned: 0 }])).toBe(false);
     expect(shortfallUnanswered([{ done: 0, planned: 1, shortfall: "ok" }])).toBe(false);
     const rpc = vi.fn().mockResolvedValue({ data: 2, error: null });
@@ -210,6 +212,22 @@ describe("installed items helpers", async () => {
     ] });
     expect(rpc.mock.calls[0][1].p_items.map((item) => item.shortfall)).toEqual(["sync", null, null]);
     expect(rpc.mock.calls[0][1].p_items.map((item) => item.missing)).toEqual([2, null, null]);
+  });
+
+  it("reads a typed missing count: whole number 1 to 999 only", async () => {
+    const { parseMissing } = await import("./work-order-items");
+    expect(parseMissing("2")).toBe(2);
+    expect(parseMissing(" 15 ")).toBe(15);
+    expect(parseMissing("999")).toBe(999);
+    for (const bad of ["", "0", "1000", "1.5", "-1", "abc", null]) expect(parseMissing(bad)).toBe(null);
+  });
+
+  it("locks the 0186 SQL: missing from 1 to 999 with sync", () => {
+    const sql = readFileSync(fileURLToPath(new URL("../../supabase/migrations/20261217140000_0186_installed_items_missing_free.sql", import.meta.url)), "utf8");
+    expect(sql).toMatch(/shortfall = 'sync' and missing between 1 and 999/);
+    expect(sql).toMatch(/v_missing not between 1 and 999/);
+    expect(sql).toMatch(/security definer/);
+    expect(sql).toMatch(/j\.user_id <> caller_id/);
   });
 
   it("locks the shortfall SQL: sync / ok only, done < planned only", () => {

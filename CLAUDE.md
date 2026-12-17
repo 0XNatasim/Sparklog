@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.428)
+## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.429)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.429 (technique).** Nombre manquant tapé (demande du 2026-12-17 : « je vois le 1 mais ça pourrait être 2 … mettre une case où l'on peut mettre le bon chiffre »). Migration 0186 : `job_installed_items_missing_check` = `missing` de 1 à 999 avec `sync` (avant : 1 à `planned − done`) ; `save_job_installed_items` recréée (corps de 0185, seule la borne de `missing` change). `work-order-items.js` : `MAX_MISSING` = 999, `validMissing` = entier 1 … 999 (plus lié à `shortfallGap`), `parseMissing(texte)` (1 à 3 chiffres, 1 … 999, sinon `null`). `InstalledItemsDialog.jsx` : boutons 1 … écart remplacés par une case `Input` numérique (`items-missing-<index>`, libellé `items.missingQuestion`, vide au départ, aussi pour un écart de 1 ; `missingText` garde la saisie) ; « Continuer » bloqué tant que la case n'a pas un nombre valide. Migration exécutée dans un Postgres jetable (rejouable ; 9/10 + 2 accepté, 0 / 1000 / sans nombre refusés). **Appliquer la migration 0186 avant de publier le code.** Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 
 **V2.4.428 (technique).** Manquants comptés (demande du 2026-12-17 : « je devrais pouvoir mettre ma quantité manquante, pour que ça balance dans Sparklog »). `work-order-items.js` : `countedDone(item)` = `done` + `missing` quand `shortfall = 'sync'` (sinon `done`) ; utilisé par `installedCount`, `installedTotals`, `buildInstalledReport` (employés, produits, fiches, jours), `buildStockComparison` (installé comparé à la baisse de l'inventaire), `buildDeviceTime` et `hiloOnlyJobs` (Statistiques), `JobCard` (pastille). `loadStockComparison` et `loadDeviceItems` lisent `shortfall, missing` (relecture sans elles avant la 0185, `missingShortfall`). `InstalledItemsDialog.jsx` : « Combien manquent ? » affiché aussi quand l'écart est 1 (bouton 1 choisi d'office), quantité affichée « 9 +1/10 », total avec les manquants. `done` en base n'est jamais changé. Migration 0185 vérifiée appliquée le 2026-12-17. Aucune migration. Tests : `work-order-items.test.js`, `installed-items-report.test.js`, `InstalledItemsDialog.test.jsx`.
 

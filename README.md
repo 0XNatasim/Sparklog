@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.428 (2026-12-17).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.429 (2026-12-17).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.429 — Missing count typed.** After « synchronisation error », the employee types how many products are missing in a box (empty at first, 1 to 999, may be more than planned − installed) instead of choosing a button. Needs migration 0186.
 - **V2.4.428 — Missing products counted.** When the employee answers « synchronisation error » and says how many are missing, those are now added to the installed quantity everywhere in Sparklog (dialog total, job card badge, Inventaire › Installed devices and Comparison, Statistiques). The question « How many are missing? » also shows when only one can be missing (already chosen). The quantity read on the capture is kept as is.
 - **V2.4.427 — Fewer products than planned.** On the Items capture, a product with fewer installed than planned (grey bar « 9/10 », « 0/1 ») now asks the employee: « Yes, synchronisation error » (a product could not be scanned) or « No, the count is right ». With « Yes » it also asks how many are missing (1 to planned − done, asked for each device), then tells the employee to text a foreman the OT number and the TOTAL installed so the foreman adds the missing product. Continue stays disabled until each such product is answered. Inventaire › Installed devices shows « synchronisation error: n to add » under the product. Needs migration 0185.
 - **V2.4.426 — Reopened days close by themselves.** A day reopened for an employee (week snapshot, « Reopen a day », To-do, Live crew) closes again automatically every night at 12:01 a.m. (Montréal). Holiday-entry choices and emergency-timesheet openings keep their own rules. Needs migration 0184.
