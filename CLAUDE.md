@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.430)
+## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.431)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.431 (technique).** Capture Items en anglais (capture du propriétaire du 2026-12-17 : OT « Terminé », libellés « Booking Status* » et « No data available. », liste « Produits » vide refusée « Aucun produit trouvé »). `work-order-items.js` : `BOOKING_STATUS` accepte aussi `booking status`, `NO_DATA` aussi `no data available`, `CANCELLED` aussi `canceled` / `cancelled` (mot entier ; « Cancel » d'un bouton ne compte pas). `InstalledItemsDialog.jsx` : à l'étape `noProducts`, question `items.noProducts` (« Aucun produit installé sur cette fiche : c'est bon ? », demande du propriétaire : « devrait juste demander si c'est bon ») et bouton `items.noProductsOk` (« Oui, rien d'installé ») ; « Reprendre la capture » reste. Une capture vide sans ces libellés reste refusée. Aucune migration. Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 
 **V2.4.430 (technique).** Paie fixe bornée (demande du 2026-12-17 : payer à un employé CCQ deux semaines du congé de la construction hors CCQ ; un OT prédéfini « Administration » ne convenait pas : toute heure entrée un jour de `company_holidays` est payée 2× au taux CCQ et va au rapport CCQ). Migration 0187 : `employee_tax_profiles.fixed_pay_end` (nul = sans fin, comme avant ; contrainte `employee_tax_profiles_fixed_pay_end_after_start`). `fixed-pay.js` : `isFixedPayWeek` refuse une semaine dont le dimanche est après `fixedPayEnd` (la semaine qui contient la fin est la dernière) ; `fixedPayWeekEndOf(date)`. `computeEmployeeWeekTalon` n'applique la paie fixe que si la semaine de `payWeekDate` est dans la période (avant : dès qu'il y avait des heures fixes ; sans `payWeekDate`, inchangé) : hors période, un employé CCQ est payé selon ses fiches. `payroll-settings.js` (`fixedPayEnd`), `tax-profile.js` (`fixed_pay_end`, refus `payrollSettings.fixedEndBeforeStart`, colonne envoyée seulement si une fin existe ou existait : une base sans la 0187 enregistre le reste), `TaxProfileFields.jsx` (case « Jusqu'au »). Le rapport mensuel CCQ lit les fiches : une semaine en paie fixe sans fiche n'y apparaît pas. À faire valider (comptable / AECQ) : une paie de plus à un salarié de la construction pendant le congé, en plus de l'indemnité de vacances CCQ. **Appliquer la migration 0187 avant de publier le code.** Tests : `fixed-pay.test.js`, `employee-card.test.js`.
 

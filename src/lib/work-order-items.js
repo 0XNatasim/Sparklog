@@ -313,7 +313,7 @@ export function uncountedProducts(reading, items) {
 
 // A cancelled booking (« Statut de la réservation : Annulé - Client absent », owner 2026-12-14) has no product at all:
 // an empty Items capture passes then. « Annulé » / « Annulée » as a word (not « annulation », which is only a label).
-const CANCELLED = /(?:^|[^a-z])annul[ée]e?s?(?![a-z])/i;
+const CANCELLED = /(?:^|[^a-z])(?:annul[ée]e?s?|cancell?ed)(?![a-z])/i;
 export function isCancelledBooking(reading) {
   const text = typeof reading === "object" && reading !== null ? reading.text : reading;
   return CANCELLED.test(String(text || "").normalize("NFC"));
@@ -324,9 +324,11 @@ export function isCancelledBooking(reading) {
 // capture (wrong tab, unreadable) is still refused. The list can also be just blank (owner capture 2026-12-15,
 // « Terminé », no message under « Produits »): then the booking status label « Statut de la réservation » must be on
 // the capture too, so a capture of another screen is not taken for an empty list.
-const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation/i;
+// Some Field Service versions show these labels in English (owner capture 2026-12-17: « Booking Status », « No data
+// available. »).
+const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation|booking\s+status/i;
 const PRODUCTS_TITLE = /(?:^|[^a-z])produits(?![a-z])/i;
-const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?/i;
+const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?|no\s+data\s+available/i;
 export function isEmptyProductList(reading) {
   const text = String((typeof reading === "object" && reading !== null ? reading.text : reading) || "").normalize("NFC");
   const title = text.search(PRODUCTS_TITLE);
