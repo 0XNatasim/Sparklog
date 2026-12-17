@@ -51,12 +51,44 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
     expect(screen.getByText(t("items.shortfallBlock"))).toBeTruthy();
     fireEvent.click(screen.getByText("Oui, erreur de synchronisation"));
-    expect(screen.getByText(t("items.shortfallSyncHint"))).toBeTruthy();
+    // Only one can be missing: chosen at once, and the message says what to text (OT + total installed).
+    expect(screen.queryByText(t("items.missingQuestion"))).toBeNull();
+    expect(screen.getByText(/Textez un contremaître avec le numéro d'OT et la quantité TOTALE installée \(10 × /)).toBeTruthy();
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
       items: [
-        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync" }),
+        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync", missing: 1 }),
         expect.not.objectContaining({ shortfall: expect.anything() }),
+      ],
+    }));
+  });
+
+  it("asks how many are missing for each device, with the OT in the message (owner, 2026-12-16)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\n> 0/3 Thermostat plinthe et\nconvecteur 4000W\n> 0/2 Passerelle Hilo";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} ot="265000" onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("0/3")).toBeTruthy());
+    const syncButtons = screen.getAllByText("Oui, erreur de synchronisation");
+    expect(syncButtons).toHaveLength(2);
+    fireEvent.click(syncButtons[0]);
+    fireEvent.click(syncButtons[1]);
+    expect(screen.getAllByText(t("items.missingQuestion"))).toHaveLength(2);
+    const continuer = screen.getByText("Continuer").closest("button");
+    expect(continuer.disabled).toBe(true);
+    const groups = screen.getAllByRole("group", { name: t("items.missingQuestion") });
+    expect(groups[0].querySelectorAll("button")).toHaveLength(3);
+    expect(groups[1].querySelectorAll("button")).toHaveLength(2);
+    fireEvent.click(groups[0].querySelectorAll("button")[1]);
+    expect(continuer.disabled).toBe(true);
+    expect(screen.getByText(/Textez un contremaître avec l'OT 265000 et la quantité TOTALE installée \(2 × /)).toBeTruthy();
+    fireEvent.click(groups[1].querySelectorAll("button")[1]);
+    expect(continuer.disabled).toBe(false);
+    fireEvent.click(continuer);
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
+      items: [
+        expect.objectContaining({ done: 0, planned: 3, shortfall: "sync", missing: 2 }),
+        expect.objectContaining({ done: 0, planned: 2, shortfall: "sync", missing: 2 }),
       ],
     }));
   });

@@ -1534,6 +1534,7 @@ export default function EmployeeForm() {
         open={showItemsDialog}
         onOpenChange={setShowItemsDialog}
         extractText={extractWorkOrderItemsReading}
+        ot={ot}
         initial={installedItems}
         onDone={({ items, fromCapture, file }) => {
           const fromAutofill = itemsFromAutofillRef.current;

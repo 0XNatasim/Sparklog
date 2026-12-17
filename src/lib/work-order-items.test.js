@@ -191,21 +191,25 @@ describe("installed items helpers", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: 1, error: null });
     await saveInstalledItems({ rpc }, { jobId: "j1", items: [{ code: "EQ000016", name: " Thermostat ", done: "7", planned: 7, extra: 1 }] });
     expect(rpc).toHaveBeenCalledWith("save_job_installed_items", {
-      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7, shortfall: null }], p_from_capture: true,
+      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7, shortfall: null, missing: null }], p_from_capture: true,
     });
   });
 
   it("sends the answer of a product with fewer than planned, and only for it", async () => {
     const { shortfallUnanswered } = await import("./work-order-items");
     expect(shortfallUnanswered([{ done: 9, planned: 10 }])).toBe(true);
-    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync" }, { done: 1, planned: 1 }, { done: 5, planned: 0 }])).toBe(false);
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync" }])).toBe(true);
+    expect(shortfallUnanswered([{ done: 7, planned: 10, shortfall: "sync", missing: 4 }])).toBe(true);
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync", missing: 1 }, { done: 1, planned: 1 }, { done: 5, planned: 0 }])).toBe(false);
+    expect(shortfallUnanswered([{ done: 0, planned: 1, shortfall: "ok" }])).toBe(false);
     const rpc = vi.fn().mockResolvedValue({ data: 2, error: null });
     await saveInstalledItems({ rpc }, { jobId: "j1", items: [
-      { code: "EQ000016", name: "A", done: 9, planned: 10, shortfall: "sync" },
+      { code: "EQ000016", name: "A", done: 8, planned: 10, shortfall: "sync", missing: 2 },
       { code: "EQ000017", name: "B", done: 1, planned: 1, shortfall: "ok" },
       { code: "EQ000031", name: "C", done: 0, planned: 1, shortfall: "maybe" },
     ] });
     expect(rpc.mock.calls[0][1].p_items.map((item) => item.shortfall)).toEqual(["sync", null, null]);
+    expect(rpc.mock.calls[0][1].p_items.map((item) => item.missing)).toEqual([2, null, null]);
   });
 
   it("locks the shortfall SQL: sync / ok only, done < planned only", () => {
@@ -213,6 +217,8 @@ describe("installed items helpers", async () => {
     expect(sql).toMatch(/shortfall in \('sync', 'ok'\) and done < planned/);
     expect(sql).toMatch(/v_shortfall not in \('sync', 'ok'\)/);
     expect(sql).toMatch(/if v_done >= v_planned then\s*v_shortfall := null;/);
+    expect(sql).toMatch(/missing between 1 and planned - done/);
+    expect(sql).toMatch(/v_missing not between 1 and v_planned - v_done/);
     expect(sql).toMatch(/security definer/);
     expect(sql).toMatch(/j\.user_id <> caller_id/);
   });

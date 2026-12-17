@@ -25,7 +25,7 @@ export async function loadInstalledWeek(client, { from, to }) {
     .gte("job_date", from).lte("job_date", to)
     .order("id"));
   const columns = "id, job_id, user_id, job_date, position, code, name, done, planned";
-  let { data, error } = await read(`${columns}, shortfall`);
+  let { data, error } = await read(`${columns}, shortfall, missing`);
   // Before 0185 there is no shortfall column: read without it.
   if (error && missingShortfall(error)) ({ data, error } = await read(columns));
   if (error) {
@@ -87,7 +87,7 @@ export function buildInstalledReport({ items, jobs, people, days, userId = "", d
       fiches.set(row.job_id, { jobId: row.job_id, date: row.job_date, userId: row.user_id, name: nameOf(row.user_id), ot: job.ot || "", depart: job.depart || "", status: job.status || "", items: [], done: 0, planned: 0 });
     }
     const fiche = fiches.get(row.job_id);
-    fiche.items.push({ position: row.position, code: row.code || null, name: row.name, done, planned, shortfall: row.shortfall || null });
+    fiche.items.push({ position: row.position, code: row.code || null, name: row.name, done, planned, shortfall: row.shortfall || null, missing: row.missing ?? null });
     fiche.done += done;
     fiche.planned += planned;
 

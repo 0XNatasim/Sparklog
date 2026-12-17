@@ -225,7 +225,7 @@ export default function InstalledItemsReport() {
                           {f.items.map((item) => (
                             <li key={item.position} className={item.done === 0 ? "text-muted-foreground" : undefined}>
                               <span className="tabular-nums">{item.done}/{item.planned}</span> {item.name}
-                              {item.shortfall === "sync" && <span className="block text-xs font-medium text-orange-700 dark:text-orange-400">{t("installedReport.syncIssue")}</span>}
+                              {item.shortfall === "sync" && <span className="block text-xs font-medium text-orange-700 dark:text-orange-400">{t("installedReport.syncIssue", { count: item.missing || 1 })}</span>}
                             </li>
                           ))}
                         </ul>
