@@ -39,6 +39,37 @@ export function regularRatesByAnnex(rawJson) {
   return out;
 }
 
+// The hourly benefit amounts of every annex of one CCQ response (V2.4.422):
+// { R: { pensionPerHour: 4.594, employerPerHour: 8.608, medicPerHour: 0.68, taxablePerHour: 3.146, safetyPerHour: 0.65 } }.
+// pensionPerHour = « part du salarié (retraite) », employerPerHour = « Total part de l'employeur », medicPerHour = « part du
+// salarié (assurance) », taxablePerHour = « Avantages imposables* », safetyPerHour = « Équipement de sécurité ». An annex
+// that misses one of them is left out.
+const BENEFIT_ROWS = {
+  pensionPerHour: "part du salarié (retraite)",
+  employerPerHour: "Total part de l'employeur",
+  medicPerHour: "part du salarié (assurance)",
+  taxablePerHour: "Avantages imposables",
+};
+export function benefitsByAnnex(rawJson) {
+  const groups = rawJson?.AnnexesRates || {};
+  const social = Array.isArray(groups["Avantages sociaux"]) ? groups["Avantages sociaux"] : [];
+  const safetyName = Object.keys(groups).find((k) => k.startsWith("Équipement de sécurité"));
+  const safety = Array.isArray(groups[safetyName]) ? groups[safetyName][0] : null;
+  const annexes = new Set();
+  for (const row of social) for (const a of Object.keys(row?.Rates || {})) annexes.add(a);
+  const out = {};
+  for (const annex of annexes) {
+    const entry = {};
+    for (const [key, name] of Object.entries(BENEFIT_ROWS)) {
+      const row = social.find((r) => String(r?.Name || "").startsWith(name));
+      entry[key] = parseCcqAmount(row?.Rates?.[annex]);
+    }
+    entry.safetyPerHour = parseCcqAmount(safety?.Rates?.[annex]);
+    if (Object.values(entry).every((v) => v != null && v >= 0)) out[annex] = entry;
+  }
+  return out;
+}
+
 export async function loadCcqWages() {
   const { data: heads, error: headError } = await fetchAllRows(() => supabase.from("ccq_rate_snapshots")
     .select("id, rates_to_date, sector_id, skill_id, content_hash")
@@ -53,7 +84,7 @@ export async function loadCcqWages() {
   );
   if (error) throw error;
   const jsonById = new Map((data || []).map((r) => [r.id, r.raw_json]));
-  const rows = picked.map((r) => ({ date: r.rates_to_date, sector: r.sector_id, skill: r.skill_id, rates: regularRatesByAnnex(jsonById.get(r.id)) }));
+  const rows = picked.map((r) => ({ date: r.rates_to_date, sector: r.sector_id, skill: r.skill_id, rates: regularRatesByAnnex(jsonById.get(r.id)), benefits: benefitsByAnnex(jsonById.get(r.id)) }));
   setCcqWageSnapshots(rows);
   return rows;
 }

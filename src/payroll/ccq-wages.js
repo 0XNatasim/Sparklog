@@ -30,7 +30,7 @@ export function setCcqWageSnapshots(rows = []) {
     if (!row?.date || !row?.sector || !row?.skill || !row?.rates) continue;
     const key = `${row.sector}:${row.skill}`;
     if (!next.has(key)) next.set(key, []);
-    next.get(key).push({ date: String(row.date).slice(0, 10), rates: row.rates });
+    next.get(key).push({ date: String(row.date).slice(0, 10), rates: row.rates, benefits: row.benefits || {} });
   }
   for (const list of next.values()) list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   snapshots = next;
@@ -64,6 +64,25 @@ export function ccqWageOn({ level, annex, date, sector = PAYROLL_RATE_SECTOR } =
     if (coded) return { rate: coded, source: "coded", asOf: null, annex: code, level: lvl };
   }
   return { rate: null, source: null, asOf: null, annex: code, level: lvl };
+}
+
+// Hourly benefit amounts the CCQ publishes for one annex of a sector on a date (« Avantages sociaux » and « Équipement de
+// sécurité » of the rate service, V2.4.422): { pensionPerHour, employerPerHour, medicPerHour, taxablePerHour, safetyPerHour,
+// asOf, annex, level }, or null when no snapshot on or before that date has them (never a coded guess).
+export function ccqBenefitsOn({ level, annex, date, sector = PAYROLL_RATE_SECTOR } = {}) {
+  const lvl = normLevel(level);
+  const code = normAnnex(annex);
+  const day = date ? String(date).slice(0, 10) : null;
+  const list = snapshots.get(`${sector}:${LEVEL_TO_CCQ_SKILL[lvl]}`) || [];
+  let found = null;
+  for (const snap of list) {
+    if (day && snap.date > day) break;
+    found = snap;
+  }
+  const b = found?.benefits?.[code];
+  const keys = ["pensionPerHour", "employerPerHour", "medicPerHour", "taxablePerHour", "safetyPerHour"];
+  if (!b || !keys.every((k) => Number.isFinite(b[k]))) return null;
+  return { ...Object.fromEntries(keys.map((k) => [k, b[k]])), asOf: found.date, annex: code, level: lvl };
 }
 
 // The base rate the payroll uses for a profile on a date.

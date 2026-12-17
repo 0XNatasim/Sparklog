@@ -3,12 +3,12 @@
 // sector, day / week counters cumulative across sectors); each sector's hours are paid at the CCQ rate of THAT sector
 // (annex of the sector's general rule, level of the employee, rates in force on the date).
 //
-// NOT wired to the talon, DAS or the CCQ report yet: they still pay every sheet as IC. Benefits, levies, union dues,
-// meals and the résidentiel reserve of hours are not per sector here. Every result is « à réviser » (ADR 0001) and
+// Wired to the talon (V2.4.421: rates; V2.4.422: benefits of each sector, talonSectorSplit). Not per sector yet: the CCQ
+// report, push_approved_batch, Calcul and Coûts; union dues, meals and the résidentiel reserve of hours. Every result is « à réviser » (ADR 0001) and
 // lists the points of the spec still to confirm with the CCQ.
 import { calculatePayrollEntriesFor, jobSector } from "../../supabase/functions/_shared/payroll_engine.js";
 import { ccqRateSectorOf, sectorDefaultAnnex } from "../lib/ccq-sectors.js";
-import { ccqWageOn, PAYROLL_DEFAULT_ANNEX } from "./ccq-wages.js";
+import { ccqWageOn, ccqBenefitsOn, PAYROLL_DEFAULT_ANNEX } from "./ccq-wages.js";
 import { printedPayLines } from "./earnings.js";
 
 export const SECTOR_ORDER = ["IC", "IND", "RES", "GCV"];
@@ -29,6 +29,13 @@ export function sectorRateOn(profile, sector, date) {
   const code = SECTOR_ORDER.includes(sector) ? sector : "IC";
   const annex = code === "IC" ? profile?.wage_schedule || PAYROLL_DEFAULT_ANNEX : sectorDefaultAnnex(code);
   return ccqWageOn({ level: profile?.apprentice_level, annex, date, sector: ccqRateSectorOf(code) });
+}
+
+// Hourly benefits the CCQ publishes for a sector (same annex as sectorRateOn), or null when unknown (V2.4.422).
+export function sectorBenefitsOn(profile, sector, date) {
+  const code = SECTOR_ORDER.includes(sector) ? sector : "IC";
+  const annex = code === "IC" ? profile?.wage_schedule || PAYROLL_DEFAULT_ANNEX : sectorDefaultAnnex(code);
+  return ccqBenefitsOn({ level: profile?.apprentice_level, annex, date, sector: ccqRateSectorOf(code) });
 }
 
 // Minutes of the week per sector: { IC: { regular, ot50, ot100, returnNoBenefit }, … } (only the sectors worked).
@@ -110,18 +117,21 @@ export function talonSectorSplit({ entries, profile, date, icRate, adjustment = 
     const m = minutes[sector];
     for (const k of Object.keys(totals)) totals[k] += m[k];
     let info = { rate: icRate, source: "ic", asOf: null, annex: null };
+    let benefits = null;
     if (sector !== "IC") {
+      benefits = sectorBenefitsOn(profile, sector, date);
+      if (!benefits) reviewReasons.push(`Avantages CCQ introuvables pour le secteur ${sector} (${date || "date inconnue"}) : avantages de l'institutionnel-commercial utilisés pour ces heures.`);
       const found = sectorRateOn(profile, sector, date);
       if (found.rate == null) reviewReasons.push(`Taux CCQ introuvable pour le secteur ${sector} (annexe ${found.annex}, ${date || "date inconnue"}) : taux de l'institutionnel-commercial utilisé.`);
       else info = found;
       if (found.rate == null) info = { ...info, annex: found.annex };
     }
     return {
-      sector, rate: info.rate, rateSource: info.source, rateAsOf: info.asOf, annex: info.annex,
+      sector, rate: info.rate, rateSource: info.source, rateAsOf: info.asOf, annex: info.annex, benefits,
       regularHours: m.regular / 60, ot150Hours: m.ot50 / 60, ot200Hours: m.ot100 / 60, returnNbHours: m.returnNoBenefit / 60,
     };
   });
   return { sectors, minutes: totals, reviewReasons };
 }
 
-export const MULTI_SECTOR_REVIEW_TALON = "Semaine avec un secteur autre que l'institutionnel-commercial : chaque fiche est payée au taux CCQ de son secteur, mais avantage imposable, avantages sociaux, retraite, MÉDIC et cotisation syndicale suivent encore les règles de l'IC (au taux moyen de la semaine).";
+export const MULTI_SECTOR_REVIEW_TALON = "Semaine avec un secteur autre que l'institutionnel-commercial : chaque fiche est payée au taux CCQ de son secteur, avec l'avantage imposable, la retraite, les avantages sociaux de l'employeur et l'équipement de sécurité publiés par la CCQ pour ce secteur ; MÉDIC (0,68 $/h partout) et cotisation syndicale (selon le syndicat, au taux moyen de la semaine) ne changent pas.";

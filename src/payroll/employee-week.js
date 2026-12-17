@@ -220,6 +220,10 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     date: payWeekDate,
   });
   const pensionRate = employeePensionRateFor(status, payWeekDate);
+  // Hours of another sector take the benefits the CCQ publishes for it (V2.4.422); unknown benefits = the IC ones (review reason).
+  const sectorParts = split
+    ? split.sectors.filter((l) => l.sector !== "IC" && l.benefits).map((l) => ({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, ...l.benefits }))
+    : [];
   const ccqAmounts = computeCcqBenefits({
     hours: totalHours,
     safetyEquipmentHours: totalHours, // worked hours only: return time without social benefits gets no safety equipment (owner decision 2026-11-28)
@@ -231,6 +235,8 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     prelevementCcq: levies.prelevementCcq,
     caisseEducationSyndicale: levies.caisseEducationSyndicale,
     ccqPremiumPay: printed.ccqPremiumPay,
+    sectorParts,
+    ...(split ? { pensionHourlyWage: base } : {}),
   });
   const unionDuesFederalAnnual = (ccqAmounts.federalDeduction || 0) * (PAY_PERIODS_PER_YEAR[frequency] || 52);
 
