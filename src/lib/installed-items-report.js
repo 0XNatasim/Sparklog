@@ -3,7 +3,7 @@
 // job_installed_items through its RLS. Every job state counts (a draft is shown with its state).
 import { fetchAllRows } from "@/lib/fetch-all";
 import { displayName } from "@/lib/display-name";
-import { withItemCode } from "@/lib/work-order-items";
+import { missingShortfall, withItemCode } from "@/lib/work-order-items";
 
 const CHUNK = 200;
 
@@ -20,10 +20,14 @@ async function readByIds(client, table, columns, ids) {
 
 // { items, jobs, people } of the week [from, to]. A missing table (before 0181) = nothing.
 export async function loadInstalledWeek(client, { from, to }) {
-  const { data, error } = await fetchAllRows(() => client.from("job_installed_items")
-    .select("id, job_id, user_id, job_date, position, code, name, done, planned")
+  const read = (columns) => fetchAllRows(() => client.from("job_installed_items")
+    .select(columns)
     .gte("job_date", from).lte("job_date", to)
     .order("id"));
+  const columns = "id, job_id, user_id, job_date, position, code, name, done, planned";
+  let { data, error } = await read(`${columns}, shortfall, missing`);
+  // Before 0185 there is no shortfall column: read without it.
+  if (error && missingShortfall(error)) ({ data, error } = await read(columns));
   if (error) {
     if (error.code === "42P01" || /job_installed_items/.test(error.message || "")) return { items: [], jobs: [], people: [] };
     throw error;
@@ -83,7 +87,7 @@ export function buildInstalledReport({ items, jobs, people, days, userId = "", d
       fiches.set(row.job_id, { jobId: row.job_id, date: row.job_date, userId: row.user_id, name: nameOf(row.user_id), ot: job.ot || "", depart: job.depart || "", status: job.status || "", items: [], done: 0, planned: 0 });
     }
     const fiche = fiches.get(row.job_id);
-    fiche.items.push({ position: row.position, code: row.code || null, name: row.name, done, planned });
+    fiche.items.push({ position: row.position, code: row.code || null, name: row.name, done, planned, shortfall: row.shortfall || null, missing: row.missing ?? null });
     fiche.done += done;
     fiche.planned += planned;
 
