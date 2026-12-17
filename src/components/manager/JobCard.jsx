@@ -14,6 +14,7 @@ import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
+import { installedCount } from "@/lib/work-order-items";
 import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
@@ -54,9 +55,9 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
               t("items.fromCapture"),
               ...installedItems.map((item) => `${item.done}/${item.planned} ${item.name}`),
             ].join("\n")}
-            aria-label={t("items.cardLabel", { count: installedItems.reduce((sum, item) => sum + (Number(item.done) || 0), 0) })}
+            aria-label={t("items.cardLabel", { count: installedCount(installedItems) })}
           >
-            <Package className="h-3 w-3" />{installedItems.reduce((sum, item) => sum + (Number(item.done) || 0), 0)}
+            <Package className="h-3 w-3" />{installedCount(installedItems)}
           </span>
         )}
         {dayOvertimeNoEvidence && (

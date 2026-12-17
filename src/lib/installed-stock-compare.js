@@ -8,7 +8,7 @@ import { fetchAllRows } from "@/lib/fetch-all";
 import { displayName } from "@/lib/display-name";
 import { compareInventory, summarizeInventoryDay } from "@/lib/inventory-items";
 import { canonicalEquipmentName } from "@/lib/equipment-names";
-import { withItemCode } from "@/lib/work-order-items";
+import { countedDone, missingShortfall, withItemCode } from "@/lib/work-order-items";
 
 // How far before the week a previous list is looked for (the first interval of the week starts there).
 export const STOCK_LOOKBACK_DAYS = 14;
@@ -35,9 +35,13 @@ async function readForUsers(client, table, columns, userIds, from, to) {
 // { items, people, shots, invRows } for the week [from, to]: the installed products of the week, then the
 // inventory lists of the same employees from STOCK_LOOKBACK_DAYS before the week to its end.
 export async function loadStockComparison(client, { from, to }) {
-  const { data, error } = await fetchAllRows(() => client.from("job_installed_items")
-    .select("id, user_id, job_date, code, name, done")
+  const read = (columns) => fetchAllRows(() => client.from("job_installed_items")
+    .select(columns)
     .gte("job_date", from).lte("job_date", to).order("id"));
+  const base = "id, user_id, job_date, code, name, done";
+  let { data, error } = await read(`${base}, shortfall, missing`);
+  // Before 0185 there is no shortfall column: read without it.
+  if (error && missingShortfall(error)) ({ data, error } = await read(base));
   if (error) {
     if (error.code === "42P01" || /job_installed_items/.test(error.message || "")) return { items: [], people: [], shots: [], invRows: [] };
     throw error;
@@ -114,7 +118,7 @@ export function buildStockComparison({ items, people, shots, invRows, days, user
     const products = new Map();
     const noCode = new Map();
     for (const row of mine) {
-      const done = Number(row.done) || 0;
+      const done = countedDone(row);
       if (!row.code) {
         const name = String(row.name || "").trim();
         noCode.set(name, (noCode.get(name) || 0) + done);

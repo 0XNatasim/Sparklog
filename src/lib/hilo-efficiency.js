@@ -4,6 +4,7 @@
 // Hilo 4000 W in section 03; without one, the average of the jobs shown (100 % = average pace). Never a guessed figure.
 import { weekStartSundayD } from "@/lib/ccq-week";
 import { clientMinutes } from "@/lib/device-time";
+import { countedDone } from "@/lib/work-order-items";
 
 export const HILO_4000_CODE = "EQ000016";
 
@@ -16,11 +17,11 @@ export function hiloOnlyJobs(jobs, items) {
   }
   const out = [];
   for (const job of jobs || []) {
-    const installed = (byJob.get(job.id) || []).filter((i) => (Number(i.done) || 0) > 0);
+    const installed = (byJob.get(job.id) || []).filter((i) => countedDone(i) > 0);
     if (!installed.length || installed.some((i) => i.code !== HILO_4000_CODE)) continue;
     const client = clientMinutes(job);
     if (client === null || client <= 0) continue;
-    out.push({ id: job.id, userId: job.userId, date: job.date, count: installed.reduce((s, i) => s + Number(i.done), 0), client });
+    out.push({ id: job.id, userId: job.userId, date: job.date, count: installed.reduce((s, i) => s + countedDone(i), 0), client });
   }
   return out;
 }

@@ -51,8 +51,11 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
     expect(screen.getByText(t("items.shortfallBlock"))).toBeTruthy();
     fireEvent.click(screen.getByText("Oui, erreur de synchronisation"));
-    // Only one can be missing: chosen at once, and the message says what to text (OT + total installed).
-    expect(screen.queryByText(t("items.missingQuestion"))).toBeNull();
+    // Only one can be missing: chosen at once (still shown), counted in the total (owner, 2026-12-17), and the
+    // message says what to text (OT + total installed).
+    expect(screen.getByText(t("items.missingQuestion"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(t("items.total", { count: 11 }))).toBeTruthy();
     expect(screen.getByText(/Textez un contremaître avec le numéro d'OT et la quantité TOTALE installée \(10 × /)).toBeTruthy();
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({

@@ -54,6 +54,13 @@ describe("buildInstalledReport", () => {
     expect(monday.totals.done).toBe(10);
   });
 
+  it("counts the missing ones of a synchronisation error (owner, 2026-12-17)", () => {
+    const withSync = [...items, { id: 99, job_id: "j1", user_id: "u1", job_date: "2026-12-07", position: 9, code: "EQ000016", name: "Thermostat", done: 9, planned: 10, shortfall: "sync", missing: 1 }];
+    const r = buildInstalledReport({ items: withSync, jobs, people, days });
+    expect(r.totals.done).toBe(13 + 10);
+    expect(r.totals.planned).toBe(15 + 10);
+  });
+
   it("lists the employees of the week for the filter", () => {
     expect(reportEmployees(items, people).map((e) => e.name)).toEqual(["Alpha Test", "Personne Exemple"]);
   });
