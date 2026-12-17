@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-16 (V2.4.423).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.424).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -39,6 +39,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.424 — Statistiques : « Efficacité » devient « % chez le client ».** Le calcul ne change pas (part du temps des fiches passée chez le client, le reste est de la route) ; seul le nom change, dans l'app et dans le Google Sheet. **À faire : recoller le script Stats (Feuille3) dans Google** pour voir le nouveau nom dans le Sheet. La vraie efficacité d'installation est dans la section 03 (minutes par thermostat, rythme).
 - 🟢 **V2.4.423 — Retraite de l'apprenti 1 corrigée.** La convention IC (art. 27.05 3)) plafonne la retraite : quand la part de l'employeur plus celle de l'employé dépasse 18 % du salaire avec le 13 %, la part de l'employé baisse. L'app ne le faisait pas. Maintenant, le talon prend directement le montant que la CCQ publie pour chaque niveau (lu chaque matin) : un apprenti de 1re période paie 0,947 $/h au lieu d'environ 1,29 $/h. Les autres niveaux ne changent pas (au plus 1 ¢ d'arrondi par semaine). Les talons déjà comptabilisés gardent leur montant.
 - 🟢 **V2.4.422 — 4 conventions : avantages selon le secteur (étape 3).** Sur un talon qui a une fiche hors de l'IC, les heures de chaque secteur prennent l'avantage imposable, la retraite, les avantages sociaux de l'employeur et l'équipement de sécurité que la CCQ publie pour ce secteur et ce niveau (lus chaque matin sur le site de la CCQ, rien d'inventé). MÉDIC (0,68 $/h partout) et la cotisation syndicale ne changent pas. Le talon reste « à réviser ». Toutes les fiches sont en IC aujourd'hui : rien ne change. (Point « apprenti 1 » réglé en V2.4.423.)
 - 🟢 **V2.4.421 — 4 conventions : le talon paie chaque fiche selon son secteur.** Si un gestionnaire met une fiche en industriel, résidentiel ou génie civil, le talon (Paie de la semaine, Talons, DAS) la paie au taux CCQ de ce secteur, avec une ligne par secteur. Le talon reste « à réviser » : les avantages sociaux, la retraite, MÉDIC et la cotisation syndicale suivent encore les règles de l'IC (étape 3). Toutes les fiches sont en IC aujourd'hui : rien ne change. Les taux des 4 secteurs se mettent à jour chaque matin. Les tableaux « avantages imposables » de la CCQ et les liens des pages de la CCQ sont dans les sources.

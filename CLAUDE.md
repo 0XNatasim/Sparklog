@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-16, V2.4.423)
+## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.424)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.424 (technique).** Statistiques : libellé (remarque du propriétaire du 2026-12-16 : « ce n'est pas de l'efficacité mais un ratio route / client »). Textes `stats.kpi.efficiency` = « % chez le client », `stats.kpi.onSite` = « du temps des fiches (le reste = route) », `stats.col.efficiency` = « % client » (FR / EN) ; calcul inchangé (`efficiency` = 1 − route ÷ total, `field-stats.js`). `apps-script-feuille3.js` (v1.7.0) : carte 01, titre du classement et choix de tri « % chez le client » (une ancienne valeur de tri « Efficacité terrain » retombe sur « Heures ») ; **à recoller dans Google**. Aucune migration.
 
 **V2.4.423 (technique).** Retraite du salarié = montant publié par la CCQ (demande du 2026-12-16 « oui », après lecture de la convention IC section XXVII sur ccq.org). Art. 27.05 2) : apprenti 4,5 % ; **27.05 3)** : quand la cotisation patronale pour service courant + la salariale dépassent 18 % de (salaire × 1,13), l'excédent réduit la salariale. Le code n'appliquait que 2). Le service de taux de la CCQ publie la « part du salarié (retraite) » déjà plafonnée : C3 apprenti 1 = 0,947 $/h (18 % × 28,70 = 5,166 − 4,219 de service courant, même 4,219 en B6 et N1 ; non publié comme tel, déduit), apprentis 2 à 4 = 1,549 / 1,808 / 2,195 (= 4,5 % au millième), compagnon 5,165. `employee-week.js` : quand le taux de base vient des relevés (`rateInfo.source === "snapshot"`), `sectorBenefitsOn(profil, "IC", date)` → `pensionDeductionPerHour` de `computeCcqBenefits` (montant au millième × heures IC) ; sans relevé, formule 9 % / 4,5 % d'avant. Arrondi : un apprenti 2 ou 3 peut bouger d'1 ¢ par semaine (avant : arrondi du total). Fiche des règles (`pay-rules-reference.js`, sources 27.05 2) et 3)) à jour. Pas changé : Calcul (`PayrollEngineTester`, formule), `CCQ_ELECTRICIAN_IC_C3.levels[].employeePensionRate`, talons déjà comptabilisés. Aucune migration, aucune fonction Edge. Tests : `multi-sector-talon.test.js`.
 

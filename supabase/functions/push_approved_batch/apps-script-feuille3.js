@@ -26,7 +26,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 const F3 = {
-  VERSION: '1.6.0',
+  VERSION: '1.7.0',
   SOURCE: 'Data',
   SOURCE_ALIASES: ['Data', 'Feuille 1'],   // anciens noms acceptés pour l’onglet master
   TARGET: 'Stats',
@@ -818,7 +818,7 @@ function F3_renderKpis_(sh, row, model, viewLabel) {
     ],
     [
       ['Temps de route', k.routePct, F3_FMT.pct1, 'du temps total', C.amber],
-      ['Efficacité terrain', 1 - k.routePct, F3_FMT.pct1, 'du temps passé sur site', C.green],
+      ['% chez le client', 1 - k.routePct, F3_FMT.pct1, 'du temps des jobs (le reste = route)', C.green],
       ['Heures > 8 h / jour', k.otMin / 1440, F3_FMT.dur, 'estimation — la paie fait foi', C.amber],
       ['Jobs / jour', k.personDays ? k.jobs / k.personDays : 0, '0.0', k.emps > 1 ? 'par employé' : 'par jour travaillé', C.teal],
       ['Alertes', k.alerts, F3_FMT.int, k.critical + ' critique(s)', k.alerts ? C.red : C.green],
@@ -1050,7 +1050,7 @@ const F3_SORTS = [
   { label: 'KM', col: 11, f: e => e.km },
   { label: 'KM / job', col: 12, f: e => e.jobs ? e.km / e.jobs : 0 },
   { label: '% route', col: 13, f: e => e.routePct },
-  { label: 'Efficacité terrain', col: 14, f: e => e.routeBase ? 1 - e.routePct : 0 },
+  { label: '% chez le client', col: 14, f: e => e.routeBase ? 1 - e.routePct : 0 },
   { label: 'H > 8 h/j (est.)', col: 15, f: e => e.otMin },
   { label: 'Part %', col: 16, f: e => e.total },
   { label: 'Part des heures', col: 17, f: e => e.total },
@@ -1108,7 +1108,7 @@ function F3_renderRankingTable_(sh, row, model, sort) {
   const spec = F3_SORTS.find(x => x.label === sort.by) || F3_SORTS[0];
   const asc = sort.dir === F3_DIRS[1];
   const headers = ['Rang', 'Employé', 'Jobs', 'Jours', 'Heures', 'H / jour', 'H / job', 'KM', 'KM / job',
-    '% route', 'Efficacité terrain', 'H > 8 h/j (est.)', 'Part %', 'Part des heures'];
+    '% route', '% chez le client', 'H > 8 h/j (est.)', 'Part %', 'Part des heures'];
   F3_tableHeader_(sh, row, headers, [1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   const hc = sh.getRange(row, spec.col);
   hc.setValue(hc.getValue() + (asc ? ' ▲' : ' ▼')).setFontColor(C.blue);
@@ -1155,7 +1155,7 @@ function F3_renderRankingTable_(sh, row, model, sort) {
   sh.getRange(row, 17, n, 1).setRichTextValues(emps.map(e => [F3_bar_([{ value: e.total, color: C.blue }], maxTotal, 20)]))
     .setHorizontalAlignment('left').setFontSize(9);
 
-  // Efficacité terrain : dégradé ; H > 8 h : ambre si > 0
+  // % chez le client : dégradé ; H > 8 h : ambre si > 0
   const rules = sh.getConditionalFormatRules();
   rules.push(SpreadsheetApp.newConditionalFormatRule()
     .setRanges([sh.getRange(row, 14, n, 1)])

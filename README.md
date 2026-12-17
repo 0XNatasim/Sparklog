@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.423 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.424 (2026-12-17).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.424 — « % at the client » label.** The Stats page's « Efficiency » card and column (1 − driving ÷ job time) are renamed « % chez le client » / « % client »; same calculation. The Google Sheet Stats script (v1.7.0) uses the same name (to paste into Google).
 - **V2.4.423 — Employee pension = the CCQ published amount.** The pay stub now takes each employee's CCQ pension contribution from the amount the CCQ publishes for their level and annex (daily rate snapshots), instead of 9 % / 4,5 % of wage + 13 %. That amount also applies the 18 % cap of the IC agreement (art. 27.05 3)), so a 1st-period apprentice pays 0,947 $/h instead of about 1,29 $/h. Other levels are unchanged (at most 1 ¢ of rounding per week). Without a CCQ snapshot, the old formula stays.
 - **V2.4.422 — Benefits per CCQ sector.** On a talon with a sheet outside the IC, the hours of each sector take the taxable benefit, employee pension, employer social benefits and safety-equipment amount that the CCQ publishes for that sector and level (read from the daily CCQ rate snapshots; unknown amounts fall back to the IC ones with a review reason). MÉDIC (0,68 $/h in every sector) and union dues are unchanged. An all-IC talon is unchanged.
 - **V2.4.421 — Talon paid per CCQ sector.** A sheet marked industrial, residential or civil engineering is paid on the talon at the CCQ rate of its sector (one line per sector); benefits, pension, MÉDIC and union dues still follow the IC rules, so such a talon is always flagged for review. Rates of the 4 sectors are synced daily. CCQ taxable-benefit tables and CCQ page links added to `sources/`.
