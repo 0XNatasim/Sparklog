@@ -1,9 +1,9 @@
 -- 0185: why fewer products were installed than planned (V2.4.427).
 --
 -- On the Field Service « Items » tab a grey bar « 9/10 » means one product was not used. Often it was installed but
--- could not be scanned (synchronisation error): the employee calls a manager, who adds it later (owner, 2026-12-16).
+-- could not be scanned (synchronisation error): the employee calls a foreman, who adds it later (owner, 2026-12-16).
 -- Sparklog now asks the employee, for each product with done < planned: « sync » = a product could not be scanned
--- (a manager adds it), « ok » = the count is right. The answer is kept with the product; null for a product with
+-- (a foreman adds it), « ok » = the count is right. The answer is kept with the product; null for a product with
 -- done >= planned (and for lists saved before this migration).
 --
 -- save_job_installed_items (0181) is recreated: same rules, plus `shortfall` read from each item (kept only when

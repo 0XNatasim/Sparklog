@@ -373,7 +373,7 @@ export const installedCount = (items) => (items || []).reduce((sum, item) => sum
 // Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
 // the capture: no typed list and no correction (decision of 2026-12-12).
 // Fewer installed than planned (« 9/10 », grey bar, « 0/1 »): the employee says why (owner, 2026-12-16).
-// « sync » = a product could not be scanned (synchronisation error): a manager adds the missing one later;
+// « sync » = a product could not be scanned (synchronisation error): a foreman adds the missing one later;
 // « ok » = the count is right. Never guessed: the capture cannot go on without an answer.
 export const SHORTFALL_ANSWERS = Object.freeze(["sync", "ok"]);
 export const hasShortfall = (item) => (Number(item?.done) || 0) < (Number(item?.planned) || 0);
