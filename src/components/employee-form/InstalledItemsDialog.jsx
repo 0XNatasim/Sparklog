@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { installedCount, isCancelledBooking, isEmptyProductList, parseWorkOrderItems, uncountedProducts } from "@/lib/work-order-items";
+import { hasShortfall, installedCount, isCancelledBooking, isEmptyProductList, parseWorkOrderItems, shortfallUnanswered, uncountedProducts } from "@/lib/work-order-items";
 
 // First step of Auto-fill for an employee with the « produits installés » option (0181): how to take the capture of
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
@@ -61,7 +61,10 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
   // A product read without its EQ code = the capture was badly read: never guessed, never accepted (owner, 2026-12-14).
   // A product named on the capture but not counted would be lost without a word: refused too (owner, 2026-12-15).
   const unknown = items.some((item) => !item.code);
-  const blocked = unknown || uncounted.length > 0;
+  // Fewer installed than planned (« 9/10 »): the employee says whether a product could not be scanned (owner, 2026-12-16).
+  const unanswered = shortfallUnanswered(items);
+  const blocked = unknown || uncounted.length > 0 || unanswered;
+  const answer = (index, shortfall) => setItems((list) => list.map((item, i) => (i === index ? { ...item, shortfall } : item)));
   const finish = () => { if (!blocked) onDone({ items, fromCapture: true, file }); };
 
   const total = installedCount(items);
@@ -129,7 +132,8 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
               <p className="text-sm text-muted-foreground">{t("items.reviewHint")}</p>
               <div className="max-h-[50vh] space-y-1.5 overflow-y-auto">
                 {items.map((item, index) => (
-                  <div key={`${item.code || item.name}-${index}`} className="flex items-center gap-2 rounded-md border px-2 py-1.5">
+                  <div key={`${item.code || item.name}-${index}`} className={`rounded-md border px-2 py-1.5 ${hasShortfall(item) && !item.shortfall ? "border-warning" : ""}`}>
+                  <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="block font-medium">{item.shownName || item.name}</span>
                       {!item.code && <span className="block text-xs text-destructive">{t("items.unknown")}</span>}
@@ -138,6 +142,17 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
                       )}
                     </span>
                     <span className={`text-sm font-semibold tabular-nums ${item.done === 0 ? "text-muted-foreground" : ""}`}>{item.done}/{item.planned}</span>
+                  </div>
+                  {hasShortfall(item) && (
+                    <div className="mt-1.5 space-y-1" role="group" aria-label={t("items.shortfallQuestion", { count: item.planned - item.done })}>
+                      <p className="text-xs font-medium">{t("items.shortfallQuestion", { count: item.planned - item.done })}</p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <Button type="button" size="sm" variant={item.shortfall === "sync" ? "default" : "outline"} aria-pressed={item.shortfall === "sync"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "sync")}>{t("items.shortfallSync")}</Button>
+                        <Button type="button" size="sm" variant={item.shortfall === "ok" ? "default" : "outline"} aria-pressed={item.shortfall === "ok"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "ok")}>{t("items.shortfallOk")}</Button>
+                      </div>
+                      {item.shortfall === "sync" && <p className="text-xs text-muted-foreground">{t("items.shortfallSyncHint")}</p>}
+                    </div>
+                  )}
                   </div>
                 ))}
               </div>
@@ -150,6 +165,7 @@ function ItemsSteps({ t, extractText, initial, onDone }) {
               ))}
               {unknown && <p className="text-sm font-medium text-destructive" role="alert">{t("items.unknownBlock")}</p>}
               {uncounted.length > 0 && <p className="text-sm font-medium text-destructive" role="alert">{t("items.uncountedBlock")}</p>}
+              {!unknown && !uncounted.length && unanswered && <p className="text-sm font-medium text-warning" role="status">{t("items.shortfallBlock")}</p>}
             </div>
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
               <Button className="w-full" disabled={blocked} onClick={finish}>{t("items.next")}</Button>

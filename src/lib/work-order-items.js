@@ -372,27 +372,39 @@ export const installedCount = (items) => (items || []).reduce((sum, item) => sum
 
 // Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
 // the capture: no typed list and no correction (decision of 2026-12-12).
+// Fewer installed than planned (« 9/10 », grey bar, « 0/1 »): the employee says why (owner, 2026-12-16).
+// « sync » = a product could not be scanned (synchronisation error): a manager adds the missing one later;
+// « ok » = the count is right. Never guessed: the capture cannot go on without an answer.
+export const SHORTFALL_ANSWERS = Object.freeze(["sync", "ok"]);
+export const hasShortfall = (item) => (Number(item?.done) || 0) < (Number(item?.planned) || 0);
+export const shortfallUnanswered = (items) => (items || []).some((item) => hasShortfall(item) && !SHORTFALL_ANSWERS.includes(item.shortfall));
+
 export async function saveInstalledItems(client, { jobId, items }) {
   const payload = (items || []).slice(0, 40).map((item) => ({
     code: item.code || null,
     name: String(item.name || "").trim().slice(0, 120),
     done: Math.max(0, Math.min(999, Math.round(Number(item.done) || 0))),
     planned: Math.max(0, Math.min(999, Math.round(Number(item.planned) || 0))),
+    shortfall: hasShortfall(item) && SHORTFALL_ANSWERS.includes(item.shortfall) ? item.shortfall : null,
   }));
   const { data, error } = await client.rpc("save_job_installed_items", { p_job_id: jobId, p_items: payload, p_from_capture: true });
   if (error) throw error;
   return data;
 }
 
+const ITEM_COLUMNS = "job_id, position, code, name, done, planned, from_capture";
+export const missingShortfall = (error) => error?.code === "42703" || /shortfall/.test(error?.message || "");
+
 // Installed products of the jobs on screen (manager), by job id.
 export async function fetchInstalledItems(client, jobIds) {
   const byJob = new Map();
   const ids = [...new Set(jobIds || [])];
   for (let i = 0; i < ids.length; i += 200) {
-    const { data, error } = await client.from("job_installed_items")
-      .select("job_id, position, code, name, done, planned, from_capture")
-      .in("job_id", ids.slice(i, i + 200))
-      .order("position");
+    const read = (columns) => client.from("job_installed_items").select(columns)
+      .in("job_id", ids.slice(i, i + 200)).order("position");
+    let { data, error } = await read(`${ITEM_COLUMNS}, shortfall`);
+    // Before 0185 there is no shortfall column: read without it.
+    if (error && missingShortfall(error)) ({ data, error } = await read(ITEM_COLUMNS));
     if (error) throw error;
     for (const row of data || []) {
       if (!byJob.has(row.job_id)) byJob.set(row.job_id, []);

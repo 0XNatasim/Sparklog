@@ -27,6 +27,7 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("0/1")).toBeTruthy();
     expect(screen.getByText("Total installé : 8")).toBeTruthy();
     expect(container.ownerDocument.querySelector("input[type=number]")).toBeNull();
+    fireEvent.click(screen.getByText("Non, le compte est bon"));
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith({
       fromCapture: true,
@@ -34,9 +35,30 @@ describe("InstalledItemsDialog", () => {
       items: [
         expect.objectContaining({ code: "EQ000017", done: 1 }),
         expect.objectContaining({ code: "EQ000016", done: 7, planned: 7 }),
-        expect.objectContaining({ code: "EQ000031", done: 0, planned: 1 }),
+        expect.objectContaining({ code: "EQ000031", done: 0, planned: 1, shortfall: "ok" }),
       ],
     });
+  });
+
+  it("asks why a grey bar has fewer than planned (9/10) before going on (owner, 2026-12-16)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\n> 9/10 Thermostat plinthe et\nconvecteur 4000W\n> 1/1 Passerelle Hilo";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("9/10")).toBeTruthy());
+    expect(screen.getByText(/1 de moins que prévu/)).toBeTruthy();
+    expect(screen.getAllByText(/de moins que prévu/)).toHaveLength(1);
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    expect(screen.getByText(t("items.shortfallBlock"))).toBeTruthy();
+    fireEvent.click(screen.getByText("Oui, erreur de synchronisation"));
+    expect(screen.getByText(t("items.shortfallSyncHint"))).toBeTruthy();
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
+      items: [
+        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync" }),
+        expect.not.objectContaining({ shortfall: expect.anything() }),
+      ],
+    }));
   });
 
   it("marks a product installed without being ordered (5/0)", async () => {

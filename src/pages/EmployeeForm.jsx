@@ -52,7 +52,7 @@ import { setProofDeclaredOt } from "@/lib/declared-ot";
 import { uploadNoteFiles } from "@/lib/note-files";
 import { dailyRegularMinutesFor } from "@/lib/payroll-calculations";
 import InstalledItemsDialog from "@/components/employee-form/InstalledItemsDialog";
-import { installedCount, installedItemsRequired, saveInstalledItems } from "@/lib/work-order-items";
+import { installedCount, installedItemsRequired, saveInstalledItems, shortfallUnanswered } from "@/lib/work-order-items";
 import { uploadItemsCapture } from "@/lib/items-captures";
 
 dayjs.locale("en");
@@ -1325,7 +1325,7 @@ export default function EmployeeForm() {
     enabled: installedItemsEnabled, editId, officeEmployee, presetOt, foremanOt: foremanEmployee && isForemanOt(ot),
   });
   // A list with a product without its EQ code (badly read capture, kept in an older draft) is not accepted: retake.
-  const itemsMissing = itemsRequired && (!installedItems || installedItems.items.some((item) => !item.code));
+  const itemsMissing = itemsRequired && (!installedItems || installedItems.items.some((item) => !item.code) || shortfallUnanswered(installedItems.items));
 
   // Names of the required fields still empty, shown next to the disabled Save button.
   const missingFields = [

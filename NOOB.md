@@ -1,12 +1,14 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.426).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.427).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
 ## Où on en est
 
 ### À faire maintenant (par vous)
+
+- [ ] **Migration 0185** (V2.4.427) : à appliquer dans le SQL Editor de Supabase. Sans elle, la réponse « erreur de synchronisation / le compte est bon » n'est pas gardée (la liste des produits est enregistrée quand même).
 
 - [ ] **Migration 0184** (V2.4.426) : à appliquer dans le SQL Editor de Supabase. Sans elle, les journées rouvertes restent ouvertes jusqu'à ce qu'on les referme à la main.
 
@@ -41,6 +43,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.427 — Moins de produits que prévu.** Sur la capture Items, un produit qui a moins d'installés que prévu (barre grise « 9/10 », ou « 0/1 ») pose maintenant une question à l'employé : **« Oui, erreur de synchronisation »** (un produit n'a pas pu être scanné : il appelle un gestionnaire, qui l'ajoutera plus tard) ou **« Non, le compte est bon »**. « Continuer » reste bloqué tant qu'il n'a pas répondu. Dans Inventaire › Appareils installés, la fiche montre « erreur de synchronisation : produit à ajouter » sous le produit. Les quantités ne changent jamais (lues sur la capture).
 - 🟢 **V2.4.426 — Les journées rouvertes se referment seules.** Une journée que tu rouvres pour un employé (snapshot de la semaine, « Rouvrir une journée », À traiter, Équipe en direct) se referme toute seule chaque nuit à **0 h 01** (heure de Montréal). Tu n'as plus à penser à la refermer. Ne changent pas : les jours de congé cochés dans « Qui peut entrer pendant les congés » et l'ouverture de 14 jours d'une feuille d'urgence. Une fiche déjà retournée à l'employé reste « à mettre à jour ».
 - 🟢 **V2.4.425 — Statistiques : la vraie « Efficacité ».** La carte 01, la colonne du classement (04) et celle des semaines (05) montrent maintenant l'efficacité calculée seulement sur les fiches où l'employé n'a installé **que des thermostats Hilo 4000W** : thermostats installés comparés au temps chez le client. Si tu tapes un temps de référence pour le Hilo 4000W dans la section 03, 100 % = ce temps ; sinon 100 % = la moyenne des fiches affichées (au-dessus = plus rapide que la moyenne). Le Google Sheet ne change pas (il n'a pas les listes Items).
 - 🟢 **V2.4.424 — Statistiques : « Efficacité » devient « % chez le client ».** Le calcul ne change pas (part du temps des fiches passée chez le client, le reste est de la route) ; seul le nom change, dans l'app et dans le Google Sheet. **À faire : recoller le script Stats (Feuille3) dans Google** pour voir le nouveau nom dans le Sheet. La vraie efficacité d'installation est dans la section 03 (minutes par thermostat, rythme).
