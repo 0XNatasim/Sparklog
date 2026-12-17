@@ -344,7 +344,7 @@ export function installedTotals(itemLists) {
       const target = item.code ? byCode : unknown;
       const key = item.code || normalize(item.shownName || item.name);
       const current = target.get(key) || { code: item.code, name: item.name, done: 0, planned: 0 };
-      current.done += item.done;
+      current.done += countedDone(item);
       current.planned += item.planned;
       target.set(key, current);
     }
@@ -368,7 +368,11 @@ export function withItemCode(row) {
   return { ...row, code, name: canonicalEquipmentName(code, row.name) };
 }
 
-export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
+// Quantity counted for a product: what the capture read (done) plus, with « sync » (synchronisation error), the
+// missing ones the employee declared (owner, 2026-12-17: « pour que ça balance dans Sparklog »). `done` stays as read.
+export const countedDone = (item) => (Number(item?.done) || 0)
+  + (item?.shortfall === "sync" && Number(item?.missing) > 0 ? Number(item.missing) : 0);
+export const installedCount = (items) => (items || []).reduce((sum, item) => sum + countedDone(item), 0);
 
 // Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
 // the capture: no typed list and no correction (decision of 2026-12-12).

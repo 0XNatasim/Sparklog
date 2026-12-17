@@ -145,7 +145,7 @@ function ItemsSteps({ t, extractText, ot, initial, onDone }) {
                         <span className="block text-xs text-orange-700 dark:text-orange-400">{t("items.notOrdered", { count: item.done - item.planned })}</span>
                       )}
                     </span>
-                    <span className={`text-sm font-semibold tabular-nums ${item.done === 0 ? "text-muted-foreground" : ""}`}>{item.done}/{item.planned}</span>
+                    <span className={`text-sm font-semibold tabular-nums ${item.done === 0 ? "text-muted-foreground" : ""}`}>{item.done}{item.shortfall === "sync" && validMissing(item) && <span className="text-orange-700 dark:text-orange-400"> +{item.missing}</span>}/{item.planned}</span>
                   </div>
                   {hasShortfall(item) && (
                     <div className="mt-1.5 space-y-1" role="group" aria-label={t("items.shortfallQuestion", { count: item.planned - item.done })}>
@@ -154,7 +154,7 @@ function ItemsSteps({ t, extractText, ot, initial, onDone }) {
                         <Button type="button" size="sm" variant={item.shortfall === "sync" ? "default" : "outline"} aria-pressed={item.shortfall === "sync"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "sync")}>{t("items.shortfallSync")}</Button>
                         <Button type="button" size="sm" variant={item.shortfall === "ok" ? "default" : "outline"} aria-pressed={item.shortfall === "ok"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "ok")}>{t("items.shortfallOk")}</Button>
                       </div>
-                      {item.shortfall === "sync" && shortfallGap(item) > 1 && (
+                      {item.shortfall === "sync" && shortfallGap(item) >= 1 && (
                         <div className="space-y-1">
                           <p className="text-xs font-medium">{t("items.missingQuestion")}</p>
                           <div className="flex flex-wrap gap-1" role="group" aria-label={t("items.missingQuestion")}>

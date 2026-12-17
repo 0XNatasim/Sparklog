@@ -2,7 +2,7 @@
 // billable return, as section 05) against the devices installed on it (job_installed_items, read on the Field Service
 // « Items » capture). Read-only. Reference minutes per device are typed by the manager and kept in this browser.
 import { fetchAllRows } from "@/lib/fetch-all";
-import { withItemCode } from "@/lib/work-order-items";
+import { countedDone, missingShortfall, withItemCode } from "@/lib/work-order-items";
 import { canonicalEquipmentName } from "@/lib/equipment-names";
 
 // Thermostats of the inventory list: Hilo 4000 W (EQ000016), Hilo floor (EQ000040), Sinopé 3000 W / 4000 W.
@@ -43,10 +43,14 @@ export function saveDeviceMinutes(refs, storage = globalThis.localStorage) {
 
 // Installed items of [from, to] (every job state). A missing table (before 0181) = none.
 export async function loadDeviceItems(client, { from, to }) {
-  const { data, error } = await fetchAllRows(() => client.from("job_installed_items")
-    .select("id, job_id, user_id, job_date, code, name, done")
+  const read = (columns) => fetchAllRows(() => client.from("job_installed_items")
+    .select(columns)
     .gte("job_date", from).lte("job_date", to)
     .order("id"));
+  const base = "id, job_id, user_id, job_date, code, name, done";
+  let { data, error } = await read(`${base}, shortfall, missing`);
+  // Before 0185 there is no shortfall column: read without it.
+  if (error && missingShortfall(error)) ({ data, error } = await read(base));
   if (error) {
     if (error.code === "42P01" || /job_installed_items/.test(error.message || "")) return [];
     throw error;
@@ -74,7 +78,7 @@ export function buildDeviceTime({ jobs, items, names = new Map(), refs = {} }) {
     for (const item of list) {
       const key = deviceKey(item);
       if (!merged.has(key)) merged.set(key, { key, code: item.code || null, name: item.code ? canonicalEquipmentName(item.code, item.name) : item.name, done: 0 });
-      merged.get(key).done += Number(item.done) || 0;
+      merged.get(key).done += countedDone(item);
     }
     const installed = [...merged.values()].filter((d) => d.done > 0);
     const client = clientMinutes(job);

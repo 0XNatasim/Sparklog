@@ -494,3 +494,16 @@ describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-
     expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
   });
 });
+
+describe("countedDone (owner, 2026-12-17: the missing ones balance in Sparklog)", () => {
+  it("adds the declared missing ones only with a synchronisation error", async () => {
+    const { countedDone, installedCount, installedTotals } = await import("./work-order-items");
+    expect(countedDone({ done: 9, planned: 10, shortfall: "sync", missing: 1 })).toBe(10);
+    expect(countedDone({ done: 7, planned: 10, shortfall: "ok", missing: null })).toBe(7);
+    expect(countedDone({ done: 5, planned: 0 })).toBe(5);
+    const items = [{ code: "EQ000016", name: "T", done: 0, planned: 3, shortfall: "sync", missing: 2 }, { code: "EQ000016", name: "T", done: 4, planned: 4 }];
+    expect(installedCount(items)).toBe(6);
+    expect(installedTotals([items]).known[0]).toMatchObject({ code: "EQ000016", done: 6, planned: 7 });
+  });
+});
+

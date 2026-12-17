@@ -3,7 +3,7 @@
 // job_installed_items through its RLS. Every job state counts (a draft is shown with its state).
 import { fetchAllRows } from "@/lib/fetch-all";
 import { displayName } from "@/lib/display-name";
-import { missingShortfall, withItemCode } from "@/lib/work-order-items";
+import { countedDone, missingShortfall, withItemCode } from "@/lib/work-order-items";
 
 const CHUNK = 200;
 
@@ -65,7 +65,7 @@ export function buildInstalledReport({ items, jobs, people, days, userId = "", d
   const totals = { byDay: days.map(() => 0), done: 0, planned: 0 };
 
   for (const row of kept) {
-    const done = Number(row.done) || 0;
+    const done = countedDone(row);
     const planned = Number(row.planned) || 0;
     const i = dayIndex.get(row.job_date);
 
