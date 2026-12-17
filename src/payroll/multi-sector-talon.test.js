@@ -140,10 +140,26 @@ describe("avantages par secteur (étape 3)", () => {
   it("apprenti 1 en génie civil le samedi : montants D3 de l'apprenti", () => {
     const profile = { ...PROFILE, apprentice_level: "apprenti_1" };
     const t = computeEmployeeWeekTalon({ profile, jobs: [...WEEK.slice(0, 4).map((d) => job(d, "15:00", "IC")), job("2026-12-12", "11:00", "GCV")], weekDate: SUN });
-    // IC 32 h : 28,70 × 4,5 % × 32 = 41,33 (règle de l'IC inchangée) ; GCV 4 h : 4 × 0,956 $/h publié = 3,824
-    expect(t.ccqAmounts.pensionDeduction).toBe(45.15);
+    // IC 32 h : 32 × 0,947 $/h publié (27.05 3), V2.4.423) = 30,304 ; GCV 4 h : 4 × 0,956 $/h publié = 3,824
+    expect(t.ccqAmounts.pensionDeduction).toBe(34.12);
     expect(t.ccqAmounts.employerSocialBenefit).toBe(286.38); // 32 × 7,955 + 4 × 7,956
     expect(t.ccqAmounts.taxableBenefit).toBe(121.58); // 32 × 3,377 + 4 × 3,378
+  });
+
+  it("retraite de l'IC = part du salarié publiée par la CCQ, pour chaque niveau (V2.4.423)", () => {
+    const week = WEEK.map((d) => job(d, "15:00"));
+    const pension = (level) => computeEmployeeWeekTalon({ profile: { ...PROFILE, apprentice_level: level }, jobs: week, weekDate: SUN }).ccqAmounts.pensionDeduction;
+    expect(pension("apprenti_1")).toBe(37.88); // 40 × 0,947 (plafond de 18 %, art. 27.05 3) ; 4,5 % donnait 51,66)
+    expect(pension("apprenti_2")).toBe(61.96); // 40 × 1,549
+    expect(pension("apprenti_3")).toBe(72.32); // 40 × 1,808
+    expect(pension("apprenti_4")).toBe(87.8); // 40 × 2,195
+    expect(pension("compagnon")).toBe(206.6); // 40 × 5,165 (inchangé)
+  });
+
+  it("sans relevé de la CCQ : la formule 9 % / 4,5 % reste", () => {
+    setCcqWageSnapshots([{ date: "2026-06-19", sector: "C", skill: "1", rates: { C3: 25.4 } }]);
+    const t = computeEmployeeWeekTalon({ profile: { ...PROFILE, apprentice_level: "apprenti_1" }, jobs: WEEK.map((d) => job(d, "15:00")), weekDate: SUN });
+    expect(t.ccqAmounts.pensionDeduction).toBe(51.66); // 28,70 × 4,5 % × 40
   });
 
   it("avantages introuvables pour un secteur : ceux de l'IC, et le talon le dit", () => {
