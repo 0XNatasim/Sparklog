@@ -18,7 +18,7 @@ import { talonSectorSplit, sectorBenefitsOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
-import { fixedWeeklyHours } from "@/lib/fixed-pay";
+import { fixedWeeklyHours, fixedPayWeekEndOf, isFixedPayWeek } from "@/lib/fixed-pay";
 
 // Cumulative talon reference. A single global counter (assigned at comptabilisation, in
 // comptabilisation order — the first ever is 1) rendered with a fixed batch prefix:
@@ -177,7 +177,8 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     ot100 = Math.max(0, ot100 + (Number(hourAdjustment.ot20Minutes) || 0));
     retNb = Math.max(0, retNb + (Number(hourAdjustment.returnMinutes) || 0)); // return paid at the plain rate, no social benefits
   }
-  const fixedHours = fixedWeeklyHours(taxProfile);
+  // A bounded fixed pay (fixedPayEnd) only replaces the weeks of its period; the other weeks are paid from the jobs.
+  const fixedHours = !payWeekDate || isFixedPayWeek(taxProfile, fixedPayWeekEndOf(payWeekDate)) ? fixedWeeklyHours(taxProfile) : 0;
   if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate });
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60, returnNbHours = retNb / 60;
 
