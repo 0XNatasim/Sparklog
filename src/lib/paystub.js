@@ -6,6 +6,7 @@
 
 import { formatHM } from "./time";
 import { hourlyLinesVacation } from "./payroll-closing";
+import { sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
 const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -82,10 +83,25 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const gainsRQAP = cash + vac;
   const gainsAE = pay.eiExempt ? 0 : gainsRQAP; // not insurable for EI (> 40 % of the voting shares)
 
+  // A week split by sector (pay.sectors): the base-rate lines once per sector, at the rate of that sector.
+  const bySector = pay.fixedPay ? [] : sectorBaseLines(pay.sectors);
+  const baseGains = bySector.length
+    ? bySector.flatMap((l) => {
+      const tag = ` — ${SECTOR_LINE_LABEL[l.sector] || l.sector}`;
+      return [
+        { label: `Salaire régulier fixe${tag}`, unit: l.regularHours, taux: l.rate, montant: l.regularBase },
+        l.ot150Hours ? { label: `Temps et demi${tag}`, unit: l.ot150Hours, taux: l.rate * 1.5, montant: l.ot150 } : null,
+        l.ot200Hours ? { label: `Temps double${tag}`, unit: l.ot200Hours, taux: l.rate * 2, montant: l.ot200 } : null,
+        l.returnNbHours ? { label: `Temps de retour (sans avantages)${tag}`, unit: l.returnNbHours, taux: l.rate, montant: l.returnNoBenefit } : null,
+      ];
+    })
+    : [
+      { label: "Salaire régulier fixe", unit: regHrs, taux: base, montant: regHrs * base },
+      { label: "Temps et demi", unit: n(pay.ot150Hours), taux: base * 1.5, montant: n(pay.ot150Hours) * base * 1.5 },
+      { label: "Temps double", unit: n(pay.ot200Hours), taux: base * 2, montant: n(pay.ot200Hours) * base * 2 },
+    ];
   const gains = [
-    { label: "Salaire régulier fixe", unit: regHrs, taux: base, montant: regHrs * base },
-    { label: "Temps et demi", unit: n(pay.ot150Hours), taux: base * 1.5, montant: n(pay.ot150Hours) * base * 1.5 },
-    { label: "Temps double", unit: n(pay.ot200Hours), taux: base * 2, montant: n(pay.ot200Hours) * base * 2 },
+    ...baseGains,
     prem ? { label: "Prime chef d'équipe", unit: regHrs, taux: prem, montant: regHrs * prem } : null,
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
     safety ? { label: "Équipement de sécurité", unit: hours, taux: safety / (hours || 1), montant: safety } : null,

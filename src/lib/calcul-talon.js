@@ -1,7 +1,7 @@
 // A week validated through « Comptabiliser » in Calcul, rebuilt in the employer's stub layout
 // ({ header, transactions[], sommaire[] }, the same shape as an imported talon) so the Talons tab can
 // show exactly what Calcul computed instead of recalculating from the approved jobs. Pure.
-import { printedPayLines } from "../payroll/earnings";
+import { printedPayLines, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 import { printedBaseGains } from "../payroll/base-gains";
 import { getRules } from "../payroll/rules/index";
 import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
@@ -95,12 +95,29 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
   const phone = n(reimb.phone);
   const phoneUnits = phone > 0 && Math.abs(phone / 7 - Math.round(phone / 7)) < 1e-9 ? Math.round(phone / 7) : 1;
   const tx = (description, unite, taux, montant) => ({ description, unite, taux, montant: round2(montant) });
+  // A week split by sector (pay.sectors): the base-rate lines once per sector, at the rate of that sector.
+  // Majored rate printed in whole cents, half a cent up (same as printedPayLines).
+  const rateCents = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
+  const bySector = pay.fixedPay ? [] : sectorBaseLines(pay.sectors);
+  const baseLines = bySector.length
+    ? bySector.flatMap((l) => {
+      const tag = ` — ${SECTOR_LINE_LABEL[l.sector] || l.sector}`;
+      return [
+        l.regularHours ? tx(`Salaire régulier fixe${tag}`, l.regularHours, l.rate, l.regularBase) : null,
+        l.ot150Hours ? tx(`Temps et demi${tag}`, l.ot150Hours, rateCents(l.rate * 1.5), l.ot150) : null,
+        l.ot200Hours ? tx(`Temps double${tag}`, l.ot200Hours, rateCents(l.rate * 2), l.ot200) : null,
+        l.returnNbHours ? tx(`Temps de retour (sans avantages)${tag}`, l.returnNbHours, l.rate, l.returnNoBenefit) : null,
+      ];
+    })
+    : [
+      // Fixed weekly pay prints its hours on a single « Régulier à taux horaire » line (stub D0038-0002).
+      pay.fixedPay ? null : tx("Salaire régulier fixe", n(pay.regularHours), base, lines.regularBase),
+      pay.fixedPay ? null : tx("Temps et demi", n(pay.ot150Hours) || null, round2(base * 1.5), lines.ot150),
+      pay.fixedPay ? null : tx("Temps double", n(pay.ot200Hours) || null, round2(base * 2), lines.ot200),
+      n(pay.returnNbHours) ? tx("Temps de retour (sans avantages)", n(pay.returnNbHours), base, lines.returnNoBenefit) : null,
+    ];
   const transactions = [
-    // Fixed weekly pay prints its hours on a single « Régulier à taux horaire » line (stub D0038-0002).
-    pay.fixedPay ? null : tx("Salaire régulier fixe", n(pay.regularHours), base, lines.regularBase),
-    pay.fixedPay ? null : tx("Temps et demi", n(pay.ot150Hours) || null, round2(base * 1.5), lines.ot150),
-    pay.fixedPay ? null : tx("Temps double", n(pay.ot200Hours) || null, round2(base * 2), lines.ot200),
-    n(pay.returnNbHours) ? tx("Temps de retour (sans avantages)", n(pay.returnNbHours), base, lines.returnNoBenefit) : null,
+    ...baseLines,
     ccq && n(ccq.safetyEquipment) ? tx("Équipement de sécurité", null, 0.8, ccq.safetyEquipment) : null,
     n(reimb.km) ? tx("Indemnité utilisation véhicule", n(pay.km), n(pay.kmRate), reimb.km) : null,
     n(reimb.other) ? tx("Autre revenu non imposable (à verser)", 1, n(reimb.other), reimb.other) : null,

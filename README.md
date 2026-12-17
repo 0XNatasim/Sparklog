@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.420 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.421 (2026-12-16).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.421 — Talon paid per CCQ sector.** A sheet marked industrial, residential or civil engineering is paid on the talon at the CCQ rate of its sector (one line per sector); benefits, pension, MÉDIC and union dues still follow the IC rules, so such a talon is always flagged for review. Rates of the 4 sectors are synced daily. CCQ taxable-benefit tables and CCQ page links added to `sources/`.
 - **V2.4.420 — Multi-sector pay by apprenticeship level.** The per-sector rate follows the employee's level (apprentice periods 1–4 and journeyman), now tested for every level against the CCQ's public rates; majored (1.5× / 2×) rates are rounded to the cent half-up like the CCQ publishes them (residential apprentice 1: 35.90, not 35.89). No IC rate in force changes.
 - **V2.4.419 — Multi-sector payroll engine, phase 3 (tests first, not wired yet).** Engine 2.12.0 reads `jobs.sector` and applies each sector's overtime rule (IC / industriel: 1st weekly overtime hour at 1.5× then 2×, Sunday 2×; résidentiel léger: all overtime at 1.5×; génie civil: all overtime at 2×), with day / week counters cumulative across sectors. `src/payroll/multi-sector.js` pays each sector's hours at that sector's CCQ rate; 16 tests cover spec cases T1–T8 and « dimanche en industriel, semaine en génie civil ». Talons, DAS and the CCQ report still pay every sheet as IC (their queries do not read the sector yet): no pay amount changes. Draft, to be validated (ADR 0001).
 - **V2.4.418 — No stray overtime-proof request.** Opening the form no longer brings back an overtime-proof step left on a previous day, or asked for another entry: it comes back only on the same day, over the same restored entry (day, OT, start, end).

@@ -6,9 +6,12 @@ import { supabase } from "@/supabaseClient";
 import { withTimeout } from "@/lib/utils";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { parseCcqAmount } from "@/lib/ccq-rates";
-import { PAYROLL_RATE_SECTOR, setCcqWageSnapshots } from "@/payroll/ccq-wages";
+import { setCcqWageSnapshots } from "@/payroll/ccq-wages";
+import { CCQ_SECTORS } from "@/lib/ccq-sectors";
 
 const OCCUPATION_ELECTRICIAN = "220";
+// All 4 sectors (V2.4.421): a sheet marked industriel / résidentiel / génie civil is paid at the rate of its sector.
+const RATE_SECTORS = CCQ_SECTORS.map((s) => s.rateSector);
 
 // Rows sorted by date → the first row of each run of the same content, per sector and skill.
 export function changePoints(rows = []) {
@@ -39,7 +42,7 @@ export function regularRatesByAnnex(rawJson) {
 export async function loadCcqWages() {
   const { data: heads, error: headError } = await fetchAllRows(() => supabase.from("ccq_rate_snapshots")
     .select("id, rates_to_date, sector_id, skill_id, content_hash")
-    .eq("occupation_id", OCCUPATION_ELECTRICIAN).eq("sector_id", PAYROLL_RATE_SECTOR).eq("annex_id", "ALL")
+    .eq("occupation_id", OCCUPATION_ELECTRICIAN).in("sector_id", RATE_SECTORS).eq("annex_id", "ALL")
     .order("id"));
   if (headError) throw headError;
   const picked = changePoints(heads || []);

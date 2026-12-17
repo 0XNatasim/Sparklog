@@ -108,3 +108,15 @@ export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours =
     overtime: r2(ot150 + ot200 + ot150Premium + ot200Premium + ot150CcqPremium + ot200CcqPremium),
   };
 }
+
+// The base-rate lines of a week split by sector (pay.sectors, V2.4.421): each sector's hours at its own rate, without
+// premium (the team-leader premium lines are printed once, on the week's hours). [] when the week has no split.
+export function sectorBaseLines(sectors) {
+  if (!Array.isArray(sectors) || !sectors.length) return [];
+  return sectors.map((s) => ({
+    ...s,
+    ...printedPayLines({ regularHours: s.regularHours, ot150Hours: s.ot150Hours, ot200Hours: s.ot200Hours, returnNbHours: s.returnNbHours, baseRate: s.rate }),
+  }));
+}
+
+export const SECTOR_LINE_LABEL = Object.freeze({ IC: "IC", IND: "industriel", RES: "résidentiel", GCV: "génie civil" });

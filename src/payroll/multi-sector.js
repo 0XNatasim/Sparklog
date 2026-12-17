@@ -81,3 +81,47 @@ export function computeSectorPay({ profile, jobs, date, holidayDates = [], round
     reviewReasons,
   };
 }
+
+// ── Talon wiring (V2.4.421) ──────────────────────────────────────────────────────────────────────────
+// The week of a talon split by sector, from the engine entries (each carries its sheet's `sector`).
+// null when every sheet is IC: the talon then keeps its usual single-rate path, unchanged to the cent.
+// `icRate` = the IC base rate the talon already resolved (payrollBaseRate). Another sector takes the CCQ rate of
+// that sector (sectorRateOn); a rate not found falls back to the IC rate and says so (never a guessed amount).
+// `adjustment` (payroll_hour_adjustments, signed minutes) is applied to the IC part, never below 0, and flagged.
+// Returns { sectors: [{ sector, rate, rateSource, rateAsOf, annex, regularHours, ot150Hours, ot200Hours, returnNbHours }],
+//           minutes: { regular, ot50, ot100, returnNoBenefit } (week totals), reviewReasons }.
+export function talonSectorSplit({ entries, profile, date, icRate, adjustment = null, jobs = [] }) {
+  const minutes = sectorMinutes(entries);
+  if (!Object.keys(minutes).some((s) => s !== "IC")) return null;
+  const reviewReasons = [MULTI_SECTOR_REVIEW.draft, MULTI_SECTOR_REVIEW_TALON];
+  if (Object.keys(minutes).length > 1) reviewReasons.push(MULTI_SECTOR_REVIEW.cumul);
+  if (jobs.some((j) => jobSector(j) === "IND" && new Date(`${j.job_date}T12:00:00Z`).getUTCDay() === 6)) reviewReasons.push(MULTI_SECTOR_REVIEW.saturdayInd);
+  if (minutes.RES) reviewReasons.push(MULTI_SECTOR_REVIEW.residential);
+  if (adjustment && ["regularMinutes", "ot15Minutes", "ot20Minutes", "returnMinutes"].some((k) => Number(adjustment[k]))) {
+    const ic = minutes.IC || (minutes.IC = { regular: 0, ot50: 0, ot100: 0, returnNoBenefit: 0 });
+    ic.regular = Math.max(0, ic.regular + (Number(adjustment.regularMinutes) || 0));
+    ic.ot50 = Math.max(0, ic.ot50 + (Number(adjustment.ot15Minutes) || 0));
+    ic.ot100 = Math.max(0, ic.ot100 + (Number(adjustment.ot20Minutes) || 0));
+    ic.returnNoBenefit = Math.max(0, ic.returnNoBenefit + (Number(adjustment.returnMinutes) || 0));
+    reviewReasons.push("Ajustement des heures appliqué à la part institutionnel-commercial de la semaine.");
+  }
+  const totals = { regular: 0, ot50: 0, ot100: 0, returnNoBenefit: 0 };
+  const sectors = SECTOR_ORDER.filter((s) => minutes[s]).map((sector) => {
+    const m = minutes[sector];
+    for (const k of Object.keys(totals)) totals[k] += m[k];
+    let info = { rate: icRate, source: "ic", asOf: null, annex: null };
+    if (sector !== "IC") {
+      const found = sectorRateOn(profile, sector, date);
+      if (found.rate == null) reviewReasons.push(`Taux CCQ introuvable pour le secteur ${sector} (annexe ${found.annex}, ${date || "date inconnue"}) : taux de l'institutionnel-commercial utilisé.`);
+      else info = found;
+      if (found.rate == null) info = { ...info, annex: found.annex };
+    }
+    return {
+      sector, rate: info.rate, rateSource: info.source, rateAsOf: info.asOf, annex: info.annex,
+      regularHours: m.regular / 60, ot150Hours: m.ot50 / 60, ot200Hours: m.ot100 / 60, returnNbHours: m.returnNoBenefit / 60,
+    };
+  });
+  return { sectors, minutes: totals, reviewReasons };
+}
+
+export const MULTI_SECTOR_REVIEW_TALON = "Semaine avec un secteur autre que l'institutionnel-commercial : chaque fiche est payée au taux CCQ de son secteur, mais avantage imposable, avantages sociaux, retraite, MÉDIC et cotisation syndicale suivent encore les règles de l'IC (au taux moyen de la semaine).";

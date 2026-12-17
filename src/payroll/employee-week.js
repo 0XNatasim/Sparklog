@@ -13,7 +13,8 @@ import { computeCcqBenefits, computeCcqLevies, vacationableWage, employeePension
 import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
-import { printedPayLines } from "./earnings.js";
+import { printedPayLines, sectorBaseLines } from "./earnings.js";
+import { talonSectorSplit } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
@@ -102,7 +103,11 @@ export function weekCongesIndemnity({ profile, jobs, messierMethod = false, holi
     ccqPremium: Number(profile?.team_leader_premium_ccq) || 0,
     premiumOnOvertime: Boolean(profile?.team_leader_premium_overtime),
   });
-  const wageBase = vacationableWage({ hours: regularHours + ot150Hours + ot200Hours, hourlyWage: base, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours })
+  // A week with a sheet outside the IC: each sector's hours at the rate of its sector (same as the talon).
+  const split = talonSectorSplit({ entries, profile, date: weekDate, icRate: base, jobs: jobs || [] });
+  const wageBase = (split
+    ? split.sectors.reduce((sum, l) => sum + vacationableWage({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, hourlyWage: l.rate, overtime150Hours: l.ot150Hours, overtime200Hours: l.ot200Hours }), 0)
+    : vacationableWage({ hours: regularHours + ot150Hours + ot200Hours, hourlyWage: base, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours }))
     + printed.ccqPremiumPay;
   const r2 = (x) => Math.round(x * 100) / 100;
   const total = r2(wageBase * CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate);
@@ -158,9 +163,15 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
     retNb += e.returnNoBenefitMinutes; totalKm += e.totalKm;
   }
+  // A week with a sheet outside the IC (jobs.sector, V2.4.421): each sector's hours at its own CCQ rate. All-IC week = null,
+  // and the talon below is exactly the single-rate one.
+  const split = talonSectorSplit({ entries, profile, date: payWeekDate, icRate: base, adjustment: hourAdjustment, jobs: jobs || [] });
+  if (split) {
+    regMin = split.minutes.regular; ot50 = split.minutes.ot50; ot100 = split.minutes.ot100; retNb = split.minutes.returnNoBenefit;
+  }
   // Owner adjustment of the week (payroll_hour_adjustments): signed minutes added to / removed from each rate (and from the return paid
   // without benefits), never below 0.
-  if (hourAdjustment) {
+  if (hourAdjustment && !split) {
     regMin = Math.max(0, regMin + (Number(hourAdjustment.regularMinutes) || 0));
     ot50 = Math.max(0, ot50 + (Number(hourAdjustment.ot15Minutes) || 0));
     ot100 = Math.max(0, ot100 + (Number(hourAdjustment.ot20Minutes) || 0));
@@ -174,20 +185,36 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     regularHours, baseRate: base, rateSource: rateInfo.source, rateAsOf: rateInfo.asOf, premium: prem, ccqPremium, premiumOnOvertime, ot150Hours, ot200Hours, returnNbHours,
     km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0, eiExempt: Boolean(taxProfile?.eiExempt),
     rrqExempt: Boolean(taxProfile?.rrqExempt),
+    ...(split ? { sectors: split.sectors } : {}),
   };
 
   const earnings = [];
-  const printed = printedPayLines({ regularHours, ot150Hours, ot200Hours, returnNbHours, baseRate: base, premium: prem, ccqPremium, premiumOnOvertime });
-  const regular = printed.regular;
-  const overtime = printed.overtime;
-  const returnNoBenefit = printed.returnNoBenefit; // base rate, no premium, no social benefits
+  const printed = printedPayLines({ regularHours, ot150Hours, ot200Hours, returnNbHours, baseRate: split ? 0 : base, premium: prem, ccqPremium, premiumOnOvertime });
+  let regular = printed.regular;
+  let overtime = printed.overtime;
+  let returnNoBenefit = printed.returnNoBenefit; // base rate, no premium, no social benefits
+  // Wage the 13 % and the prélèvement are computed on, as an hourly rate: the base rate, or for a split week the
+  // average that gives Σ (hours × multiplier × rate of the sector) exactly.
+  let levyWage = base;
+  if (split) {
+    const c2 = (x) => Math.round(x * 100) / 100;
+    const lines = sectorBaseLines(split.sectors);
+    let vacWage = 0, weighted = 0;
+    for (const l of lines) {
+      regular += l.regularBase; overtime += l.ot150 + l.ot200; returnNoBenefit += l.returnNoBenefit;
+      vacWage += vacationableWage({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, hourlyWage: l.rate, overtime150Hours: l.ot150Hours, overtime200Hours: l.ot200Hours });
+      weighted += l.regularHours + 1.5 * l.ot150Hours + 2 * l.ot200Hours;
+    }
+    regular = c2(regular); overtime = c2(overtime); returnNoBenefit = c2(returnNoBenefit);
+    if (weighted > 0) levyWage = vacWage / weighted;
+  }
   if (regular) earnings.push({ type: "regular", amount: regular });
   if (overtime) earnings.push({ type: "overtime", amount: overtime });
   if (returnNoBenefit) earnings.push({ type: "regular", amount: returnNoBenefit });
 
   const totalHours = regularHours + ot150Hours + ot200Hours;
   const levies = computeCcqLevies({
-    hours: totalHours, hourlyWage: base, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
+    hours: totalHours, hourlyWage: levyWage, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
     vacationHolidaySickRate: CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate,
     ccqPremiumPay: printed.ccqPremiumPay,
     date: payWeekDate,
@@ -196,7 +223,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const ccqAmounts = computeCcqBenefits({
     hours: totalHours,
     safetyEquipmentHours: totalHours, // worked hours only: return time without social benefits gets no safety equipment (owner decision 2026-11-28)
-    hourlyWage: base,
+    hourlyWage: levyWage,
     overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
     employeePensionRate: pensionRate,
     union, level: status,
@@ -215,9 +242,15 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const safety = ccqAmounts.safetyEquipment || 0;
   const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, safety, total: kmReimb + phoneReimb + storageReimb + safety };
 
-  const result = withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo);
+  const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo), split);
 
   return { result, ccqAmounts, reimb, pay, hours: { regularHours, ot150Hours, ot200Hours, returnNbHours, totalKm, totalHours } };
+}
+
+// A week split by sector is always « à réviser » (draft rules, ADR 0001), with the open points of the spec.
+function withSectorReview(result, split) {
+  if (!split) return result;
+  return { ...result, requiresReview: true, reviewReasons: [...(result.reviewReasons || []), ...split.reviewReasons] };
 }
 
 // A CCQ employee whose CCQ rate is unknown for the week is paid at the profile's rate, and the talon says so.
