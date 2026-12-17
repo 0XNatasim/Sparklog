@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { hasShortfall, installedCount, shortfallGap, validMissing, isCancelledBooking, isEmptyProductList, parseWorkOrderItems, shortfallUnanswered, uncountedProducts } from "@/lib/work-order-items";
+import { hasShortfall, installedCount, parseMissing, validMissing, isCancelledBooking, isEmptyProductList, parseWorkOrderItems, shortfallUnanswered, uncountedProducts } from "@/lib/work-order-items";
 
 // First step of Auto-fill for an employee with the « produits installés » option (0181): how to take the capture of
 // the Field Service « Items » tab, with an example; then the products read, shown as read (« fait / prévu », a listed
@@ -64,10 +65,10 @@ function ItemsSteps({ t, extractText, ot, initial, onDone }) {
   // Fewer installed than planned (« 9/10 »): the employee says whether a product could not be scanned (owner, 2026-12-16).
   const unanswered = shortfallUnanswered(items);
   const blocked = unknown || uncounted.length > 0 || unanswered;
-  // « sync »: how many are missing (1 to planned − done); only one possible = chosen at once.
+  // « sync »: the employee types how many are missing (box, empty at first; may exceed planned − done).
   const answer = (index, shortfall) => setItems((list) => list.map((item, i) => (i !== index ? item
-    : { ...item, shortfall, missing: shortfall === "sync" && shortfallGap(item) === 1 ? 1 : null })));
-  const setMissing = (index, missing) => setItems((list) => list.map((item, i) => (i === index ? { ...item, missing } : item)));
+    : { ...item, shortfall, missing: null, missingText: "" })));
+  const setMissing = (index, text) => setItems((list) => list.map((item, i) => (i === index ? { ...item, missingText: text, missing: parseMissing(text) } : item)));
   const otNumber = String(ot || "").trim();
   const finish = () => { if (!blocked) onDone({ items, fromCapture: true, file }); };
 
@@ -154,14 +155,11 @@ function ItemsSteps({ t, extractText, ot, initial, onDone }) {
                         <Button type="button" size="sm" variant={item.shortfall === "sync" ? "default" : "outline"} aria-pressed={item.shortfall === "sync"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "sync")}>{t("items.shortfallSync")}</Button>
                         <Button type="button" size="sm" variant={item.shortfall === "ok" ? "default" : "outline"} aria-pressed={item.shortfall === "ok"} className="h-auto whitespace-normal py-1.5 text-xs" onClick={() => answer(index, "ok")}>{t("items.shortfallOk")}</Button>
                       </div>
-                      {item.shortfall === "sync" && shortfallGap(item) >= 1 && (
+                      {item.shortfall === "sync" && (
                         <div className="space-y-1">
-                          <p className="text-xs font-medium">{t("items.missingQuestion")}</p>
-                          <div className="flex flex-wrap gap-1" role="group" aria-label={t("items.missingQuestion")}>
-                            {Array.from({ length: shortfallGap(item) }, (_, k) => k + 1).map((n) => (
-                              <Button key={n} type="button" size="sm" variant={item.missing === n ? "default" : "outline"} aria-pressed={item.missing === n} className="h-7 min-w-8 px-2 text-xs" onClick={() => setMissing(index, n)}>{n}</Button>
-                            ))}
-                          </div>
+                          <label htmlFor={`items-missing-${index}`} className="block text-xs font-medium">{t("items.missingQuestion")}</label>
+                          <Input id={`items-missing-${index}`} type="number" inputMode="numeric" min={1} max={999} step={1} className="h-8 w-24 text-sm"
+                            value={item.missingText ?? (item.missing ?? "")} onChange={(e) => setMissing(index, e.target.value)} />
                         </div>
                       )}
                       {item.shortfall === "sync" && validMissing(item) && (

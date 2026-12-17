@@ -51,16 +51,20 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
     expect(screen.getByText(t("items.shortfallBlock"))).toBeTruthy();
     fireEvent.click(screen.getByText("Oui, erreur de synchronisation"));
-    // Only one can be missing: chosen at once (still shown), counted in the total (owner, 2026-12-17), and the
-    // message says what to text (OT + total installed).
-    expect(screen.getByText(t("items.missingQuestion"))).toBeTruthy();
-    expect(screen.getByRole("button", { name: "1" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(t("items.total", { count: 11 }))).toBeTruthy();
-    expect(screen.getByText(/Textez un contremaître avec le numéro d'OT et la quantité TOTALE installée \(10 × /)).toBeTruthy();
+    // The employee types how many are missing (owner, 2026-12-17: « ça pourrait être 2 »): empty at first, may
+    // exceed planned − done, counted in the total, and the message says what to text (OT + total installed).
+    const box = screen.getByLabelText(t("items.missingQuestion"));
+    expect(box.value).toBe("");
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "0" } });
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "2" } });
+    expect(screen.getByText(t("items.total", { count: 12 }))).toBeTruthy();
+    expect(screen.getByText(/Textez un contremaître avec le numéro d'OT et la quantité TOTALE installée \(11 × /)).toBeTruthy();
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
       items: [
-        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync", missing: 1 }),
+        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync", missing: 2 }),
         expect.not.objectContaining({ shortfall: expect.anything() }),
       ],
     }));
@@ -79,13 +83,12 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getAllByText(t("items.missingQuestion"))).toHaveLength(2);
     const continuer = screen.getByText("Continuer").closest("button");
     expect(continuer.disabled).toBe(true);
-    const groups = screen.getAllByRole("group", { name: t("items.missingQuestion") });
-    expect(groups[0].querySelectorAll("button")).toHaveLength(3);
-    expect(groups[1].querySelectorAll("button")).toHaveLength(2);
-    fireEvent.click(groups[0].querySelectorAll("button")[1]);
+    const boxes = screen.getAllByLabelText(t("items.missingQuestion"));
+    expect(boxes).toHaveLength(2);
+    fireEvent.change(boxes[0], { target: { value: "2" } });
     expect(continuer.disabled).toBe(true);
     expect(screen.getByText(/Textez un contremaître avec l'OT 265000 et la quantité TOTALE installée \(2 × /)).toBeTruthy();
-    fireEvent.click(groups[1].querySelectorAll("button")[1]);
+    fireEvent.change(boxes[1], { target: { value: "2" } });
     expect(continuer.disabled).toBe(false);
     fireEvent.click(continuer);
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
