@@ -59,4 +59,15 @@ describe("tax profile (same row as Paramètres › TD1)", () => {
     expect(taxProfileUpsert({ ...row, fixed_weekly_hours: "90", fixed_pay_start: "2026-10-04" }).error).toBe("payrollSettings.invalid");
     expect(taxProfileUpsert({ ...row, fixed_weekly_hours: "40" }).error).toBe("payrollSettings.fixedStartRequired");
   });
+
+  it("keeps an optional end for the fixed pay, never before its start, and omits it when none was ever set", () => {
+    const row = taxFormRow(profile, {});
+    expect(row.fixed_pay_end).toBe("");
+    expect(taxProfileUpsert({ ...row, fixed_weekly_hours: "40", fixed_pay_start: "2026-12-20" }).payload).not.toHaveProperty("fixed_pay_end");
+    expect(taxProfileUpsert({ ...row, fixed_weekly_hours: "40", fixed_pay_start: "2026-12-20", fixed_pay_end: "2027-01-02" }).payload.fixed_pay_end).toBe("2027-01-02");
+    expect(taxProfileUpsert({ ...row, fixed_weekly_hours: "40", fixed_pay_start: "2026-12-20", fixed_pay_end: "2026-12-19" }).error).toBe("payrollSettings.fixedEndBeforeStart");
+    // An end already saved and now cleared is sent as null (no end).
+    const saved = taxFormRow(profile, { fixed_weekly_hours: 40, fixed_pay_start: "2026-12-20", fixed_pay_end: "2027-01-02" });
+    expect(taxProfileUpsert({ ...saved, fixed_pay_end: "" }).payload.fixed_pay_end).toBeNull();
+  });
 });

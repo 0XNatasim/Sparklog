@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.429).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.430).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -9,6 +9,8 @@
 ### À faire maintenant (par vous)
 
 
+- [ ] **Migration 0187** (V2.4.430) : à appliquer dans le SQL Editor **avant de fusionner**. Sans elle, la case « Jusqu'au » de la paie fixe ne s'enregistre pas (le reste de la fiche s'enregistre).
+- [ ] **Paie de vacances hors CCQ** (V2.4.430) : faire confirmer par le comptable ou l'AECQ qu'on peut verser une paie fixe à un salarié de la construction pendant le congé (l'indemnité de vacances CCQ est déjà versée). Ensuite, dans sa fiche › Impôts : heures fixes, « Paie fixe depuis le » et « Jusqu'au ».
 - [ ] **Migration 0186** (V2.4.429) : à appliquer dans le SQL Editor **avant de fusionner**. Sans elle, un nombre manquant plus grand que l'écart (ex. 2 sur un « 9/10 ») est refusé à l'enregistrement.
 - [ ] **Migration 0184** (V2.4.426) : à appliquer dans le SQL Editor de Supabase. Sans elle, les journées rouvertes restent ouvertes jusqu'à ce qu'on les referme à la main.
 
@@ -43,6 +45,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.430 — Paie fixe avec une date de fin.** Dans la fiche d'un employé › Impôts (ou Configuration › Paramètres › Paie), la paie fixe a une case « Jusqu'au ». Entre « depuis le » et « jusqu'au », la personne est payée les heures fixes à son taux de profil, sans avantages CCQ ni 13 %, même sans fiche ; après, on revient à la paie selon les fiches. Vide = sans fin (comme avant). Sert à payer un congé hors CCQ.
 - 🟢 **V2.4.429 — Case pour le nombre manquant.** Après « erreur de synchronisation », l'employé **tape** combien de produits manquent dans une case (vide au départ, de 1 à 999), au lieu de choisir un bouton : ça peut être plus que l'écart lu (ex. 2 sur un « 9/10 »). Le total et le message au contremaître suivent le chiffre tapé.
 - 🟢 **V2.4.428 — Les manquants comptent.** Quand l'employé répond « erreur de synchronisation » et dit combien manquent, ces produits sont maintenant **ajoutés à la quantité installée** partout dans Sparklog (total de la fenêtre, pastille de la fiche, Inventaire › Appareils installés et Comparaison, Statistiques), pour que ça balance. La question « Combien manquent ? » s'affiche aussi quand un seul peut manquer (déjà choisi). La quantité lue sur la capture reste telle quelle à côté (ex. « 9 +1/10 »). Migration 0185 appliquée le 2026-12-17.
 - 🟢 **V2.4.427 — Moins de produits que prévu.** Sur la capture Items, un produit qui a moins d'installés que prévu (barre grise « 9/10 », ou « 0/1 ») pose maintenant une question à l'employé : **« Oui, erreur de synchronisation »** (un produit n'a pas pu être scanné) ou **« Non, le compte est bon »**. Avec « Oui », Sparklog demande aussi **combien manquent** (pour chaque appareil différent), puis dit : « Textez un contremaître avec l'OT et la quantité TOTALE installée : il ajoutera le produit manquant. » « Continuer » reste bloqué tant qu'il n'a pas répondu. Dans Inventaire › Appareils installés, la fiche montre « erreur de synchronisation : n à ajouter » sous le produit. Les quantités ne changent jamais (lues sur la capture).
