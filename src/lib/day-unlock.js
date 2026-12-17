@@ -1,5 +1,6 @@
 // Reopen one employee's day (job_entry_unlocks): the same rows as Temps › Débloquer journée, À traiter and Équipe en
-// direct. A row with unlocked_until null lets the employee enter or edit that day until a manager removes it
+// direct. A row with unlocked_until null lets the employee enter or edit that day until a manager removes it, or until
+// 00:01 Montréal the next night (close_reopened_days, migration 0184)
 // (enforce_job_entry_window skips the deadline and the holiday block). Jobs already submitted that day stay
 // submitted: return_job_for_correction sends them back (submitted + locked → updated), never without a question.
 
