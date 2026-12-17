@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { costsByEmployee, openingLookup, taxYearsFor, weekEndOf, weeklyCosts } from "./employer-cost";
+import { costsByEmployee, openingLookup, payrollWeekCost, taxYearsFor, weekEndOf, weeklyCosts } from "./employer-cost";
+import { setCcqWageSnapshots } from "@/payroll/ccq-wages.js";
 import { buildWeeklyReport } from "./weekly-report";
 import { periodsFromWeeklyCosts } from "./period-costs";
 
@@ -106,5 +107,27 @@ describe("opening YTD (same as the printed summary)", () => {
     expect(taxYearsFor("2026-10-01", "2026-10-25")).toEqual([2026]);
     expect(weekEndOf("2026-10-25")).toBe("2026-10-31");
     expect(weekEndOf("2026-10-31")).toBe("2026-10-31");
+  });
+});
+
+// V2.4.424 : Coûts lit le secteur de la fiche, donc une fiche hors IC est coûtée au taux CCQ de son secteur, comme le talon.
+describe("payrollWeekCost avec une fiche résidentielle", () => {
+  const SNAPS = [
+    { date: "2026-06-19", sector: "C", skill: "6", rates: { C3: 50.79 } },
+    { date: "2026-06-19", sector: "D", skill: "6", rates: { R: 47.85 } },
+  ];
+  const days = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
+  const week = (lastSector) => days.map((d, i) => ({ ...job(`s${i}`, "a", d, "07:00", "15:00", 0), sector: i === 4 ? lastSector : "IC" }));
+
+  it("le salaire suit le taux du secteur de chaque fiche", () => {
+    setCcqWageSnapshots(SNAPS);
+    try {
+      const ic = payrollWeekCost({ profile: alice, jobs: week("IC"), weekStart: "2026-12-06", employer });
+      const res = payrollWeekCost({ profile: alice, jobs: week("RES"), weekStart: "2026-12-06", employer });
+      expect(ic.salary).toBeCloseTo(40 * 50.79, 6);
+      expect(res.salary).toBeCloseTo(32 * 50.79 + 8 * 47.85, 6);
+    } finally {
+      setCcqWageSnapshots([]);
+    }
   });
 });

@@ -361,7 +361,7 @@ export default function PayrollEngineTester({ messier = false }) {
     const [{ data: jobRows }, counters] = await Promise.all([
       supabase
         .from("jobs")
-        .select("id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes")
+        .select("id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector")
         .eq("user_id", id).gte("job_date", since).order("job_date", { ascending: false }),
       // Each day paid to the nearest 15 minutes, with the employee's running counter.
       loadDayRounding({ userIds: [id], profiles: [{ id, first_trip_unpaid: Boolean(profile?.first_trip_unpaid) }] }),
@@ -384,6 +384,8 @@ export default function PayrollEngineTester({ messier = false }) {
       }
       return {
         key: w.key, start: w.start, end: w.end, weekNo: ccqWeekNumber(w.end),
+        // A sheet in another CCQ sector (V2.4.424): Calcul pays every hour at one base rate (IC), the talon pays per sector.
+        otherSector: w.jobs.some((j) => j.sector && j.sector !== "IC"),
         regularHours: (regMin + retMin) / 60, ot150Hours: ot50 / 60, ot200Hours: ot100 / 60, returnNbHours: retNbMin / 60, km,
       };
     });
@@ -921,6 +923,9 @@ export default function PayrollEngineTester({ messier = false }) {
                   {weekOptions.length === 0 && <option value="" disabled>{t("payroll.weekNone")}</option>}
                 </select>
               </label>
+            )}
+            {selectedWeek && weekOptions.find((o) => o.key === selectedWeek)?.otherSector && (
+              <p role="note" className="mt-2 rounded-md border border-warning bg-warning/10 p-2 text-xs text-warning-foreground">{t("payroll.otherSectorWeek")}</p>
             )}
             {selectedId && !selectedWeek && ledger.length > 0 && (
               <label className="block text-xs sm:col-span-2">

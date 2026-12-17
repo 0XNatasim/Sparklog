@@ -74,9 +74,10 @@ var COLUMNS = [
   ["Zone", "zone"],           // work zone in force on the job's day (frozen by date, migration 0176)
   ["Entrepôt", "warehouse"],  // principal warehouse in force on the job's day
   ["Temps retour (min)", "return_time_minutes"], // billable return time in minutes (0 = no billable return); Stats shows it beside KM retour
+  ["Secteur", "sector"],      // CCQ sector of the sheet: IC, IND, RES or GCV (V2.4.424)
 ];
 // Columns an older row may lack: a re-send fills the empty cell of a row already in the sheet (nothing else is touched).
-var BACKFILL = ["KM retour", "Zone", "Entrepôt", "Temps retour (min)"];
+var BACKFILL = ["KM retour", "Zone", "Entrepôt", "Temps retour (min)", "Secteur"];
 var NUMERIC_BACKFILL = { "KM retour": true, "Temps retour (min)": true };
 
 function doPost(e) {

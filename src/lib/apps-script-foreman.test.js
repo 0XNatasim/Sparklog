@@ -127,3 +127,17 @@ describe("Google script — Temps retour column", () => {
     expect(rows[0]["Temps retour (min)"]).toBe(30);
   });
 });
+
+describe("Google script — Secteur column (V2.4.424)", () => {
+  const job = (id, extra = {}) => row(id, "08:00", "11:00", "3h00", { employee_day_minimum_minutes: 0, ...extra });
+
+  it("writes the CCQ sector of the sheet", () => {
+    const [a] = run([[job("a", { sector: "RES" })]]);
+    expect(a["Secteur"]).toBe("RES");
+  });
+  it("a re-send fills the empty sector of an older row, never overwrites one", () => {
+    const rows = run([[job("a")], [job("a", { sector: "IC" })], [job("a", { sector: "GCV" })]]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]["Secteur"]).toBe("IC");
+  });
+});
