@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.435 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.436 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.436 — Departed employees in the week snapshot.** An employee whose account was paused during the week (departure) is still listed in the week snapshot and in « Download the week » for the weeks they worked; the days after their last day of work are never red.
 - **V2.4.435 — Approve several weeks at once in To do.** Each « Approve week N » button has a checkbox; « Approve selection » approves every checked employee-week after one confirmation (unseen alerts listed), a hundred jobs per call, with progress. « Select all » checks every week shown.
 - **V2.4.434 — 2027 CNT ceiling sourced.** The 106 000 $ labour-standards ceiling is now cited: Act respecting labour standards s. 39.0.1 (7°) points to the maximum yearly insurable earnings of the AIOD Act s. 66, which the CNESST publishes as 106 000 $ for 2027. No figure changes.
 - **V2.4.433 — Approve one employee's whole week in To do.** Each employee card in « À traiter » has an « Approuver la sem. N » button per CCQ week (Sunday → Saturday): it approves every submitted day of that employee in that week, days with an alert included (the confirmation lists the alerts not marked as seen). It replaces « Approuver ses N journées », which mixed weeks and skipped alert days. An employee whose days all have an alert now has a card too.

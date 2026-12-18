@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.435)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.436)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.436 (technique).** Employé en pause absent du snapshot de la semaine (constat du 2026-12-18 : un employé parti le 2026-12-09, `is_paused`, `departure_status = depart_volontaire`, avait des fiches soumises de la semaine 51 dans À traiter mais pas de ligne dans le snapshot). Cause : `buildWeekRows` passait par `liveRoster`, qui écarte tout compte en pause même avec des fiches. `week-rows.js` : la liste = `liveRoster` + les comptes en pause qui ont une fiche (ou une paie fixe) dans la semaine ; `loadWeekData` lit `last_work_date` ; `cell.left` = jour après `last_work_date` ; `WeekSnapshot.isMissing` ne met jamais `left` en rouge. Le téléchargement de la semaine (`downloads-hub.js`) suit. `liveRoster` (Live Crew) inchangé. Aucune migration. Test : `week-rows.test.js`.
 
 **V2.4.435 (technique).** Approuver plusieurs semaines cochées dans À traiter (demande du 2026-12-18 : « une petite boîte à cocher et pouvoir approuver tous ceux sélectionnés, à 60 sinon ça fait beaucoup de clics »). `todo-inbox.js` : `pickedWeeks(employees, keys)` (semaines cochées dans l'ordre de la liste, clés disparues ignorées → `{ weeks, jobIds, people }`). `approve-week.js` : `approveJobs` rend aussi `approvedIds`. `TodoInbox.jsx` : case par semaine (`picked`, Set de `week.key`, `todo.pickWeek`) à côté de « Approuver la sem. N » ; en haut, « Tout cocher / Tout décocher » (`todo.pickAll` / `unpickAll`) et « Approuver la sélection · n semaine(s) » (`approvePicked` : une confirmation `todo.confirm.approvePicked` avec les alertes non « vues » des fiches, 15 au plus + `approvePickedMore`, puis `approveJobs` par paquets de 100 avec `todo.approvingPicked` « n/total », notifications marquées lues, sélection vidée). Arrêt au premier refus (ce qui est approuvé le reste). Aucune migration, aucune fonction Edge. Tests : `todo-inbox.test.js`, `approve-week.test.js`.
 
