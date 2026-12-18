@@ -30,7 +30,7 @@ function foremanDayTopUp(date, jobCount, hours, holidays) {
 // [profiles, jobs, time off, rounding counters, fixed-pay tax profiles] of the Sunday → Saturday week.
 export function loadWeekData(weekStart, weekEnd) {
   return Promise.all([
-      supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
+      supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, show_on_boards, start_date, last_work_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
       // A week holds more than 1000 jobs: one request would silently drop the rest (hours missing on some days), so read it by pages.
       fetchAllRows(() => supabase.from("jobs").select("id, user_id, status, depart, arrivee, fin, job_date, km_total, km_aller, km_retour, overtime_evidence_captured").gte("job_date", weekStart).lte("job_date", weekEnd).order("id")),
       supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", weekEnd).or(`end_date.gte.${weekStart},end_date.is.null`),
@@ -53,7 +53,10 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
     });
     // A new hire whose first day of work is after this week is not listed (0110).
     const fixedIds = [...fixedBy].filter(([, profile]) => isFixedPayWeek(profile, days[6])).map(([id]) => id);
-    const roster = liveRoster(people, { jobUserIds: new Set([...jobs.map((job) => job.user_id), ...fixedIds]), date: days[6] });
+    const workedIds = new Set([...jobs.map((job) => job.user_id), ...fixedIds]);
+    // A paused account (departure during the week) still worked that week: its days are listed (V2.4.436).
+    const listed = new Set(liveRoster(people, { jobUserIds: workedIds, date: days[6] }).map((person) => person.id));
+    const roster = (people || []).filter((person) => listed.has(person.id) || (person.is_paused && workedIds.has(person.id)));
     return roster.map((employee) => {
       const fixedDays = fixedPayDayHours(fixedBy.get(employee.id), days);
       const cells = days.map((date) => {
@@ -87,6 +90,8 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
           foremanTopUp: profileOn(employee, date)?.role === "foreman" && foremanDayTopUp(date, dayJobs.length, hours, holidays),
           // Days before the first day of work: nothing was expected (never « Rien d'entré »).
           notStarted: notStartedOn(employee, date),
+          // Days after the last day of work (departure): nothing is expected either.
+          left: Boolean(employee.last_work_date && date > employee.last_work_date),
           firstDay: employee.start_date === date,
           // Fixed pay (hors CCQ) shown on this day: the week's fixed hours ÷ 5, Monday → Friday.
           fixedHours: fixedDays.get(date) || 0,

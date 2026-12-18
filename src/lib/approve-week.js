@@ -30,13 +30,14 @@ export function chunkJobIds(ids, size = APPROVE_WEEK_CHUNK) {
   return out;
 }
 
-// All the chunks in turn; stops at the first refusal (what was approved stays approved). → { approved, stale }
+// All the chunks in turn; stops at the first refusal (what was approved stays approved). → { approved, stale, approvedIds }
 export async function approveJobs(client, ids, { onProgress } = {}) {
   const { data: session } = await client.auth.getSession();
   const token = session?.session?.access_token;
   if (!token) throw new Error("no_session");
   let approved = 0;
   let stale = 0;
+  const approvedIds = [];
   let done = 0;
   for (const part of chunkJobIds(ids)) {
     const { data, error } = await withTimeout(client.functions.invoke("push_approved_batch", {
@@ -47,9 +48,10 @@ export async function approveJobs(client, ids, { onProgress } = {}) {
     if (data?.ok !== true) throw new Error(data?.error || "approve_failed");
     const outcome = approvalOutcome(data, part);
     approved += outcome.approved.length;
+    approvedIds.push(...outcome.approved);
     stale += outcome.stale.length;
     done += part.length;
     if (onProgress) onProgress(done, ids.length);
   }
-  return { approved, stale };
+  return { approved, stale, approvedIds };
 }
