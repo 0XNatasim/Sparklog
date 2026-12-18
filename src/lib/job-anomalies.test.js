@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isClientOt, mealMissingAnomalies } from "./job-anomalies";
+import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isClientOt, isRedAnomaly, mealMissingAnomalies } from "./job-anomalies";
 
 const job = (id, depart, fin, extra = {}) => ({
   id, user_id: "u1", job_date: "2026-09-24", status: "submitted", ot: "OT-1", depart, fin, km_total: 20, ...extra,
@@ -102,12 +102,40 @@ describe("route checks (same as the Stats tab of the Google Sheet)", () => {
     expect(withRoute("07:10", 5)).toEqual([]); // 60 km/h
   });
   it("does not blame the billable return: its km are not counted in the speed", () => {
-    expect(withRoute("07:30", 40, { km_retour: 33, return_time_minutes: 30 })).toEqual([]);
+    expect(withRoute("07:15", 15, { km_retour: 33, return_time_minutes: 30 })).toEqual([]);
   });
   it("flags an arrival outside Départ → Fin, route without km and km without route", () => {
     expect(types(withRoute("08:00", 3))).toEqual(["arrival_outside"]);
     expect(types(detectJobAnomalies([job("b", "07:00", "10:00", { arrivee: "07:40", km_aller: 0 })]))).toEqual(["route_no_km"]);
     expect(types(detectJobAnomalies([job("c", "07:00", "10:00", { arrivee: "07:00", km_aller: 25 })]))).toEqual(["km_no_route"]);
+  });
+  it("flags in red a job with 0 minute at the client (Arrivée = Fin)", () => {
+    const [zero] = detectJobAnomalies([job("z", "08:00", "08:40", { ot: "270001", arrivee: "08:40", km_aller: 20 })]);
+    expect(zero).toMatchObject({ type: "zero_on_site", ot: "270001", arrivee: "08:40", jobIds: ["z"] });
+    expect(isRedAnomaly(zero)).toBe(true);
+    expect(types(detectJobAnomalies([job("y", "08:00", "08:40", { ot: "270001", arrivee: "08:39", km_aller: 20 })]))).toEqual(["short_on_site"]);
+    // Night job: Fin after midnight, arrival at the same clock time.
+    expect(types(detectJobAnomalies([job("n", "23:00", "00:30", { ot: "270002", arrivee: "00:30", km_aller: 10 })]))).toEqual(["zero_on_site"]);
+    expect(isRedAnomaly({ type: "speed" })).toBe(false);
+  });
+  it("flags a client job under 15 min at the client (orange), not an internal OT", () => {
+    const [short] = detectJobAnomalies([job("s", "08:00", "08:40", { ot: "270003", arrivee: "08:26", km_aller: 10 })]);
+    expect(short).toMatchObject({ type: "short_on_site", ot: "270003", minutes: 14 });
+    expect(isRedAnomaly(short)).toBe(false);
+    expect(types(detectJobAnomalies([job("t", "08:00", "08:40", { ot: "270003", arrivee: "08:25", km_aller: 10 })]))).toEqual([]);
+    expect(types(detectJobAnomalies([job("u", "08:00", "08:40", { ot: "Entrepôt", arrivee: "08:30", km_aller: 10 })]))).toEqual([]);
+  });
+  it("flags « KM sans route » from 5 km", () => {
+    expect(types(detectJobAnomalies([job("k", "07:00", "10:00", { arrivee: "07:00", km_aller: 5 })]))).toEqual(["km_no_route"]);
+    expect(types(detectJobAnomalies([job("l", "07:00", "10:00", { arrivee: "07:00", km_aller: 4 })]))).toEqual([]);
+  });
+  it("checks the billable return: km without minutes, minutes without km, impossible speed", () => {
+    const one = (extra) => types(detectJobAnomalies([job("r", "08:00", "10:00", { arrivee: "08:20", km_aller: 15, ...extra })]));
+    expect(one({ km_retour: 12, return_time_minutes: 0 })).toEqual(["return_km_no_time"]);
+    expect(one({ km_retour: 0, return_time_minutes: 20 })).toEqual(["return_time_no_km"]);
+    const [speed] = detectJobAnomalies([job("r", "08:00", "10:00", { arrivee: "08:20", km_aller: 15, km_retour: 60, return_time_minutes: 20 })]);
+    expect(speed).toMatchObject({ type: "return_speed", speed: 180, km: 60, minutes: 20 });
+    expect(one({ km_retour: 30, return_time_minutes: 20 })).toEqual([]); // 90 km/h
   });
   it("says nothing without an arrival time", () => {
     expect(withRoute(undefined, 99)).toEqual([]);
