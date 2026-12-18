@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.431 (2026-12-17).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.432 (2026-12-17).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,7 +53,8 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
-- **V2.4.431 — Fixed pay shown in the week views.** The week snapshot shows « Admin 8h00 » on Monday → Friday of a fixed-pay week (fixed hours ÷ 5) and « Fixed pay 40h00 (non-CCQ) » under the total, even without any timesheet; Report › Summary lists the fixed-pay week (a dated period is listed even before any job) with the fixed hours as regular. Display only: the pay already came from the fixed pay.
+- **V2.4.432 — Fixed pay shown in the week views.** The week snapshot shows « Admin 8h00 » on Monday → Friday of a fixed-pay week (fixed hours ÷ 5) and « Fixed pay 40h00 (non-CCQ) » under the total, even without any timesheet; Report › Summary lists the fixed-pay week (a dated period is listed even before any job) with the fixed hours as regular. Display only: the pay already came from the fixed pay.
+- **V2.4.431 — Items capture in English.** Some Field Service versions show « Booking Status » and « No data available. »: an empty « Produits » list on such a capture now passes too (the employee confirms « Oui, rien d'installé »), and « Canceled » counts as a cancelled booking.
 - **V2.4.430 — Fixed pay with an end date.** Fixed weekly pay (employee card › Taxes, or Settings › Payroll) gets an optional « Until » date: the week holding it is the last paid at the fixed hours (profile rate, no CCQ benefits, levies or 13 %), then the week is paid from the timesheets again. Used to pay a CCQ employee a bounded period outside the CCQ layer (e.g. the construction winter holiday). Migration 0187.
 - **V2.4.429 — Missing count typed.** After « synchronisation error », the employee types how many products are missing in a box (empty at first, 1 to 999, may be more than planned − installed) instead of choosing a button. Needs migration 0186.
 - **V2.4.428 — Missing products counted.** When the employee answers « synchronisation error » and says how many are missing, those are now added to the installed quantity everywhere in Sparklog (dialog total, job card badge, Inventaire › Installed devices and Comparison, Statistiques). The question « How many are missing? » also shows when only one can be missing (already chosen). The quantity read on the capture is kept as is.

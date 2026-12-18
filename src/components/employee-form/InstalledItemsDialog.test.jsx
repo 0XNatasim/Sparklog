@@ -122,8 +122,18 @@ describe("InstalledItemsDialog", () => {
     const done = "OT-123456\nRéservation\nInspections et appareils\nNotes et signature\nStatut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES\nDéplacement appel de service\n1 - 1 sur 1\nPage 1";
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
     pick(container);
-    await waitFor(() => expect(screen.getByText("Aucun produit sur cette fiche.")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continuer"));
+    await waitFor(() => expect(screen.getByText("Aucun produit installé sur cette fiche : c'est bon ?")).toBeTruthy());
+    fireEvent.click(screen.getByText("Oui, rien d'installé"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("asks to confirm an empty list on an English Field Service screen (owner capture 2026-12-17)", async () => {
+    const onDone = vi.fn();
+    const done = "OT-277077\nRéservation\nGénéral Items Notes / Signature\nBooking Status*\nTerminé\nProduits\nNo data available.\nInformation interaction de soutien\nInformation sur la plainte";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit installé sur cette fiche : c'est bon ?")).toBeTruthy());
+    fireEvent.click(screen.getByText("Oui, rien d'installé"));
     expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
   });
 
