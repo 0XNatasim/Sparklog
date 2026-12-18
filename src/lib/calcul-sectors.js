@@ -1,0 +1,82 @@
+// Calcul (PayrollEngineTester) week split by CCQ sector (V2.4.425): same arithmetic as the talon
+// (computeEmployeeWeekTalon, src/payroll/employee-week.js) so a test in Calcul gives the talon's amounts.
+// A row = { sector, rate, regularHours, ot150Hours, ot200Hours, returnNbHours, benefits }; the IC row always
+// takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.
+import { printedPayLines, sectorBaseLines } from "../payroll/earnings.js";
+import { vacationableWage } from "../payroll/ccq-benefits.js";
+import { SECTOR_ORDER, sectorBenefitsOn, sectorRateOn } from "../payroll/multi-sector.js";
+
+const n = (v) => Number(v) || 0;
+const c2 = (x) => Math.round(x * 100) / 100;
+const HOUR_KEYS = ["regularHours", "ot150Hours", "ot200Hours", "returnNbHours"];
+
+export function hasOtherSector(rows) {
+  return Array.isArray(rows) && rows.some((r) => r && r.sector && r.sector !== "IC");
+}
+
+// Rows with the IC row's rate = the typed base rate (empty when every row is IC).
+export function calculSectorRows(pay) {
+  const rows = Array.isArray(pay?.sectors) ? pay.sectors : [];
+  if (!hasOtherSector(rows)) return [];
+  const base = n(pay.baseRate);
+  return rows.map((r) => {
+    const row = { ...r, rate: r.sector === "IC" ? base : n(r.rate) };
+    for (const k of HOUR_KEYS) row[k] = n(r[k]);
+    return row;
+  });
+}
+
+// Week totals of the rows (the hours fields of Calcul when the week is split).
+export function sectorHourTotals(rows) {
+  const out = { regularHours: 0, ot150Hours: 0, ot200Hours: 0, returnNbHours: 0 };
+  for (const r of rows || []) for (const k of HOUR_KEYS) out[k] += n(r[k]);
+  for (const k of HOUR_KEYS) out[k] = Math.round(out[k] * 100) / 100;
+  return out;
+}
+
+// A new row for `sector`: its CCQ rate and benefits on `date` (null = not found, typed by hand; never guessed).
+export function newSectorRow(profile, sector, date) {
+  const found = sector === "IC" ? { rate: null } : sectorRateOn(profile || {}, sector, date);
+  return {
+    sector, rate: found.rate ?? "", regularHours: 0, ot150Hours: 0, ot200Hours: 0, returnNbHours: 0,
+    benefits: sector === "IC" ? null : sectorBenefitsOn(profile || {}, sector, date),
+  };
+}
+
+// Rows in the usual order (IC, IND, RES, GCV), one per sector.
+export function sortSectorRows(rows) {
+  return [...(rows || [])].sort((a, b) => SECTOR_ORDER.indexOf(a.sector) - SECTOR_ORDER.indexOf(b.sector));
+}
+
+// Earnings of the Calcul week. Split week: base-rate lines per sector at the sector's rate, team-leader premiums on
+// the week's hours, 13 % / prélèvement on the average wage actually earned (levyWage), benefits of each non-IC
+// sector from the CCQ (sectorParts). Single-rate week: exactly printedPayLines as before.
+export function calculWeekEarnings(pay) {
+  const base = n(pay?.baseRate);
+  const rows = calculSectorRows(pay);
+  const common = {
+    regularHours: n(pay?.regularHours), ot150Hours: n(pay?.ot150Hours), ot200Hours: n(pay?.ot200Hours), returnNbHours: n(pay?.returnNbHours),
+    premium: n(pay?.premium), ccqPremium: n(pay?.ccqPremium), premiumOnOvertime: Boolean(pay?.premiumOnOvertime),
+  };
+  if (!rows.length) {
+    const printed = printedPayLines({ ...pay, ...common, baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base });
+    return { printed, regular: printed.regular, overtime: printed.overtime, returnNoBenefit: printed.returnNoBenefit, baseOnly: printed.baseOnly, levyWage: base, sectorParts: [], split: false };
+  }
+  const totals = sectorHourTotals(rows);
+  const printed = printedPayLines({ ...common, ...totals, baseRate: 0 }); // premiums only
+  let regular = printed.regular, overtime = printed.overtime, returnNoBenefit = printed.returnNoBenefit;
+  let vacWage = 0, weighted = 0;
+  for (const l of sectorBaseLines(rows)) {
+    regular += l.regularBase; overtime += l.ot150 + l.ot200; returnNoBenefit += l.returnNoBenefit;
+    vacWage += vacationableWage({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, hourlyWage: l.rate, overtime150Hours: l.ot150Hours, overtime200Hours: l.ot200Hours });
+    weighted += l.regularHours + 1.5 * l.ot150Hours + 2 * l.ot200Hours;
+  }
+  const sectorParts = rows
+    .filter((r) => r.sector !== "IC" && r.benefits)
+    .map((r) => ({ hours: r.regularHours + r.ot150Hours + r.ot200Hours, ...r.benefits }));
+  return {
+    printed, regular: c2(regular), overtime: c2(overtime), returnNoBenefit: c2(returnNoBenefit),
+    baseOnly: printedPayLines({ baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base }).baseOnly, // base-rate-only hours stay at the IC rate
+    levyWage: weighted > 0 ? vacWage / weighted : base, sectorParts, split: true,
+  };
+}
