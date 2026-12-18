@@ -28,12 +28,16 @@ describe("published scales", () => {
     expect(d.rqap.employeeMaximum).toBe(455.8);
   });
 
-  it("K constants are the computed ones rounded to the dollar", () => {
-    for (const name of ["federalTax", "quebecTax"]) {
+  it("K constants: federal rounded to the dollar (T4127), Québec cents dropped (TP-1015.F 2027-01 p. 5)", () => {
+    const ksOf = (name) => {
       const list = publishedScale(2027)[name].brackets;
-      const ks = bracketConstants(list.map((b, i) => ({ ...b, upTo: i === list.length - 1 ? 0 : b.upTo })));
-      expect(list.map((b) => b.K)).toEqual(ks.map(Math.round));
-    }
+      return [list, bracketConstants(list.map((b, i) => ({ ...b, upTo: i === list.length - 1 ? 0 : b.upTo })))];
+    };
+    const [fed, fedK] = ksOf("federalTax");
+    expect(fed.map((b) => b.K)).toEqual(fedK.map(Math.round));
+    const [qc, qcK] = ksOf("quebecTax");
+    qc.forEach((b, i) => expect(Math.abs(b.K - qcK[i])).toBeLessThan(1));
+    expect(qc.map((b) => b.K)).toEqual([0, 2802, 8408, 10795]);
   });
 
   it("a year without published figures has none", () => {

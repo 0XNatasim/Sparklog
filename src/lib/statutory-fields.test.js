@@ -34,6 +34,14 @@ describe("statutory scale fields", () => {
     expect(next["federalTax.brackets.1.K"]).toBe(String(Math.round(0.065 * 60000)));
     expect(next["federalTax.brackets.0.K"]).toBe("0");
   });
+  it("drops the cents of the Québec constants, as TP-1015.F prints them", () => {
+    const texts = dataToTexts(base);
+    Object.assign(texts, {
+      "quebecTax.brackets.0.upTo": "56055", "quebecTax.brackets.1.upTo": "112105", "quebecTax.brackets.2.upTo": "136410",
+    });
+    const next = recomputeBracketConstants(texts, base, "quebecTax.brackets");
+    expect([1, 2, 3].map((i) => next[`quebecTax.brackets.${i}.K`])).toEqual(["2802", "8408", "10795"]);
+  });
   it("asks for next year's scale 28 days before 1 January, and for this year's once it is missing", () => {
     expect(missingScaleAlert("2026-12-03", [2026])).toBeNull();
     expect(missingScaleAlert("2026-12-04", [2026])).toEqual({ year: 2027, daysLeft: 28, stage: 4 });

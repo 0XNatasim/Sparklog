@@ -2,19 +2,29 @@
 // `result` = calculatePayroll output, `ccq` = computeCcqBenefits output (or null), `reimb` =
 // { km, phone, other } non-taxable reimbursements. All amounts are dollars.
 
-import { printedLineAmount, printedPayLines, sectorBaseLines } from "../payroll/earnings";
+import { fixedPremiumOf, printedLineAmount, printedPayLines, sectorBaseLines } from "../payroll/earnings";
 
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
 // The stub's « Vacances » line (record-only, not part of Gains): 4 % of each « Régulier à taux horaire » line,
-// rounded per line — premium line + base-rate-only line (S39: 6,50 + 0,51 = 7,01; S40: 6,50).
+// rounded per line — premium line + base-rate-only line (S39: 6,50 + 0,51 = 7,01; S40: 6,50), the return paid
+// without benefits, which the employer prints as a « Régulier à taux horaire » line at the base rate (real stubs of
+// 2026: 32 × 4,06 = 129,92 → 5,20 and 1,25 × 50,79 = 63,49 → 2,54, total 7,74), and the premium on fixed weekly
+// hours (40 × 50,79 → 81,26 and 40 × 4,06 → 6,50, total 87,76).
 const VACATION_RATE_ON_HOURLY_LINES = 0.04;
 export function hourlyLinesVacation(pay) {
   const lines = printedPayLines({
     regularHours: Number(pay.regularHours) || 0, baseRate: Number(pay.baseRate) || 0,
     premium: Number(pay.premium) || 0, baseOnlyHours: Number(pay.baseOnlyHours) || 0,
+    returnNbHours: Number(pay.returnNbHours) || 0, fixedPremium: fixedPremiumOf(pay),
   });
-  return round2(lines.regularPremium * VACATION_RATE_ON_HOURLY_LINES) + round2(lines.baseOnly * VACATION_RATE_ON_HOURLY_LINES);
+  const fourPercent = (amount) => round2(amount * VACATION_RATE_ON_HOURLY_LINES);
+  // A week split by sector (pay.sectors) prints its return lines per sector, each at the rate of the sector.
+  const returnLines = Array.isArray(pay.sectors) && pay.sectors.length
+    ? sectorBaseLines(pay.sectors).map((l) => l.returnNoBenefit)
+    : [lines.returnNoBenefit];
+  return round2(fourPercent(lines.regularPremium) + fourPercent(lines.baseOnly) + fourPercent(lines.fixedPremiumLine)
+    + returnLines.reduce((sum, amount) => sum + fourPercent(amount), 0));
 }
 
 // Gross-up presentation matching the CCQ stub: non-cash benefits appear as gains and are

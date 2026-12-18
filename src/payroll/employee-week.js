@@ -305,14 +305,19 @@ function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDu
 // Fixed weekly pay: one « Régulier à taux horaire » line (the hours at the base rate, `baseOnlyHours`,
 // so the stub's 4 % « Vacances » record line follows it), statutory deductions only (no CCQ layer).
 // Fixed pay is an arrangement outside the CCQ layer: it keeps the rate of the profile (not the CCQ rate).
+// A team leader's premium (profile.team_leader_premium, the one outside the CCQ) is paid on the fixed hours too,
+// on a second « Régulier à taux horaire » line: the real stubs of the fixed weeks of December 2026 and January 2027
+// print 40,00 × 50,79 = 2 031,60 and 40,00 × 4,06 = 162,40, taxable 2 194,00.
 function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate }) {
   const base = Number(profile?.hourly_rate) || 0;
+  const fixedPremium = Number(profile?.team_leader_premium) || 0;
   const pay = {
     regularHours: 0, baseOnlyHours: fixedHours, baseRate: base, rateSource: "profile", rateAsOf: null, premium: 0, ccqPremium: 0, premiumOnOvertime: false,
     ot150Hours: 0, ot200Hours: 0, returnNbHours: 0, km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0,
-    fixedPay: true, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
+    fixedPay: true, fixedPremium, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
   };
-  const amount = printedPayLines({ baseOnlyHours: fixedHours, baseRate: base }).baseOnly;
+  const lines = printedPayLines({ baseOnlyHours: fixedHours, baseRate: base, fixedPremium });
+  const amount = Math.round((lines.baseOnly + lines.fixedPremiumLine) * 100) / 100;
   const earnings = amount ? [{ type: "regular", amount }] : [];
   const kmReimb = pay.km * pay.kmRate;
   const phoneReimb = includePhone ? weeklyPhoneAmount(profile) : 0;

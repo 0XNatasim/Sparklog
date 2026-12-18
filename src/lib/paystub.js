@@ -6,7 +6,7 @@
 
 import { formatHM } from "./time";
 import { hourlyLinesVacation } from "./payroll-closing";
-import { sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
 const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -104,6 +104,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     ...baseGains,
     prem ? { label: "Prime chef d'équipe", unit: regHrs, taux: prem, montant: regHrs * prem } : null,
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
+    fixedPremiumOf(pay) && n(pay.baseOnlyHours) ? { label: "Prime chef d'équipe (paie fixe)", unit: n(pay.baseOnlyHours), taux: fixedPremiumOf(pay), montant: n(pay.baseOnlyHours) * fixedPremiumOf(pay) } : null,
     safety ? { label: "Équipement de sécurité", unit: hours, taux: safety / (hours || 1), montant: safety } : null,
     kmReimb ? { label: "Indemnité KM (utilisation véhicule)", unit: pay.km, unitKind: "km", taux: pay.kmRate, montant: kmReimb } : null,
     phoneReimb ? { label: "Remboursement données cellulaire", unit: "", taux: "", montant: phoneReimb } : null,

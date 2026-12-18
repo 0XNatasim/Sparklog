@@ -2,7 +2,7 @@
 // (computeEmployeeWeekTalon, src/payroll/employee-week.js) so a test in Calcul gives the talon's amounts.
 // A row = { sector, rate, regularHours, ot150Hours, ot200Hours, returnNbHours, benefits }; the IC row always
 // takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.
-import { printedPayLines, sectorBaseLines } from "../payroll/earnings.js";
+import { fixedPremiumOf, printedPayLines, sectorBaseLines } from "../payroll/earnings.js";
 import { vacationableWage } from "../payroll/ccq-benefits.js";
 import { payrollBaseRate } from "../payroll/ccq-wages.js";
 import { SECTOR_ORDER, sectorBenefitsOn, sectorRateOn } from "../payroll/multi-sector.js";
@@ -60,8 +60,9 @@ export function calculWeekEarnings(pay) {
     premium: n(pay?.premium), ccqPremium: n(pay?.ccqPremium), premiumOnOvertime: Boolean(pay?.premiumOnOvertime),
   };
   if (!rows.length) {
-    const printed = printedPayLines({ ...pay, ...common, baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base });
-    return { printed, regular: printed.regular, overtime: printed.overtime, returnNoBenefit: printed.returnNoBenefit, baseOnly: printed.baseOnly, levyWage: base, sectorParts: [], split: false };
+    const printed = printedPayLines({ ...pay, ...common, baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base, fixedPremium: fixedPremiumOf(pay) });
+    // A fixed-pay week also pays the team leader's premium on the fixed hours (computeFixedPayWeek).
+    return { printed, regular: printed.regular, overtime: printed.overtime, returnNoBenefit: printed.returnNoBenefit, baseOnly: c2(printed.baseOnly + printed.fixedPremiumLine), levyWage: base, sectorParts: [], split: false };
   }
   const totals = sectorHourTotals(rows);
   const printed = printedPayLines({ ...common, ...totals, baseRate: 0 }); // premiums only

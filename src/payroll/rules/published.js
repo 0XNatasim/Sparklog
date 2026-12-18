@@ -11,7 +11,8 @@
 //     19 549 $, déduction pour travailleur 1 495 $; FSS, CNT rate and FDRCMO unchanged. CNT ceiling: Loi sur les normes du
 //     travail art. 39.0.1 (7°) = maximum annuel assurable of LATMP art. 66, published by the CNESST
 //     (« Salaire maximum annuel assurable » : 106 000 $ in 2027, 103 000 $ in 2026, read 2026-12-12).
-// K constants are bracketConstants() rounded to the dollar (they match the T4127 table).
+// Federal K constants are bracketConstants() rounded to the dollar (they match the T4127 table). Québec K constants
+// are read in sources/TP-1015.F(2027-01).pdf p. 5 (2 802 / 8 408 / 10 795 $): Revenu Québec drops the cents (2 802,75 → 2 802).
 export const PUBLISHED_SCALES = Object.freeze({
   2027: {
     rrq: {
@@ -34,7 +35,7 @@ export const PUBLISHED_SCALES = Object.freeze({
     quebecTax: {
       brackets: [
         { upTo: 56055, rate: 0.14, K: 0 },
-        { upTo: 112105, rate: 0.19, K: 2803 },
+        { upTo: 112105, rate: 0.19, K: 2802 },
         { upTo: 136410, rate: 0.24, K: 8408 },
         { upTo: null, rate: 0.2575, K: 10795 },
       ],
