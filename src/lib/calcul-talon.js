@@ -1,7 +1,7 @@
 // A week validated through « Comptabiliser » in Calcul, rebuilt in the employer's stub layout
 // ({ header, transactions[], sommaire[] }, the same shape as an imported talon) so the Talons tab can
 // show exactly what Calcul computed instead of recalculating from the approved jobs. Pure.
-import { printedPayLines, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, printedPayLines, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 import { printedBaseGains } from "../payroll/base-gains";
 import { getRules } from "../payroll/rules/index";
 import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
@@ -90,7 +90,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
   const lines = printedPayLines({
     regularHours: n(pay.regularHours), ot150Hours: n(pay.ot150Hours), ot200Hours: n(pay.ot200Hours),
     returnNbHours: n(pay.returnNbHours), baseOnlyHours: n(pay.baseOnlyHours), baseRate: base, premium: n(pay.premium),
-    ccqPremium: n(pay.ccqPremium), premiumOnOvertime: Boolean(pay.premiumOnOvertime),
+    ccqPremium: n(pay.ccqPremium), premiumOnOvertime: Boolean(pay.premiumOnOvertime), fixedPremium: fixedPremiumOf(pay),
   });
   const phone = n(reimb.phone);
   const phoneUnits = phone > 0 && Math.abs(phone / 7 - Math.round(phone / 7)) < 1e-9 ? Math.round(phone / 7) : 1;
@@ -130,6 +130,8 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     phone ? tx("Remboursement données cellulaire", phoneUnits, phoneUnits === 1 ? phone : 7, phone) : null,
     n(reimb.storage) ? tx("Entreposage", 1, n(reimb.storage), reimb.storage) : null,
     n(pay.baseOnlyHours) ? tx("Régulier à taux horaire", n(pay.baseOnlyHours), base, lines.baseOnly) : null,
+    // Fixed weekly pay of a team leader: the premium on the fixed hours (40,00 × 4,06 = 162,40).
+    lines.fixedPremiumLine ? tx("Régulier à taux horaire", n(pay.baseOnlyHours), fixedPremiumOf(pay), lines.fixedPremiumLine) : null,
   ].filter(Boolean);
 
   const delta = (key) => round2(n(closing[key]) - n(opening[key]));
