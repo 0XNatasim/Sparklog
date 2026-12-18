@@ -102,7 +102,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
 
   // Nothing entered on a past weekday (red square).
   function isMissing(cell) {
-    if (cell.status === "submitted" || cell.status === "saved" || cell.off || cell.notStarted || cell.holiday) return false;
+    if (cell.status === "submitted" || cell.status === "saved" || cell.off || cell.notStarted || cell.left || cell.holiday) return false;
     const weekday = dayjs(cell.date).day();
     return cell.date < today && weekday >= 1 && weekday <= 5;
   }
