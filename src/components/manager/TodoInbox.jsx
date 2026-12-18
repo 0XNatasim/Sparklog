@@ -20,7 +20,8 @@ import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, mealMi
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
 import { unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
 import EvidenceAlertBanner from "@/components/manager/EvidenceAlertBanner";
-import { approvalOutcome, buildInbox, lookbackWorkdays } from "@/lib/todo-inbox";
+import { approvalOutcome, buildInbox, lookbackWorkdays, pickedWeeks } from "@/lib/todo-inbox";
+import { approveJobs } from "@/lib/approve-week";
 import { loadHolidayDates } from "@/lib/company-holidays";
 import { DYNACOM_CUMULATIVE_END } from "@/lib/payroll-opening";
 import { TODO_EVENT } from "@/lib/todo-count";
@@ -60,6 +61,8 @@ export default function TodoInbox() {
   const [anomaliesFolded, toggleAnomaliesFolded] = useAnomaliesFolded();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
+  const [picked, setPicked] = useState(() => new Set());
+  const [pickProgress, setPickProgress] = useState(null);
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [image, setImage] = useState(null); // { title, urls }
@@ -263,6 +266,40 @@ export default function TodoInbox() {
     return approve(`week:${week.key}`, week.jobIds, question);
   }
 
+  // « Approuver la sélection » (V2.4.435): the checked employee-weeks in one go, one confirmation (the unseen anomalies of those
+  // weeks listed, 15 at most), then `push_approved_batch` a hundred jobs per call (`approveJobs`).
+  async function approvePicked() {
+    const { weeks, jobIds, people } = pickedWeeks(inbox?.employees, picked);
+    if (!jobIds.length) return;
+    const hits = anomaliesForJobs(unseenAnomalies(state.anomalies, seenAnomalies), jobIds);
+    const base = t("todo.confirm.approvePicked", { weeks: weeks.length, people, count: jobIds.length });
+    const shown = hits.slice(0, 15).map((a) => `• ${describeAnomaly(a)}`);
+    if (hits.length > shown.length) shown.push(t("todo.confirm.approvePickedMore", { count: hits.length - shown.length }));
+    const question = hits.length ? `${base}\n\n${t("todo.confirm.approveWeekAnomaly", { list: shown.join("\n") })}` : base;
+    if (!(await confirm(question))) return;
+    setPickProgress({ done: 0, total: jobIds.length });
+    await run("picked", async () => {
+      try {
+        const result = await approveJobs(supabase, jobIds, { onProgress: (done, total) => setPickProgress({ done, total }) });
+        await markNotificationsRead(result.approvedIds);
+        setPicked(new Set());
+        setInfo(result.stale
+          ? t("todo.toast.stale", { count: result.approved, stale: result.stale })
+          : t("todo.toast.approved", { count: result.approved }));
+      } finally {
+        setPickProgress(null);
+      }
+    });
+  }
+
+  function togglePicked(key) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  }
+
   function approveAllClean() {
     return approve("all", inbox.cleanJobIds, t("todo.confirm.approveAll", { count: inbox.stats.cleanDays, jobs: inbox.cleanJobIds.length }));
   }
@@ -450,6 +487,9 @@ export default function TodoInbox() {
 
   const stats = inbox?.stats;
   const missing = state?.missing || [];
+  const allWeekKeys = (inbox?.employees || []).flatMap((emp) => emp.weeks.map((week) => week.key));
+  const selection = pickedWeeks(inbox?.employees, picked);
+  const allPicked = allWeekKeys.length > 0 && selection.weeks.length === allWeekKeys.length;
 
   return (
     <div className="space-y-4">
@@ -467,6 +507,19 @@ export default function TodoInbox() {
           </Button>
           {missing.length > 0 && (
             <Button type="button" variant="outline" disabled={Boolean(busy)} onClick={() => remind(missing)}>{t("todo.remindAll", { count: missing.length })}</Button>
+          )}
+          {allWeekKeys.length > 0 && (
+            <Button type="button" variant="outline" disabled={Boolean(busy)} onClick={() => setPicked(allPicked ? new Set() : new Set(allWeekKeys))}>
+              {t(allPicked ? "todo.unpickAll" : "todo.pickAll", { count: allWeekKeys.length })}
+            </Button>
+          )}
+          {selection.weeks.length > 0 && (
+            <Button type="button" disabled={Boolean(busy)} onClick={approvePicked}>
+              <CheckCheck className="mr-1.5 h-4 w-4" />
+              {busy === "picked" && pickProgress
+                ? t("todo.approvingPicked", { done: pickProgress.done, total: pickProgress.total })
+                : t("todo.approvePicked", { count: selection.weeks.length })}
+            </Button>
           )}
           <Button type="button" disabled={!stats?.cleanDays || Boolean(busy)} onClick={approveAllClean}>
             <CheckCheck className="mr-1.5 h-4 w-4" />
@@ -533,13 +586,17 @@ export default function TodoInbox() {
                 <div className="font-semibold">{emp.name}</div>
                 <div className="flex flex-wrap gap-2">
                   {emp.weeks.map((week) => (
-                    <Button key={week.key} type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => approveEmployeeWeek(emp, week)}
-                      title={week.anomalyDays ? t("todo.approveWeekAnomalyHint", { count: week.anomalyDays }) : undefined}>
-                      {busy === `week:${week.key}`
-                        ? t("common.working")
-                        : t("todo.approveWeek", { week: week.number, days: week.days.length })}
-                      {week.anomalyDays > 0 && <span className="ml-1 text-warning">⚠</span>}
-                    </Button>
+                    <div key={week.key} className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={picked.has(week.key)} onChange={() => togglePicked(week.key)} disabled={Boolean(busy)}
+                        aria-label={t("todo.pickWeek", { name: emp.name, week: week.number })} className="h-4 w-4 accent-primary" />
+                      <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => approveEmployeeWeek(emp, week)}
+                        title={week.anomalyDays ? t("todo.approveWeekAnomalyHint", { count: week.anomalyDays }) : undefined}>
+                        {busy === `week:${week.key}`
+                          ? t("common.working")
+                          : t("todo.approveWeek", { week: week.number, days: week.days.length })}
+                        {week.anomalyDays > 0 && <span className="ml-1 text-warning">⚠</span>}
+                      </Button>
+                    </div>
                   ))}
                 </div>
               </div>
