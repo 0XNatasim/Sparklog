@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.438 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.442 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,9 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.442 — Calcul pension = CCQ published amount.** In Calcul, the IC employee pension now uses the amount the CCQ publishes (already capped by IC convention art. 27.05 3), e.g. 0,947 $/h for a 1st-year apprentice in C3), exactly like the real talon since V2.4.423, when the base rate is the CCQ rate of that week. A base rate typed by hand, a non-CCQ role or a week without CCQ snapshot keeps the 9 % / 4,5 % formula; a test pension rate still wins.
+- **V2.4.441 — Calcul per sector (tests and audits).** Calcul now pays a week with a non-IC sheet sector by sector, like the real talon: a « Secteurs CCQ de la semaine » table shows each sector's hours and CCQ rate (editable; IC row = the base rate), the earnings, 13 % and prélèvement follow the talon to the cent and each non-IC sector takes the benefits the CCQ publishes for it (IC pension aligned in V2.4.442), and the printed Calcul talon has one line per sector. In manual mode, « Ajouter un secteur… » splits a typed week to test any mix (e.g. Sunday in industrial, the week in civil engineering). A single-sector week is unchanged.
+- **V2.4.440 — CCQ report, costs and Sheet per sector.** The CCQ monthly report now has one line per sector worked in the week (the CCQ guide asks to declare each sector separately), each with its sector name, annex (C-3, B-3, R, D-3) and CCQ rate; the 40 regular hours stay counted per week across sectors. The report also takes the apprenticeship level for the rate (it was missing, so an apprentice showed the journeyman rate). Coûts and Rapports › Semaine / Mois read the sector of each sheet, so a non-IC sheet is costed like on the talon. Calcul shows a warning when the week has a non-IC sheet (replaced in V2.4.441 by a per-sector Calcul). The Google Sheet gets a « Secteur » column (redeploy `push_approved_batch`, paste the new `doPost`). The CCQ guide gives no letter code for the sector: IC stays « C », the others use the CCQ rate service letters (B, D, A), to confirm on the CCQ portal.
 - **V2.4.438 — Owner-submitted sheets can be returned.** A sheet the owner submits for an employee (emergency timesheet « submit for the employee », or « Change the minutes ») is now locked like any submitted sheet, so « Return for correction » works on it. Migration 0188 (also locks the two sheets already stuck).
 - **V2.4.437 — Week snapshot reaches 2 weeks ahead.** The week picker now also offers next week and the week after (to see upcoming fixed-pay or holiday weeks); later arrow stops there. Display only.
 - **V2.4.436 — Departed employees in the week snapshot.** An employee whose account was paused during the week (departure) is still listed in the week snapshot and in « Download the week » for the weeks they worked; the days after their last day of work are never red.
@@ -1010,7 +1013,7 @@ Confirmed in **Manager → Employees**. Source of truth is the employee's CCQ
 | Assumption | Current value | Confirm |
 |---|---|---|
 | Occupation / trade | Électricien `220` | |
-| Sector | Institutionnel & commercial → `C` | |
+| Sector | One line per sector worked: IC → `C`, industriel → `B`, résidentiel → `D`, génie civil → `A` (CCQ rate-service letters; the CCQ guide only names the sectors), plus `secteurNom` | |
 | Week ending | Saturday | |
 | Everyone reported as regular salaried worker (blank status) | yes | |
 | Statutory holidays / construction vacations | **handled** — non-working (entry blocked via `company_holidays`); 13 % leave indemnity computed | |
