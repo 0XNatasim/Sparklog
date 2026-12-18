@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.431)
+## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.432)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.432 (technique).** Paie fixe visible dans les vues de semaine (demande du 2026-12-17 : « je veux voir mes heures partout »). `fixed-pay.js` : `fixedPayDayHours(taxProfile, days)` (semaine en paie fixe : heures fixes ÷ jours lundi → vendredi, sinon carte vide ; affichage seulement). `week-rows.js` : `loadWeekData` lit en 5e `employee_tax_profiles` (`fixed_weekly_hours > 0`, échec = rien) ; `buildWeekRows({ …, fixedPay })` : un employé en paie fixe cette semaine est dans la liste même sans fiche, `cell.fixedHours`, `row.fixedPaid` ; `WeekSnapshot.jsx` : « Admin 8h00 » dans la case (couleur info), « Paie fixe 40h00 (hors CCQ) » sous le total (remplace la ligne du minimum de contremaître), textes `live.week.fixedDay` / `fixedPaid` / `fixedTitle` ; `total` et le fichier téléchargé gardent les heures des fiches. `WeekViewTab.jsx` (Rapport › Sommaire) : semaines d'une paie fixe datée (début et fin) ajoutées à la liste, semaine par défaut = la dernière commencée ; carte = heures fixes en régulier, jours lundi → vendredi « Admin », km des fiches. Le rapport imprimé montrait déjà la paie fixe. Aucune migration (0187 appliquée le 2026-12-17). Tests : `fixed-pay.test.js`, `WeekSnapshot.test.jsx`.
 
 **V2.4.431 (technique).** Capture Items en anglais (capture du propriétaire du 2026-12-17 : OT « Terminé », libellés « Booking Status* » et « No data available. », liste « Produits » vide refusée « Aucun produit trouvé »). `work-order-items.js` : `BOOKING_STATUS` accepte aussi `booking status`, `NO_DATA` aussi `no data available`, `CANCELLED` aussi `canceled` / `cancelled` (mot entier ; « Cancel » d'un bouton ne compte pas). `InstalledItemsDialog.jsx` : à l'étape `noProducts`, question `items.noProducts` (« Aucun produit installé sur cette fiche : c'est bon ? », demande du propriétaire : « devrait juste demander si c'est bon ») et bouton `items.noProductsOk` (« Oui, rien d'installé ») ; « Reprendre la capture » reste. Une capture vide sans ces libellés reste refusée. Aucune migration. Tests : `work-order-items.test.js`, `InstalledItemsDialog.test.jsx`.
 

@@ -8,6 +8,8 @@ import { loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rou
 import { dailyRegularMinutesFor, dayFirstTripUnpaidMinutes, getKilometreBreakdown, minutesBetween, profileOn } from "@/lib/payroll-calculations";
 import { liveRoster, notStartedOn, weekCellSummary } from "@/lib/live-crew";
 import { overtimeLineJobIds, proofPerJob } from "@/lib/overtime-proof-rules";
+import { fixedPayDayHours, fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
+import { taxProfileFromRow } from "@/lib/payroll-settings";
 
 // The data and the per-employee / per-day rows of the week overview (WeekSnapshot and the « download the week » button).
 
@@ -25,7 +27,7 @@ function foremanDayTopUp(date, jobCount, hours, holidays) {
   return jobCount > 0 && weekday >= 1 && weekday <= 5 && !holidays.has(date) && hours < FOREMAN_MIN_HOURS;
 }
 
-// [profiles, jobs, time off, rounding counters] of the Sunday → Saturday week.
+// [profiles, jobs, time off, rounding counters, fixed-pay tax profiles] of the Sunday → Saturday week.
 export function loadWeekData(weekStart, weekEnd) {
   return Promise.all([
       supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, show_on_boards, start_date, ten_hour_days, foreman_from, first_trip_unpaid").order("full_name"),
@@ -34,10 +36,15 @@ export function loadWeekData(weekStart, weekEnd) {
       supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", weekEnd).or(`end_date.gte.${weekStart},end_date.is.null`),
       // The rounding counters (15 min per day): without them the squares still show, only the paid line is missing.
       loadDayRounding({ untilDate: weekEnd }).catch(() => new Map()),
+      // Fixed weekly pay (migration 0091 / 0187): shown as « Admin » hours. A failure only hides them.
+      Promise.resolve(supabase.from("employee_tax_profiles").select("user_id, fixed_weekly_hours, fixed_pay_start, fixed_pay_end").gt("fixed_weekly_hours", 0))
+        .then(({ data }) => data || []).catch(() => []),
   ]);
 }
 
-export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding, weekStart }) {
+export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding, weekStart, fixedPay = [] }) {
+    // Fixed weekly pay (Impôts › paie fixe, hors CCQ): the week's hours spread on Monday → Friday.
+    const fixedBy = new Map(fixedPay.map((row) => [row.user_id, taxProfileFromRow(row)]));
     const byKey = new Map();
     jobs.forEach((job) => {
       const key = `${job.user_id}:${job.job_date}`;
@@ -45,8 +52,10 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
       byKey.get(key).push(job);
     });
     // A new hire whose first day of work is after this week is not listed (0110).
-    const roster = liveRoster(people, { jobUserIds: new Set(jobs.map((job) => job.user_id)), date: days[6] });
+    const fixedIds = [...fixedBy].filter(([, profile]) => isFixedPayWeek(profile, days[6])).map(([id]) => id);
+    const roster = liveRoster(people, { jobUserIds: new Set([...jobs.map((job) => job.user_id), ...fixedIds]), date: days[6] });
     return roster.map((employee) => {
+      const fixedDays = fixedPayDayHours(fixedBy.get(employee.id), days);
       const cells = days.map((date) => {
         const dayJobs = byKey.get(`${employee.id}:${date}`) || [];
         let hours = dayJobs.reduce((sum, job) => sum + (hoursBetween(
@@ -79,6 +88,8 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
           // Days before the first day of work: nothing was expected (never « Rien d'entré »).
           notStarted: notStartedOn(employee, date),
           firstDay: employee.start_date === date,
+          // Fixed pay (hors CCQ) shown on this day: the week's fixed hours ÷ 5, Monday → Friday.
+          fixedHours: fixedDays.get(date) || 0,
           ...weekCellSummary(dayJobs),
         };
       });
@@ -86,6 +97,8 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
         employee, cells, total: cells.reduce((sum, c) => sum + c.hours, 0), totalKm: cells.reduce((sum, c) => sum + c.km, 0),
         round: weekRoundingSummary(roundingFor(rounding, employee.id), weekStart, days[6]),
         hasDraft: cells.some((c) => c.status === "saved"),
+        // Fixed weekly pay of this week (hours), or null: the pay is these hours, not the jobs' (computeEmployeeWeekTalon).
+        fixedPaid: fixedDays.size ? fixedWeeklyHours(fixedBy.get(employee.id)) : null,
         foremanPaid: employee.role === "foreman" && cells.some((c) => c.foremanTopUp)
           ? cells.reduce((sum, c) => sum + (c.foremanTopUp ? FOREMAN_MIN_HOURS : c.hours), 0) : null,
       };

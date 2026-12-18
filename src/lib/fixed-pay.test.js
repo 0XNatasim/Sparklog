@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weeklyCosts } from "./employer-cost";
-import { isFixedPayWeek, isPayrollEmployee } from "./fixed-pay";
+import { fixedPayDayHours, isFixedPayWeek, isPayrollEmployee } from "./fixed-pay";
 import { computeEmployeeWeekTalon } from "@/payroll/employee-week.js";
 
 const taxProfile = { fixedWeeklyHours: 40, fixedPayStart: "2026-10-01", eiExempt: true };
@@ -50,5 +50,20 @@ describe("fixed weekly pay helpers", () => {
     expect(cost.labor).toBe(2040);
     expect(Object.fromEntries(cost.contribLines.map((l) => [l.code, l.amount]))).toEqual({ rrq: 124.28, rqap: 12.28, fss: 33.66, cnt: 1.22, cnesst: 64.67 });
     expect(cost.contribTotal).toBeCloseTo(236.11, 2);
+  });
+});
+
+describe("fixedPayDayHours (snapshot / Sommaire display)", () => {
+  const week = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"];
+  const tp = { fixedWeeklyHours: 40, fixedPayStart: "2026-12-20", fixedPayEnd: "2027-01-02" };
+  it("spreads the week's fixed hours on Monday → Friday", () => {
+    const map = fixedPayDayHours(tp, week);
+    expect([...map.keys()]).toEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"]);
+    expect([...map.values()]).toEqual([8, 8, 8, 8, 8]);
+  });
+  it("is empty outside the period", () => {
+    const after = ["2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"];
+    expect(fixedPayDayHours(tp, after).size).toBe(0);
+    expect(fixedPayDayHours(null, week).size).toBe(0);
   });
 });
