@@ -5,7 +5,8 @@ vi.mock("../supabaseClient", () => ({ supabase: {} }));
 import { setCcqWageSnapshots } from "../payroll/ccq-wages.js";
 import { computeEmployeeWeekTalon } from "../payroll/employee-week.js";
 import { printedPayLines } from "../payroll/earnings.js";
-import { calculSectorRows, calculWeekEarnings, hasOtherSector, newSectorRow, sectorHourTotals, sortSectorRows } from "./calcul-sectors.js";
+import { calculIcPensionPerHour, calculSectorRows, calculWeekEarnings, hasOtherSector, newSectorRow, sectorHourTotals, sortSectorRows } from "./calcul-sectors.js";
+import { computeCcqBenefits } from "../payroll/ccq-benefits.js";
 
 const PROFILE = { role: "employee", apprentice_level: "compagnon", wage_schedule: "C3", hourly_rate: 99, union_association: "FTQ" };
 const SNAPS = [
@@ -85,5 +86,48 @@ describe("lignes de secteur", () => {
     expect(sortSectorRows(rows).map((r) => r.sector)).toEqual(["IC", "GCV"]);
     expect(hasOtherSector(rows)).toBe(true);
     expect(hasOtherSector([{ sector: "IC" }])).toBe(false);
+  });
+});
+
+describe("retraite IC de Calcul = montant publié par la CCQ, comme le talon (V2.4.426)", () => {
+  beforeEach(async () => {
+    const { readFileSync } = await import("node:fs");
+    const fixture = JSON.parse(readFileSync(new URL("./ccq-rates-2026-12-11.fixture.json", import.meta.url), "utf8"));
+    const { regularRatesByAnnex, benefitsByAnnex } = await import("./ccq-wages-load.js");
+    setCcqWageSnapshots(Object.entries(fixture).map(([key, raw]) => {
+      const [sector, skill] = key.split(":");
+      return { date: "2026-06-19", sector, skill, rates: regularRatesByAnnex(raw), benefits: benefitsByAnnex(raw) };
+    }));
+  });
+  const ic = (d) => job(d, "15:00", "IC");
+  const calculPension = (status, level) => {
+    const profile = { ...PROFILE, apprentice_level: level };
+    const t = computeEmployeeWeekTalon({ profile, jobs: WEEK.map(ic), weekDate: SUN });
+    const perHour = calculIcPensionPerHour({ profile, status, date: SUN, baseRate: t.pay.baseRate });
+    const b = computeCcqBenefits({ hours: 40, hourlyWage: t.pay.baseRate, level: status, employeePensionRate: 0.045, ...(perHour != null ? { pensionDeductionPerHour: perHour } : {}) });
+    return { perHour, calcul: b.pensionDeduction, talon: t.ccqAmounts.pensionDeduction };
+  };
+
+  it("apprenti 1 en C3 : 0,947 $/h publié (art. 27.05 3)), même retraite que le talon", () => {
+    const r = calculPension("apprentice1", "apprenti_1");
+    expect(r.perHour).toBe(0.947);
+    expect(r.calcul).toBe(37.88);
+    expect(r.calcul).toBe(r.talon);
+  });
+
+  it("chaque niveau : même retraite que le talon", () => {
+    for (const [status, level] of [["apprentice2", "apprenti_2"], ["apprentice3", "apprenti_3"], ["apprentice4", "apprenti_4"], ["journeyman", "compagnon"]]) {
+      const r = calculPension(status, level);
+      expect(r.calcul).toBe(r.talon);
+    }
+  });
+
+  it("taux tapé à la main, rôle hors CCQ ou sans relevé : la formule reste (null)", () => {
+    const profile = { ...PROFILE, apprentice_level: "apprenti_1" };
+    expect(calculIcPensionPerHour({ profile, status: "apprentice1", date: SUN, baseRate: 30 })).toBeNull();
+    expect(calculIcPensionPerHour({ profile: { ...profile, role: "admin" }, status: "apprentice1", date: SUN, baseRate: 25.4 })).toBeNull();
+    expect(calculIcPensionPerHour({ profile: null, status: "apprentice1", date: SUN, baseRate: 25.4 })).toBeNull();
+    setCcqWageSnapshots([]);
+    expect(calculIcPensionPerHour({ profile, status: "apprentice1", date: SUN, baseRate: 25.4 })).toBeNull();
   });
 });

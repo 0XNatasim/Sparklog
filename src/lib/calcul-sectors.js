@@ -4,6 +4,7 @@
 // takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.
 import { printedPayLines, sectorBaseLines } from "../payroll/earnings.js";
 import { vacationableWage } from "../payroll/ccq-benefits.js";
+import { payrollBaseRate } from "../payroll/ccq-wages.js";
 import { SECTOR_ORDER, sectorBenefitsOn, sectorRateOn } from "../payroll/multi-sector.js";
 
 const n = (v) => Number(v) || 0;
@@ -79,4 +80,21 @@ export function calculWeekEarnings(pay) {
     baseOnly: printedPayLines({ baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base }).baseOnly, // base-rate-only hours stay at the IC rate
     levyWage: weighted > 0 ? vacWage / weighted : base, sectorParts, split: true,
   };
+}
+
+// Calcul level (ccq.status) → profile apprentice_level.
+const STATUS_TO_LEVEL = Object.freeze({ journeyman: "compagnon", apprentice1: "apprenti_1", apprentice2: "apprenti_2", apprentice3: "apprenti_3", apprentice4: "apprenti_4" });
+
+// IC employee pension per hour published by the CCQ (« part du salarié (retraite) », already capped by
+// art. 27.05 3)), exactly as the talon takes it (employee-week.js, V2.4.423): only when the IC base rate
+// comes from the CCQ snapshots and the rate typed in Calcul is that rate. Otherwise null: the 9 % / 4,5 %
+// formula stays (a rate typed by hand, a non-CCQ role, no snapshot at that date).
+export function calculIcPensionPerHour({ profile, status, date, baseRate }) {
+  if (!profile) return null;
+  const level = STATUS_TO_LEVEL[status] || profile.apprentice_level;
+  const p = { ...profile, apprentice_level: level };
+  const info = payrollBaseRate(p, date);
+  if (info.source !== "snapshot" || Math.abs(Number(info.rate) - Number(baseRate)) > 0.005) return null;
+  const published = sectorBenefitsOn(p, "IC", date)?.pensionPerHour;
+  return Number.isFinite(published) ? published : null;
 }

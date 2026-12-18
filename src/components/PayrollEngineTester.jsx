@@ -28,7 +28,7 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { usePayrollSettings } from "@/lib/payroll-settings";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 import { talonSectorSplit } from "@/payroll/multi-sector";
-import { calculSectorRows, calculWeekEarnings, hasOtherSector } from "@/lib/calcul-sectors";
+import { calculIcPensionPerHour, calculSectorRows, calculWeekEarnings, hasOtherSector } from "@/lib/calcul-sectors";
 import { sectorBaseLines } from "@/payroll/earnings";
 import CalculSectorRows from "@/components/CalculSectorRows";
 
@@ -797,6 +797,14 @@ export default function PayrollEngineTester({ messier = false }) {
       // opening as-of date, else today (current rule).
       const selWeek = weekOptions.find((o) => o.key === selectedWeek);
       const unionDate = selWeek?.start ? selWeek.start.format("YYYY-MM-DD") : (asOfDate || undefined);
+      // IC employee pension: the amount the CCQ publishes (capped by art. 27.05 3)), like the talon (V2.4.426),
+      // when the base rate is the CCQ rate of that week; otherwise the 9 % / 4,5 % formula. A test rate still wins.
+      const icPension = calculIcPensionPerHour({
+        profile: employees.find((e) => e.id === selectedId) || null,
+        status: ccq.status,
+        date: selWeek?.start ? selWeek.start.format("YYYY-MM-DD") : dayjs().format("YYYY-MM-DD"),
+        baseRate: base,
+      });
       const benefits = computeCcqBenefits({
         hours: totalHours,
         ccqPremiumPay: printed.ccqPremiumPay,
@@ -808,6 +816,7 @@ export default function PayrollEngineTester({ messier = false }) {
         overtime150Hours: Number(pay.ot150Hours) || 0,
         overtime200Hours: Number(pay.ot200Hours) || 0,
         employeePensionRate: pensionRate,
+        ...(icPension != null ? { pensionDeductionPerHour: icPension } : {}),
         // Hours of another sector: the benefits the CCQ publishes for that sector; the IC pension on the IC rate.
         sectorParts: weekPay.sectorParts,
         ...(weekPay.split ? { pensionHourlyWage: base } : {}),
