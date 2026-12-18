@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalOutcome, buildInbox, previousWorkday } from "./todo-inbox";
+import { approvalOutcome, buildInbox, pickedWeeks, previousWorkday } from "./todo-inbox";
 
 const job = (id, user_id, job_date, depart, fin, extra = {}) => ({ id, user_id, job_date, depart, fin, status: "submitted", ot: id, km_total: 10, ...extra });
 const profiles = new Map([["a", { id: "a", full_name: "Alice" }], ["b", { id: "b", full_name: "Bruno" }]]);
@@ -87,5 +87,24 @@ describe("approvalOutcome", () => {
   it("falls back to counts for older deployments", () => {
     expect(approvalOutcome({ ok: true, exported: 2 }, ["a", "b"])).toEqual({ approved: ["a", "b"], stale: [] });
     expect(approvalOutcome({ ok: true, exported: 1 }, ["a", "b"])).toEqual({ approved: [], stale: ["a", "b"] });
+  });
+});
+
+describe("pickedWeeks", () => {
+  const employees = [
+    { id: "u1", name: "Personne Exemple", weeks: [{ key: "u1|2026-12-06", jobIds: ["a", "b"] }, { key: "u1|2026-12-13", jobIds: ["c"] }] },
+    { id: "u2", name: "Autre Exemple", weeks: [{ key: "u2|2026-12-13", jobIds: ["d"] }] },
+  ];
+  it("gathers the jobs of the checked weeks only, and counts the people", () => {
+    const out = pickedWeeks(employees, new Set(["u1|2026-12-13", "u2|2026-12-13"]));
+    expect(out.weeks.map((w) => w.key)).toEqual(["u1|2026-12-13", "u2|2026-12-13"]);
+    expect(out.jobIds).toEqual(["c", "d"]);
+    expect(out.people).toBe(2);
+  });
+  it("drops keys that are no longer in the list", () => {
+    const out = pickedWeeks(employees, new Set(["u3|2026-12-13", "u1|2026-12-06"]));
+    expect(out.jobIds).toEqual(["a", "b"]);
+    expect(out.people).toBe(1);
+    expect(pickedWeeks(undefined, new Set(["x"])).jobIds).toEqual([]);
   });
 });

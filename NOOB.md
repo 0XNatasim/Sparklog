@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.434).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.435).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -44,6 +44,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.435 — Cocher plusieurs semaines dans À traiter.** Une petite case à côté de chaque bouton « Approuver la sem. N ». Coche celles que tu veux (ou « Tout cocher »), puis « Approuver la sélection » : une seule confirmation (avec les alertes pas encore vues), et tout part d'un coup, avec le compteur « Approbation… 120/480 ». Rien à faire.
 - 🟢 **V2.4.434 — Plafond CNT 2027 vérifié.** Le plafond de 106 000 $ par employé pour la cotisation aux normes du travail vient maintenant d'une source lue : la Loi sur les normes du travail renvoie au salaire maximum assurable de la CNESST, et la CNESST publie 106 000 $ pour 2027. Aucun chiffre ne change. Rien à faire.
 - 🟢 **V2.4.433 — Approuver la semaine d'un employé.** Dans **À traiter**, chaque employé a un bouton « Approuver la sem. N » pour chaque semaine (dimanche → samedi). Il approuve toutes ses journées soumises de cette semaine, même celles avec une alerte : la question de confirmation liste les alertes pas encore « vues ». Il remplace « Approuver ses N journées ». Un employé dont toutes les journées ont une alerte a maintenant aussi sa carte. Pour tous les employés d'un coup, le bouton du snapshot de la semaine reste.
 - 🟢 **V2.4.432 — Paie fixe visible dans la semaine.** Dans le snapshot de la semaine, une semaine en paie fixe montre « Admin 8h00 » du lundi au vendredi et « Paie fixe 40h00 (hors CCQ) » sous le total, même sans fiche. Dans Rapport › Sommaire, la semaine apparaît avec les heures fixes en régulier. Affichage seulement : la paie venait déjà de la paie fixe.

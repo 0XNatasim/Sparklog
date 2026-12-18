@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.434)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.435)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.435 (technique).** Approuver plusieurs semaines cochées dans À traiter (demande du 2026-12-18 : « une petite boîte à cocher et pouvoir approuver tous ceux sélectionnés, à 60 sinon ça fait beaucoup de clics »). `todo-inbox.js` : `pickedWeeks(employees, keys)` (semaines cochées dans l'ordre de la liste, clés disparues ignorées → `{ weeks, jobIds, people }`). `approve-week.js` : `approveJobs` rend aussi `approvedIds`. `TodoInbox.jsx` : case par semaine (`picked`, Set de `week.key`, `todo.pickWeek`) à côté de « Approuver la sem. N » ; en haut, « Tout cocher / Tout décocher » (`todo.pickAll` / `unpickAll`) et « Approuver la sélection · n semaine(s) » (`approvePicked` : une confirmation `todo.confirm.approvePicked` avec les alertes non « vues » des fiches, 15 au plus + `approvePickedMore`, puis `approveJobs` par paquets de 100 avec `todo.approvingPicked` « n/total », notifications marquées lues, sélection vidée). Arrêt au premier refus (ce qui est approuvé le reste). Aucune migration, aucune fonction Edge. Tests : `todo-inbox.test.js`, `approve-week.test.js`.
 
 **V2.4.434 (technique).** Plafond CNT 2027 vérifié à la source (demande du 2026-12-12 : « ne déduis jamais rien, valide ça »). Loi sur les normes du travail, art. 39.0.1, définition de « rémunération assujettie », 7° : l'excédent au-dessus du « maximum annuel assurable déterminé pour l'année en vertu de l'article 66 de la Loi sur les accidents du travail et les maladies professionnelles » n'est pas assujetti ; la CNESST (page « Salaire maximum annuel assurable », lue le 2026-12-12) publie 106 000 $ pour 2027 (2 032,99 $ par semaine) et 103 000 $ pour 2026, chiffre que le TP-1015.G 2026-01 donne aussi pour la CNT (p. 12). Le TP-1015.G 2027-01 n'a pas pu être lu (site de Revenu Québec fermé aux robots). Aucun chiffre ne change : `published.js` (commentaire de source), `sources/N-1.1.pdf` (Loi sur les normes du travail, à jour au 15 octobre 2026, imprimée de LégisQuébec), `sources/README.md` (deux lignes + résultat de lecture), `sources/cnesst-salaire-maximum-annuel-assurable.md` (copie texte du tableau de la CNESST, relue le 2026-12-17 : la page est protégée par un défi Cloudflare, pas de PDF), `pay-rules-reference.js` (documents `lntCnt` et `cnesstMax` cités par la ligne CNT). Aucune migration, aucune fonction Edge.
 
