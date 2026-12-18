@@ -17,6 +17,10 @@ export const ANOMALY_LIMITS = Object.freeze({
   // Speed is not checked under 5 min of route (rounded clock times) nor on an internal OT.
   minSpeedRouteMinutes: 5,
   longJobMinutes: 10 * 60,
+  // Request of 2026-12-18: a client job under 15 min at the client is flagged (15 min is the minimum).
+  minOnSiteMinutes: 15,
+  // « KM sans route » from 5 km (was 20 km: Départ = Arrivée with a few km was not flagged).
+  kmNoRouteKm: 5,
 });
 
 // Anomalies shown in red (not orange) in « À regarder d'abord ».
@@ -46,6 +50,15 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
   if (fin <= dep) fin += 1440; // night job
   const out = [];
   if (fin - dep > limits.longJobMinutes) out.push({ type: "long_job", minutes: fin - dep });
+  // Billable return (request of 2026-12-18): return km without return minutes, minutes without km, impossible speed.
+  const retMin = Number(job.return_time_minutes) || 0;
+  const retKm = Number(job.km_retour) || 0;
+  if (retKm > 0 && retMin === 0) out.push({ type: "return_km_no_time", km: retKm });
+  if (retMin > 0 && retKm === 0) out.push({ type: "return_time_no_km", minutes: retMin });
+  if (retKm > 0 && retMin > 0) {
+    const retSpeed = retKm / (retMin / 60);
+    if (retSpeed > limits.maxSpeedKmh) out.push({ type: "return_speed", speed: Math.round(retSpeed), km: retKm, minutes: retMin });
+  }
   let arr = clock(job.arrivee);
   if (arr === null) return out;
   if (arr < dep) arr += 1440;
@@ -56,6 +69,10 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
   // Arrivée = Fin: 0 minute at the client (request of 2026-12-18: a service call where a thermostat was changed
   // cannot take 0 minute). Shown in red.
   if (arr === fin) out.push({ type: "zero_on_site", ot: job.ot || "", arrivee: String(job.arrivee).slice(0, 5) });
+  const onSite = fin - arr;
+  if (onSite > 0 && onSite < limits.minOnSiteMinutes && isClientOt(job.ot)) {
+    out.push({ type: "short_on_site", ot: job.ot || "", minutes: onSite });
+  }
   const route = arr - dep;
   const km = Number(job.km_aller) || 0;
   if (route > 0 && route >= limits.minSpeedRouteMinutes && isClientOt(job.ot)) {
@@ -63,7 +80,7 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
     if (speed > limits.maxSpeedKmh) out.push({ type: "speed", speed: Math.round(speed), km });
   }
   if (route >= 30 && km === 0) out.push({ type: "route_no_km", minutes: route });
-  if (km >= 20 && route === 0) out.push({ type: "km_no_route", km });
+  if (km >= limits.kmNoRouteKm && route === 0) out.push({ type: "km_no_route", km });
   return out;
 }
 
