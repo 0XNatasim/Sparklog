@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.436)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.437)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.437 (technique).** Snapshot de la semaine : semaines à venir (demande du 2026-12-18 : « je ne peux pas encore aller voir la semaine prochaine »). `WeekSnapshot.jsx` : `SNAPSHOT_FUTURE_WEEKS` = 2 ; le choix de semaine va de +2 à −12 (`SNAPSHOT_WEEKS` + 2 options), +1 marqué `live.week.next` (« semaine prochaine »), flèche « plus tard » désactivée à +2. Une semaine future n'a pas de fiches : on y voit surtout la paie fixe (« Admin ») et les absences. Aucune migration. Test : `WeekSnapshot.test.jsx`.
 
 **V2.4.436 (technique).** Employé en pause absent du snapshot de la semaine (constat du 2026-12-18 : un employé parti le 2026-12-09, `is_paused`, `departure_status = depart_volontaire`, avait des fiches soumises de la semaine 51 dans À traiter mais pas de ligne dans le snapshot). Cause : `buildWeekRows` passait par `liveRoster`, qui écarte tout compte en pause même avec des fiches. `week-rows.js` : la liste = `liveRoster` + les comptes en pause qui ont une fiche (ou une paie fixe) dans la semaine ; `loadWeekData` lit `last_work_date` ; `cell.left` = jour après `last_work_date` ; `WeekSnapshot.isMissing` ne met jamais `left` en rouge. Le téléchargement de la semaine (`downloads-hub.js`) suit. `liveRoster` (Live Crew) inchangé. Aucune migration. Test : `week-rows.test.js`.
 

@@ -31,6 +31,8 @@ const signed = (minutes) => `${minutes > 0 ? "+" : minutes < 0 ? "−" : ""}${Ma
 
 // Weeks offered by the week filter, counting the current one (about three months back).
 export const SNAPSHOT_WEEKS = 13;
+// Weeks after this one in the picker (e.g. a dated fixed pay to check ahead).
+export const SNAPSHOT_FUTURE_WEEKS = 2;
 
 // weekOffset: the week shown first (0 = this week, -1 = last week); the filter at the top moves to any other.
 export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
@@ -56,16 +58,16 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
   // CCQ non-worked days (jours fériés chômés, construction vacation): nobody is expected to work.
   const holidayDates = useHolidayDates();
   const holidays = useMemo(() => new Set(holidayDates), [holidayDates]);
-  // offset: 0 = current week, -1 = last week, … (Sunday → Saturday).
+  // offset: 0 = current week, -1 = last week, +1 = next week, … (Sunday → Saturday).
   const thisWeekStart = weekStartSundayD(today).format("YYYY-MM-DD");
   const weekStart = addCalendarDays(thisWeekStart, offset * 7);
   const weekChoices = useMemo(() => {
-    const offsets = Array.from({ length: SNAPSHOT_WEEKS }, (_, i) => -i);
+    const offsets = Array.from({ length: SNAPSHOT_WEEKS + SNAPSHOT_FUTURE_WEEKS }, (_, i) => SNAPSHOT_FUTURE_WEEKS - i);
     if (!offsets.includes(offset)) offsets.push(offset);
     return offsets.sort((a, b) => b - a).map((value) => {
       const start = addCalendarDays(thisWeekStart, value * 7);
       const end = addCalendarDays(start, 6);
-      const tag = value === 0 ? ` · ${t("live.week.current")}` : value === -1 ? ` · ${t("live.week.previous")}` : "";
+      const tag = value === 0 ? ` · ${t("live.week.current")}` : value === -1 ? ` · ${t("live.week.previous")}` : value === 1 ? ` · ${t("live.week.next")}` : "";
       return { value, label: `${t("manager.weekShort")} ${ccqWeekNumber(dayjs(end))} · ${dayjs(start).format("D MMM")} → ${dayjs(end).format("D MMM")}${tag}` };
     });
   }, [thisWeekStart, offset, t]);
@@ -236,7 +238,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
           >
             {weekChoices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
           </select>
-          <Button type="button" variant="outline" size="icon" aria-label={t("live.week.later")} disabled={offset >= 0} onClick={() => setOffset((value) => value + 1)}>
+          <Button type="button" variant="outline" size="icon" aria-label={t("live.week.later")} disabled={offset >= SNAPSHOT_FUTURE_WEEKS} onClick={() => setOffset((value) => value + 1)}>
             <ChevronRight className="h-4 w-4" />
           </Button>
           <WeekDownload weekOffset={offset} />
