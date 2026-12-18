@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-17 (V2.4.432).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.433).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -44,6 +44,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.433 — Snapshot : semaines à venir.** Le choix de semaine du snapshot montre aussi la semaine prochaine et la suivante (pour voir d'avance une semaine en paie fixe ou de congé). Affichage seulement.
 - 🟢 **V2.4.432 — Paie fixe visible dans la semaine.** Dans le snapshot de la semaine, une semaine en paie fixe montre « Admin 8h00 » du lundi au vendredi et « Paie fixe 40h00 (hors CCQ) » sous le total, même sans fiche. Dans Rapport › Sommaire, la semaine apparaît avec les heures fixes en régulier. Affichage seulement : la paie venait déjà de la paie fixe.
 - 🟢 **V2.4.431 — Capture Items en anglais.** Certaines versions de Field Service écrivent « Booking Status » et « No data available. » au lieu du français. Une liste « Produits » vide sur ces captures passe maintenant : Sparklog demande « Aucun produit installé sur cette fiche : c'est bon ? » et l'employé répond « Oui, rien d'installé » (ou reprend la capture). « Canceled » compte aussi comme une réservation annulée.
 - 🟢 **V2.4.430 — Paie fixe avec une date de fin.** Dans la fiche d'un employé › Impôts (ou Configuration › Paramètres › Paie), la paie fixe a une case « Jusqu'au ». Entre « depuis le » et « jusqu'au », la personne est payée les heures fixes à son taux de profil, sans avantages CCQ ni 13 %, même sans fiche ; après, on revient à la paie selon les fiches. Vide = sans fin (comme avant). Sert à payer un congé hors CCQ.
