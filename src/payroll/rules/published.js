@@ -8,8 +8,9 @@
 //     3 500 $, 6,30 % / base 5,30 %, MSGA 87 400 $, 2e cotisation 4 %), 8.7 (AE Québec), 8.8 (RQAP).
 //   Québec tax, FSS, CNT, FDRCMO — Revenu Québec TP-1015.F / TP-1015.G (2027-01), figures relayed by the owner
 //     on 2026-12-12: paliers 56 055 / 112 105 / 136 410 $ at 14 / 19 / 24 / 25,75 %, montant personnel de base
-//     19 549 $, déduction pour travailleur 1 495 $; FSS, CNT rate and FDRCMO unchanged. The CNT ceiling follows
-//     the maximum annuel assurable, which is the RQAP ceiling (106 000 $ in 2027, 103 000 $ in 2026).
+//     19 549 $, déduction pour travailleur 1 495 $; FSS, CNT rate and FDRCMO unchanged. CNT ceiling: Loi sur les normes du
+//     travail art. 39.0.1 (7°) = maximum annuel assurable of LATMP art. 66, published by the CNESST
+//     (« Salaire maximum annuel assurable » : 106 000 $ in 2027, 103 000 $ in 2026, read 2026-12-12).
 // K constants are bracketConstants() rounded to the dollar (they match the T4127 table).
 export const PUBLISHED_SCALES = Object.freeze({
   2027: {
