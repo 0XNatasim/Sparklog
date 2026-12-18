@@ -248,9 +248,19 @@ export default function TodoInbox() {
     return approve(`day:${day.key}`, day.jobs.map((job) => job.id), question);
   }
 
-  function approveEmployee(emp) {
-    const jobIds = emp.days.flatMap((day) => day.jobs.map((job) => job.id));
-    return approve(`emp:${emp.id}`, jobIds, t("todo.confirm.approveEmployee", { count: emp.days.length, name: emp.name }));
+  // « Approuver la semaine »: every submitted day of ONE employee in ONE CCQ week (Sunday → Saturday), the days with an
+  // anomaly included; the question lists those anomalies (the ones not marked « J'ai vu »), like approving a day does.
+  function approveEmployeeWeek(emp, week) {
+    const hits = anomaliesForJobs(unseenAnomalies(state.anomalies, seenAnomalies), week.jobIds);
+    const base = t("todo.confirm.approveWeek", {
+      name: emp.name, week: week.number,
+      from: dayjs(week.start).format("D MMM"), to: dayjs(week.end).format("D MMM"),
+      days: week.days.length, count: week.jobIds.length,
+    });
+    const question = hits.length
+      ? `${base}\n\n${t("todo.confirm.approveWeekAnomaly", { list: hits.map((a) => `• ${describeAnomaly(a)}`).join("\n") })}`
+      : base;
+    return approve(`week:${week.key}`, week.jobIds, question);
   }
 
   function approveAllClean() {
@@ -521,12 +531,21 @@ export default function TodoInbox() {
             <Card key={emp.id} className="overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
                 <div className="font-semibold">{emp.name}</div>
-                {emp.days.length > 1 && (
-                  <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => approveEmployee(emp)}>
-                    {busy === `emp:${emp.id}` ? t("common.working") : t("todo.approveEmployee", { count: emp.days.length })}
-                  </Button>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  {emp.weeks.map((week) => (
+                    <Button key={week.key} type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => approveEmployeeWeek(emp, week)}
+                      title={week.anomalyDays ? t("todo.approveWeekAnomalyHint", { count: week.anomalyDays }) : undefined}>
+                      {busy === `week:${week.key}`
+                        ? t("common.working")
+                        : t("todo.approveWeek", { week: week.number, days: week.days.length })}
+                      {week.anomalyDays > 0 && <span className="ml-1 text-warning">⚠</span>}
+                    </Button>
+                  ))}
+                </div>
               </div>
+              {emp.days.length === 0 && (
+                <div className="px-4 py-2 text-xs text-muted-foreground">{t("todo.onlyAnomalyDays")}</div>
+              )}
               {emp.days.map((day) => renderDay(day))}
             </Card>
           ))}

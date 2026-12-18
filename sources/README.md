@@ -40,7 +40,7 @@ résidentiel, génie civil et voirie). Elles changent : relire la page à la dat
 
 ## Résultats de lecture à retenir
 
-- **Plafond CNT 2027 (V2.4.433)** : Loi sur les normes du travail, art. 39.0.1, définition de « rémunération assujettie », 7° :
+- **Plafond CNT 2027 (V2.4.434)** : Loi sur les normes du travail, art. 39.0.1, définition de « rémunération assujettie », 7° :
   n'est pas assujetti « l'excédent du total de la rémunération versée à une personne salariée pour l'année sur un montant
   égal au maximum annuel assurable déterminé pour l'année en vertu de l'article 66 de la Loi sur les accidents du travail
   et les maladies professionnelles ». La CNESST publie ce maximum : 106 000 $ pour 2027 (`src/payroll/rules/published.js`).
