@@ -64,10 +64,8 @@ describe("fixed weekly pay of a team leader (bounded fixed pay, 2026-12-20 → 2
       expect(e.rrq.total).toBe(133.98); // (2 194 − 3 500 ÷ 52) × 6,30 %
       expect(e.ei).toBe(28.3); // 2 194 × 1,29 %
       expect(e.rqap).toBe(9.43); // 2 194 × 0,43 %
-      // The stub prints 300,84 $: 2 ¢ more. TP-1015.F (2026) applied with the 2027 figures gives 300,82 $;
-      // cause not established (the TP-1015.F 2027 text could not be read). Kept at the formula's value.
-      expect(e.quebecTax).toBe(300.82);
-      expect(Math.abs(e.quebecTax - 300.84)).toBeLessThanOrEqual(0.02);
+      // Same as the stub (300,84 $) once K = 2 802 $ is read in TP-1015.F 2027-01 (it was 2 803 $, rounded: 2 ¢ less).
+      expect(e.quebecTax).toBe(300.84);
     });
   });
 });

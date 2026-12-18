@@ -20,6 +20,7 @@ Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :
 
 | Fichier | Source | Utilisé pour |
 |---|---|---|
+| `TP-1015.F(2027-01).pdf` | Revenu Québec — formules de retenue à la source 2027 | paliers, constantes K (2 802 / 8 408 / 10 795 $, cents laissés tombés) et montants 2027 p. 5-6, mêmes formules qu'en 2026 |
 | `TP-1015.F(2026-01).pdf` | Revenu Québec — formules de retenue à la source | impôt du Québec (I, CSA p. 13-14, H, C et C2 p. 38-39), RRQ, RQAP |
 | `t4127-01-26f.pdf`, `t4127-jul-26f.pdf` | ARC — T4127, janvier et juillet 2026 | impôt fédéral 2026 |
 | `t4032-qc-1-26f.pdf` | ARC — T4032-QC | tables fédérales pour le Québec |
@@ -62,5 +63,5 @@ La décision de classification CNESST (taux de prime) n'est que dans le Drive du
 
 ## À ajouter quand ils sortent ou si on les veut ici
 
-À publier dès qu'ils paraissent : TP-1015.F 2027 (Revenu Québec, décembre), T4032-QC 2027 (ARC), grille de salaires CCQ
+À publier dès qu'ils paraissent : T4032-QC 2027 (ARC), grille de salaires CCQ
 applicable à partir du 25 avril 2027, taux de cotisation RRQ / RQAP / AE 2027.
