@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.437).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.438).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -44,6 +44,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.438 — Fiche soumise par toi : on peut la retourner.** Une fiche que tu soumets pour un employé (feuille d'urgence « La soumettre pour l'employé », ou « Modifier les minutes ») est maintenant verrouillée comme les autres, donc « Retourner pour correction » marche. **À faire : appliquer la migration 0188** (elle débloque aussi les 2 fiches de contremaître du 17 déc.).
 - 🟢 **V2.4.437 — Snapshot : semaines à venir.** Le choix de semaine du snapshot montre aussi la semaine prochaine et la suivante (pour voir d'avance une semaine en paie fixe ou de congé). Affichage seulement.
 - 🟢 **V2.4.436 — Employé parti visible dans le snapshot.** Un employé mis en pause pendant la semaine (départ) n'apparaissait plus dans le snapshot de la semaine ni dans « Télécharger la semaine », même pour les jours qu'il a travaillés. Il y est maintenant pour les semaines où il a des fiches ; les jours après sa dernière journée de travail ne sont pas en rouge.
 - 🟢 **V2.4.435 — Cocher plusieurs semaines dans À traiter.** Une petite case à côté de chaque bouton « Approuver la sem. N ». Coche celles que tu veux (ou « Tout cocher »), puis « Approuver la sélection » : une seule confirmation (avec les alertes pas encore vues), et tout part d'un coup, avec le compteur « Approbation… 120/480 ». Rien à faire.

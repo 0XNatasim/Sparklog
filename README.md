@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.437 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.438 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.438 — Owner-submitted sheets can be returned.** A sheet the owner submits for an employee (emergency timesheet « submit for the employee », or « Change the minutes ») is now locked like any submitted sheet, so « Return for correction » works on it. Migration 0188 (also locks the two sheets already stuck).
 - **V2.4.437 — Week snapshot reaches 2 weeks ahead.** The week picker now also offers next week and the week after (to see upcoming fixed-pay or holiday weeks); later arrow stops there. Display only.
 - **V2.4.436 — Departed employees in the week snapshot.** An employee whose account was paused during the week (departure) is still listed in the week snapshot and in « Download the week » for the weeks they worked; the days after their last day of work are never red.
 - **V2.4.435 — Approve several weeks at once in To do.** Each « Approve week N » button has a checkbox; « Approve selection » approves every checked employee-week after one confirmation (unseen alerts listed), a hundred jobs per call, with progress. « Select all » checks every week shown.

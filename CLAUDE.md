@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.437)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.438)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.438 (technique).** Fiche soumise par le propriétaire impossible à retourner (constat du 2026-12-18 : deux fiches CONTREMAÎTRE du 17 déc. créées par la feuille d'urgence avec « La soumettre pour l'employé » étaient `submitted` + `locked = false` ; `return_job_for_correction`, `return_job_for_proof` et `return_foreman_note_sheet` exigent `locked`, donc `job_state_changed`). Cause : `create_job_for_employee` (`p_submit`, 0137) insère `submitted` sans verrou, `submit_manager_entry_for_employee` (0137) et `submit_job_for_employee` (0157) passent à `submitted` sans verrou. Migration 0188 : trigger `jobs_lock_on_submit` (`before insert or update of status`) met `locked = true` dès qu'une ligne devient `submitted` (jamais de déverrouillage) ; rattrapage des fiches `submitted` non verrouillées (2 au 2026-12-18). **Appliquer la migration 0188** (aucun code d'écran ne change). Test : `lock-on-submit.test.js`.
 
 **V2.4.437 (technique).** Snapshot de la semaine : semaines à venir (demande du 2026-12-18 : « je ne peux pas encore aller voir la semaine prochaine »). `WeekSnapshot.jsx` : `SNAPSHOT_FUTURE_WEEKS` = 2 ; le choix de semaine va de +2 à −12 (`SNAPSHOT_WEEKS` + 2 options), +1 marqué `live.week.next` (« semaine prochaine »), flèche « plus tard » désactivée à +2. Une semaine future n'a pas de fiches : on y voit surtout la paie fixe (« Admin ») et les absences. Aucune migration. Test : `WeekSnapshot.test.jsx`.
 
