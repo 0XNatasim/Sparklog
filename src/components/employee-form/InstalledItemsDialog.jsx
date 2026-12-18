@@ -123,7 +123,7 @@ function ItemsSteps({ t, extractText, ot, initial, onDone }) {
               <p className="text-muted-foreground">{t(step === "cancelled" ? "items.cancelledHint" : "items.noProductsHint")}</p>
             </div>
             <DialogFooter className="gap-2 px-5 pb-5 pt-3 sm:flex-col sm:space-x-0">
-              <Button className="w-full" onClick={() => onDone({ items: [], fromCapture: true, file })}>{t("items.next")}</Button>
+              <Button className="w-full" onClick={() => onDone({ items: [], fromCapture: true, file })}>{t(step === "noProducts" ? "items.noProductsOk" : "items.next")}</Button>
               <Button variant="outline" className="w-full" disabled={reading} onClick={() => inputRef.current?.click()}>
                 {reading ? t("common.extracting") : t("items.retake")}
               </Button>

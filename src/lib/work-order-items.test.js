@@ -424,6 +424,14 @@ describe("isEmptyProductList", () => {
     expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES")).toBe(true);
     expect(isEmptyProductList({ text: "Produits\nAucune donnee disponible", words: [] })).toBe(true);
   });
+  it("reads the English labels of some Field Service versions (owner capture 2026-12-17)", async () => {
+    const { isEmptyProductList, isCancelledBooking } = await import("./work-order-items.js");
+    expect(isEmptyProductList("OT-277077\nRéservation\nGénéral Items Notes / Signature\nBooking Status*\nTerminé\nProduits\nNo data available.\nInformation interaction de soutien")).toBe(true);
+    expect(isEmptyProductList("Booking Status*\nTerminé\nProduits\nInformation sur la plainte")).toBe(true);
+    expect(isEmptyProductList("Produits\nNo data available.\n7/7 Thermostat")).toBe(false);
+    expect(isCancelledBooking("Booking Status*\nCanceled - Client absent")).toBe(true);
+    expect(isCancelledBooking("Cancel\nSave")).toBe(false);
+  });
   it("is true for a blank « Produits » list on the booking screen (owner capture 2026-12-15)", async () => {
     const { isEmptyProductList } = await import("./work-order-items.js");
     const text = "OT-276829\nRéservation\nInspections et appareils\nStatut de la réservation*\nTerminé\nProduits\n"
