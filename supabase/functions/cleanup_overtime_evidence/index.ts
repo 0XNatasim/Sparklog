@@ -130,6 +130,32 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Items captures of installed products (0182, 30 days): the object goes, then the row is emptied.
+  const { data: expiredItemsCaptures, error: expiredItemsCapturesError } = await admin
+    .from("job_items_captures")
+    .select("id, storage_path")
+    .lte("expires_at", new Date().toISOString())
+    .is("purged_at", null)
+    .not("storage_path", "is", null)
+    .limit(500);
+  if (expiredItemsCapturesError) {
+    failures.push({ phase: "load_expired_items_captures", detail: expiredItemsCapturesError.message });
+  }
+  if (expiredItemsCaptures?.length) {
+    const paths = expiredItemsCaptures.map((row) => row.storage_path);
+    const { error: storageError } = await admin.storage.from("items-captures").remove(paths);
+    if (storageError) {
+      failures.push({ phase: "delete_expired_items_capture_objects", detail: storageError.message });
+    } else {
+      const { error: purgeError } = await admin
+        .from("job_items_captures")
+        .update({ storage_path: null, purged_at: new Date().toISOString() })
+        .in("id", expiredItemsCaptures.map((row) => row.id));
+      if (purgeError) failures.push({ phase: "purge_expired_items_capture_rows", detail: purgeError.message });
+      else expiredDeleted += expiredItemsCaptures.length;
+    }
+  }
+
   // Written inventory rows expire with their screenshots (same expires_at).
   const { error: expiredItemsError } = await admin
     .from("inventory_items")

@@ -162,3 +162,42 @@ describe("inventoryCandidates (Inventaire › Qui fait l'inventaire)", () => {
     expect(inventoryCandidates(null)).toEqual([]);
   });
 });
+
+describe("Produits défectueux : réponse gardée (V2.4.400)", async () => {
+  const { readDefectiveAnswer, saveDefectiveAnswer, inventoryDayAnswered, DEFECTIVE_ANSWER_KEY } = await import("./inventory-screenshots");
+  const memory = () => {
+    const data = new Map();
+    return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), data };
+  };
+
+  it("garde « Non » pour l'employé et le jour seulement", () => {
+    const storage = memory();
+    saveDefectiveAnswer("u1", "2026-12-14", "no", { storage });
+    expect(readDefectiveAnswer("u1", "2026-12-14", storage)).toBe("no");
+    expect(readDefectiveAnswer("u1", "2026-12-13", storage)).toBe(null);
+    expect(readDefectiveAnswer("u2", "2026-12-14", storage)).toBe(null);
+    saveDefectiveAnswer("u1", "2026-12-14", null, { storage });
+    expect(readDefectiveAnswer("u1", "2026-12-14", storage)).toBe(null);
+  });
+
+  it("retire les réponses de plus de 30 jours et résiste à une valeur abîmée", () => {
+    const storage = memory();
+    const now = Date.UTC(2026, 11, 14);
+    saveDefectiveAnswer("u1", "2026-10-01", "no", { storage, now: now - 40 * 86400000 });
+    saveDefectiveAnswer("u1", "2026-12-14", "yes", { storage, now });
+    expect(readDefectiveAnswer("u1", "2026-10-01", storage)).toBe(null);
+    expect(readDefectiveAnswer("u1", "2026-12-14", storage)).toBe("yes");
+    storage.setItem(DEFECTIVE_ANSWER_KEY, "{pas du json");
+    expect(readDefectiveAnswer("u1", "2026-12-14", storage)).toBe(null);
+    expect(readDefectiveAnswer("u1", "2026-12-14", null)).toBe(null);
+  });
+
+  it("la journée n'est complète qu'avec la liste ET la question des défectueux répondue", () => {
+    const list = [{ slot: 1 }];
+    expect(inventoryDayAnswered(list, null)).toBe(false);
+    expect(inventoryDayAnswered(list, "yes")).toBe(false);
+    expect(inventoryDayAnswered(list, "no")).toBe(true);
+    expect(inventoryDayAnswered([...list, { slot: 4 }], null)).toBe(true);
+    expect(inventoryDayAnswered([{ slot: 4 }], "no")).toBe(false);
+  });
+});

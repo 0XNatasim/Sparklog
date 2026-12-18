@@ -4,7 +4,7 @@
 // in the browser (as a preview) and in the Supabase Edge Function (as the authority) —
 // one implementation, no client/server drift. Bump ENGINE_VERSION on any change that can
 // alter a classified value; approval snapshots record the version they were computed with.
-export const ENGINE_VERSION = "2.11.0";
+export const ENGINE_VERSION = "2.12.0";
 
 export function minutesBetween(depart, fin) {
   if (!depart || !fin) return 0;
@@ -286,6 +286,25 @@ function roundingAdjustments(sortedJobs, paidSpan, rounding) {
   return adjust;
 }
 
+// Overtime rate of each CCQ sector for the electrician (conventions 2025-2029; spec docs/rules/ccq-electricien-4-secteurs.md,
+// PR #520). jobs.sector (migration 0180) picks the rule of each sheet; empty / unknown = IC. Day and week limits (8 h / 40 h)
+// and the counters are the same for every sector and CUMULATIVE across sectors (GCV def. 1.01 17.1; IC / IND not written:
+// to confirm with the CCQ). The rate of an overtime hour is the one of the sector where it is worked.
+//   IC  (21.02)    : 1st overtime hour of the week at 1.5×, then 2× ; Saturday all overtime ; Sunday / holiday 2× from the 1st hour.
+//   IND (21.02)    : same as IC (Saturday to confirm).
+//   RES (19.02 2a) : résidentiel léger, every overtime hour at 1.5× (Saturday, Sunday and holiday too). Reserve of hours not coded.
+//   GCV (22.02 1)  : every overtime hour at 2×.
+export const SECTOR_OVERTIME = Object.freeze({
+  IC: Object.freeze({ allOvertimeAt: null }),
+  IND: Object.freeze({ allOvertimeAt: null }),
+  RES: Object.freeze({ allOvertimeAt: 1.5 }),
+  GCV: Object.freeze({ allOvertimeAt: 2 }),
+});
+export function jobSector(job) {
+  const code = String(job?.sector || "").toUpperCase();
+  return SECTOR_OVERTIME[code] ? code : "IC";
+}
+
 export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, returnWithBenefitsTo8h = false, returnWithBenefitsFrom = RETURN_WITH_BENEFITS.startDate, messierMethod = false, firstTripUnpaid = false, holidayDates = [], rounding = null, minDayMinutes = 0, noReturn = false, dailyRegularMinutes = DAILY_REGULAR_MINUTES } = {}) {
   if (noReturn) {
     jobs = jobs.map((job) => ({ ...job, return_time_minutes: 0 }));
@@ -367,7 +386,10 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     const overtimeWorkMinutes = workMinutes - workRegularMinutes;
     // Return time with benefits is paid as regular time; the pre-pass keeps it within the week's cap.
     let regularWorkMinutes = workRegularMinutes + returnWithBenefitMinutes;
-    const overtime50Room = firstOtHourDouble || kind === "double" ? 0 : Math.max(0, 60 - priorWeekOvertime);
+    const sector = jobSector(job);
+    const allOvertimeAt = SECTOR_OVERTIME[sector].allOvertimeAt;
+    const overtime50Room = allOvertimeAt === 1.5 ? overtimeWorkMinutes
+      : allOvertimeAt === 2 || firstOtHourDouble || kind === "double" ? 0 : Math.max(0, 60 - priorWeekOvertime);
     let overtime50Minutes = Math.min(overtimeWorkMinutes, overtime50Room);
     let overtime100Minutes = overtimeWorkMinutes - overtime50Minutes;
     // Façon Messier: the return time with no CCQ benefits becomes regular CCQ time, up to the
@@ -388,6 +410,7 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
 
     entries.set(job.id, {
       job,
+      sector,
       regularWorkMinutes,
       overtime50Minutes,
       overtime100Minutes,

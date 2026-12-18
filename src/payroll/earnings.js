@@ -80,7 +80,9 @@ export function printedLineAmount(units, rate) {
 // premium (team_leader_premium_ccq), printed on its own lines and returned as `ccqPremiumPay`
 // so the CCQ layer can put it in the 13 % and prélèvement bases. `premiumOnOvertime` majore both.
 export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours = 0, returnNbHours = 0, baseOnlyHours = 0, baseRate = 0, premium = 0, ccqPremium = 0, premiumOnOvertime = false } = {}) {
-  const r2 = (x) => Math.round(x * 100) / 100;
+  // Majored rate rounded in whole cents, half a cent up, like the CCQ's published « Demi » / « Double » rates
+  // (résidentiel apprenti 1 : 23,93 × 1,5 = 35,895 → 35,90 ; in floating point 35,895 rounded to 35,89).
+  const r2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
   const base = Number(baseRate) || 0;
   const prem = Number(premium) || 0;
   const ccq = Number(ccqPremium) || 0;
@@ -106,3 +108,15 @@ export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours =
     overtime: r2(ot150 + ot200 + ot150Premium + ot200Premium + ot150CcqPremium + ot200CcqPremium),
   };
 }
+
+// The base-rate lines of a week split by sector (pay.sectors, V2.4.421): each sector's hours at its own rate, without
+// premium (the team-leader premium lines are printed once, on the week's hours). [] when the week has no split.
+export function sectorBaseLines(sectors) {
+  if (!Array.isArray(sectors) || !sectors.length) return [];
+  return sectors.map((s) => ({
+    ...s,
+    ...printedPayLines({ regularHours: s.regularHours, ot150Hours: s.ot150Hours, ot200Hours: s.ot200Hours, returnNbHours: s.returnNbHours, baseRate: s.rate }),
+  }));
+}
+
+export const SECTOR_LINE_LABEL = Object.freeze({ IC: "IC", IND: "industriel", RES: "résidentiel", GCV: "génie civil" });

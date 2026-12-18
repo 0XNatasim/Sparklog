@@ -39,6 +39,10 @@ export function FixedPayFields({ t, row, setField }) {
           <span className="text-xs text-muted-foreground">{t("payrollSettings.fixedStart")}</span>
           <Input type="date" value={row.fixed_pay_start} disabled={!hours} onChange={(e) => setField(row.id, "fixed_pay_start", e.target.value)} className="h-11 sm:h-10" />
         </label>
+        <label className="space-y-1" title={t("payrollSettings.fixedEndHelp")}>
+          <span className="text-xs text-muted-foreground">{t("payrollSettings.fixedEnd")}</span>
+          <Input type="date" value={row.fixed_pay_end || ""} min={row.fixed_pay_start || undefined} disabled={!hours} onChange={(e) => setField(row.id, "fixed_pay_end", e.target.value)} className="h-11 sm:h-10" />
+        </label>
         <label title={t("payrollSettings.eiExemptHelp")} className="col-span-2 flex cursor-pointer items-center gap-2 self-end rounded border px-2 py-2 text-xs">
           <input type="checkbox" checked={row.ei_exempt} onChange={(e) => setField(row.id, "ei_exempt", e.target.checked)} className="h-5 w-5 shrink-0 rounded border-input accent-primary" />
           <span>{t("payrollSettings.eiExempt")}</span>

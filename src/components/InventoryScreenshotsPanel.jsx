@@ -205,7 +205,7 @@ export default function InventoryScreenshotsPanel() {
     setWhoBusy(person.id);
     const apply = (value) => setPeople((current) => current.map((p) => (p.id === person.id ? { ...p, inventory_screenshots_enabled: value } : p)));
     apply(enabled);
-    const { error } = await supabase.from("profiles").update({ inventory_screenshots_enabled: enabled }).eq("id", person.id);
+    const { error } = await supabase.from("profiles").update({ inventory_screenshots_enabled: enabled, installed_items_capture: enabled }).eq("id", person.id);
     if (error) {
       apply(!enabled);
       setWhoErr(friendlyErrorMessage(error, t, "mgr.inventory.whoFailed"));

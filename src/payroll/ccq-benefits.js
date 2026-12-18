@@ -441,17 +441,28 @@ export function computeCcqBenefits({
   // deduction). See docs/rules/2026-das-payroll.md.
   prelevementCcq = 0,
   caisseEducationSyndicale = 0,
-  // Test-only overrides (reproducing a stub issued under another collective agreement):
-  // a stated pension deduction per hour, and a stated union-dues amount for the period.
-  // null = use the sourced formula.
+  // A stated pension deduction per hour (the CCQ's published « part du salarié (retraite) », passed by the talon since
+  // V2.4.423, or a test stub) and a stated union-dues amount for the period. null = use the sourced formula.
   pensionDeductionPerHour = null,
   unionDuesOverride = null,
   // CCQ team-leader premium paid this period (dollars): added to the 13 % base.
   ccqPremiumPay = 0,
+  // Week worked in another CCQ sector (V2.4.422): [{ hours, pensionPerHour, employerPerHour, taxablePerHour, safetyPerHour }],
+  // the hourly amounts the CCQ publishes for that sector. Those hours take their sector's amounts; the rest of `hours` (the
+  // IC part) keeps the formulas below. Empty = exactly the single-sector computation.
+  sectorParts = [],
+  // Hourly wage the IC part's pension is computed on (null = hourlyWage). A split week passes the IC rate here, because
+  // hourlyWage is then the average wage of the week (for the 13 %).
+  pensionHourlyWage = null,
 } = {}) {
   const round2 = (x) => Math.round(x * 100) / 100; // to the cent
   const h = Math.max(0, Number(hours) || 0);
   const wage = Number(hourlyWage) || 0;
+  const parts = (Array.isArray(sectorParts) ? sectorParts : []).filter((p) => p && Number(p.hours) > 0);
+  const partHours = parts.reduce((sum, p) => sum + Number(p.hours), 0);
+  // Hours paid with the IC amounts (all of them when the week has no other sector).
+  const icH = Math.max(0, h - partHours);
+  const partsSum = (key) => parts.reduce((sum, p) => sum + Number(p.hours) * (Number(p[key]) || 0), 0);
   // eslint-disable-next-line no-unused-vars -- documented base kept for the pension/other bases
   const baseWage = h * wage; // straight-time base wage, no premium (pension/other bases)
 
@@ -460,25 +471,28 @@ export function computeCcqBenefits({
   // overtime this equals baseWage × 13 %.
   const vacation = round2((vacationableWage({ hours: h, hourlyWage: wage, overtime150Hours, overtime200Hours }) + (Number(ccqPremiumPay) || 0)) * vacationHolidaySickRate);
   // Avantage imposable MÉDIC (assurance vie + maladie) — the CCQ taxable benefit.
-  const taxableBenefit = round2(h * (taxableBenefitPerHour ?? taxableBenefitPerHourOn(date)));
+  const taxableBenefit = round2(icH * (taxableBenefitPerHour ?? taxableBenefitPerHourOn(date)) + partsSum("taxablePerHour"));
   // Employee pension contribution — on wage + indemnity; reduces taxable income.
   // The employer (and CCQ) rounds the pensionable hourly base to the cent BEFORE
   // applying the rate: 50,79 × 1,13 = 57,3927 → 57,39 → × 9 % × 40 h = 206,60 $.
   // Carrying full precision here lands 1¢ high and shifts the printed taxable bases
   // (and thus federal tax) by 1-2¢. Matching the per-component rounding reproduces the
   // stub's printed "gains imposables" (2 386,59 $) and federal tax (259,95 $) exactly.
-  const pensionableHourlyBase = round2(wage * (1 + vacationHolidaySickRate));
+  const pensionableHourlyBase = round2((pensionHourlyWage == null ? wage : Number(pensionHourlyWage) || 0) * (1 + vacationHolidaySickRate));
   // The employer rounds the HOURLY pension to the mill (0,001 $/h) and multiplies by the hours:
   // 57,39 × 9 % = 5,1651 → 5,165 $/h ; 38,25 h × 5,165 = 197,56 (not 197,57 — stub S21). Matches
   // S19–S25 and D0033-0007 (40 h → 206,60). Computed in integer mills so half-cents stay exact.
   // Verified for the journeyman rate (9 %) and for stated per-hour amounts; other rates keep the plain
   // rounding of the total (no stub to verify them).
   const roundHourlyPension = pensionDeductionPerHour != null || Math.abs(employeePensionRate - 0.09) < 1e-9;
-  const pensionDeduction = roundHourlyPension
+  const icPension = roundHourlyPension
     ? Math.round((Math.round((pensionDeductionPerHour == null
       ? pensionableHourlyBase * employeePensionRate
-      : Number(pensionDeductionPerHour)) * 1000) * h) / 10) / 100
-    : round2(pensionableHourlyBase * employeePensionRate * h);
+      : Number(pensionDeductionPerHour)) * 1000) * icH) / 10) / 100
+    : round2(pensionableHourlyBase * employeePensionRate * icH);
+  // Another sector: the CCQ's « part du salarié (retraite) » per hour (published to the mill) × its hours.
+  const partsPension = parts.reduce((sum, p) => sum + Math.round(Math.round((Number(p.pensionPerHour) || 0) * 1000) * Number(p.hours)) / 1000, 0);
+  const pensionDeduction = round2(icPension + partsPension);
   // MÉDIC premium + provincial insurance tax — net withholding, NOT a tax deduction.
   // Printed per component, each rounded to the cent: premium 37,5 h × 0,68 = 25,50 and tax
   // 25,50 × 9 % = 2,295 → 2,30 (stub S17: 25,50 + 2,30 = 27,80, not 27,795).
@@ -496,12 +510,12 @@ export function computeCcqBenefits({
   // Safety-equipment allowance — a NON-taxable amount paid on top of net (like KM).
   // Paid on `safetyEquipmentHours` when given (includes return time), else on `hours`.
   const safetyHours = safetyEquipmentHours == null ? h : Math.max(0, Number(safetyEquipmentHours) || 0);
-  // Printed to the cent: 37,5 h × 0,65 = 24,375 → 24,38 (stub S17).
-  const safetyEquipment = round2(safetyHours * safetyEquipmentPerHour);
+  // Printed to the cent: 37,5 h × 0,65 = 24,375 → 24,38 (stub S17). Hours of another sector take its amount.
+  const safetyEquipment = round2(Math.max(0, safetyHours - partHours) * safetyEquipmentPerHour + partsSum("safetyPerHour"));
   // Employer avantages-sociaux contribution — imputed gain shown then reversed (a
   // display wash: not cash, not taxed). Used only for the gross-up presentation.
   const socialRate = employerSocialBenefitPerHour ?? employerSocialBenefitRateFor(level, date);
-  const employerSocialBenefit = round2(h * socialRate);
+  const employerSocialBenefit = round2(icH * socialRate + partsSum("employerPerHour"));
   const prelevement = Number(prelevementCcq) || 0;
   const caisse = Number(caisseEducationSyndicale) || 0;
 

@@ -34,6 +34,7 @@ export function taxProfileFromRow(row) {
     // Fixed weekly pay (migration 0091): hours paid every week from fixedPayStart, whatever the jobs.
     fixedWeeklyHours: Number(row.fixed_weekly_hours) || 0,
     fixedPayStart: row.fixed_pay_start || "",
+    fixedPayEnd: row.fixed_pay_end || "", // last day (migration 0187); empty = no end
     eiExempt: Boolean(row.ei_exempt),
     rrqExempt: Boolean(row.rrq_exempt),
   };

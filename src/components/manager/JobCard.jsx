@@ -1,6 +1,6 @@
 import { displayName } from "@/lib/display-name";
 import React, { memo } from "react";
-import { TriangleAlert } from "lucide-react";
+import { Package, TriangleAlert } from "lucide-react";
 import dayjs from "dayjs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import JobCaptureIcons from "@/components/JobCaptureIcons";
 import ManualEntryStar from "@/components/ManualEntryStar";
 import { clockOrDash as fmtTimeHHmm, formatHM } from "@/lib/time";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
+import { installedCount } from "@/lib/work-order-items";
 import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
@@ -22,7 +23,7 @@ import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors
 // nameFirst (Gestion V3): the employee's full name heads the card with the OT number and the
 // date under it, in a fixed-width column the pills and buttons cannot squeeze. Without it, the
 // V2 card, unchanged.
-function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, nameFirst = false, plainWords = false }) {
+function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, installedItems = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, nameFirst = false, plainWords = false }) {
   const t = useT();
     const employeeName = displayName(employee, `User ${String(j.user_id).slice(0, 8)}…`);
 
@@ -47,6 +48,18 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
           </span>
         )}
         {foremanNote && <ForemanNoteIcon note={foremanNote} unread={foremanNote.unread} subtitle={`${employeeName} · ${j.ot} · ${dayjs(j.job_date).format("DD MMM")}`} onOpen={() => onNoteRead?.(foremanNote, j.id)} />}
+        {installedItems?.length > 0 && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            title={[
+              t("items.fromCapture"),
+              ...installedItems.map((item) => `${item.done}/${item.planned} ${item.name}`),
+            ].join("\n")}
+            aria-label={t("items.cardLabel", { count: installedCount(installedItems) })}
+          >
+            <Package className="h-3 w-3" />{installedCount(installedItems)}
+          </span>
+        )}
         {dayOvertimeNoEvidence && (
           <span
             className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning"
@@ -136,8 +149,8 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
             </div>
 
             {/* Status badge */}
-            <Badge variant={statusBadgeVariant(j.status)} className="uppercase tracking-wide">
-              {t(`status.${j.status}`)}
+            <Badge variant={statusBadgeVariant(jobStatusKey(j))} className="uppercase tracking-wide">
+              {t(`status.${jobStatusKey(j)}`)}
             </Badge>
 
             {/* CCQ sector (migration 0180): IC by default, a manager marks the rare sheet done in another sector. */}

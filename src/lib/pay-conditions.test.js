@@ -13,7 +13,7 @@ describe("the columns of Conditions de paie", () => {
     const keys = PAY_CONDITION_COLUMNS.map((c) => c.key);
     for (const key of ["first_trip_unpaid", "return_with_benefits_to_8h", "overtime_first_hour_double", "ten_hour_days", "team_leader_premium_overtime",
       "team_leader_premium", "team_leader_premium_ccq", "km_rate", "phone_data_reimbursement", "storage_compensation", "storage_compensation_amount",
-      "parking_receipts_enabled", "inventory_screenshots_enabled", "km_apart_from_capture", "hourly_rate"]) {
+      "parking_receipts_enabled", "km_apart_from_capture", "hourly_rate"]) {
       expect(keys).toContain(key);
     }
     for (const rule of TRAVEL_RULES) expect(keys).toContain(rule.key);

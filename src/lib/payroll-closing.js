@@ -2,7 +2,7 @@
 // `result` = calculatePayroll output, `ccq` = computeCcqBenefits output (or null), `reimb` =
 // { km, phone, other } non-taxable reimbursements. All amounts are dollars.
 
-import { printedLineAmount, printedPayLines } from "../payroll/earnings";
+import { printedLineAmount, printedPayLines, sectorBaseLines } from "../payroll/earnings";
 
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
@@ -43,7 +43,10 @@ export function buildClosing({ opening, result, ccq, reimb, pay }) {
   // The stubs list « Temps double » on its own line; « Salaire régulier » is the rest of the cash pay
   // (temps et demi included). Same cent rounding as the printed line: 2,75 h × 101,58 = 279,345 → 279,35
   // (S42, D0038-0009), where the float product rounded to 279,34.
-  const doubleTime = printedLineAmount(Number(pay.ot200Hours) || 0, round2((Number(pay.baseRate) || 0) * 2));
+  const bySector = sectorBaseLines(pay.sectors);
+  const doubleTime = bySector.length
+    ? round2(bySector.reduce((sum, l) => sum + l.ot200, 0)) // a week split by sector: each sector at its rate
+    : printedLineAmount(Number(pay.ot200Hours) || 0, round2((Number(pay.baseRate) || 0) * 2));
   const closing = {
     ...opening, // untouched lines keep the opening baseline
     grossIncome: fromCents(a.grossIncome),

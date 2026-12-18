@@ -16,7 +16,9 @@ const personas = [...ROLES.map((role) => [role, []]), ...ADMIN_GRANTS.map((grant
 
 // Pages (and their rules) a person reaches through the menu: entries without tabs + allowed tabs.
 const reachable = (role, grants) => visibleManagerNav(role, grants).flatMap((group) => group.items).flatMap((item) => (
-  item.tabs ? visibleTabs(item, role, grants).map((t) => t.from || `inline:${t.key}`) : [item.id]
+  // A page of the former menu with its own tabs (Inventaire › Listes · Appareils installés) counts as that page.
+  item.tabs && !MANAGER_PAGES.includes(item) ? visibleTabs(item, role, grants).map((t) => t.from || `inline:${t.key}`)
+    : item.tabs ? (visibleTabs(item, role, grants).length ? [item.id] : []) : [item.id]
 ));
 
 describe("Gestion menu", () => {
@@ -27,7 +29,7 @@ describe("Gestion menu", () => {
 
   it("has 15 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(17);
+    expect(entryIds).toHaveLength(18);
     expect(new Set(entryIds).size).toBe(entryIds.length);
     expect(firstAllowedPath("owner", [])).toBe("todo");
     expect(firstAllowedPath("manager", [])).toBe("todo");
@@ -52,7 +54,7 @@ describe("Gestion menu", () => {
     const reached = reachable("owner", []);
     const unique = [...new Set(reached)];
     expect(unique.filter((id) => !id.startsWith("inline:")).sort())
-      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads").sort());
+      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads", "stats").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
     expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)
@@ -263,5 +265,14 @@ describe("Équipe tabs (V2.4.379)", () => {
     expect(team.tabs.length).toBeGreaterThanOrEqual(4);
     expect(hasNestedTabs(team)).toBe(false);
     expect(nestedTabs(team, "manager", [])).toEqual([]);
+  });
+});
+
+describe("Inventaire tabs", () => {
+  it("shows Listes and Appareils installés to managers only", () => {
+    const inventory = MANAGER_PAGES.find((item) => item.id === "inventory");
+    expect(visibleTabs(inventory, "owner", []).map((t) => t.key)).toEqual(["stock", "installed", "compare"]);
+    expect(visibleTabs(inventory, "manager", []).map((t) => t.key)).toEqual(["stock", "installed", "compare"]);
+    for (const role of ["employee", "foreman", "subcontractor_1"]) expect(visibleTabs(inventory, role, [])).toEqual([]);
   });
 });

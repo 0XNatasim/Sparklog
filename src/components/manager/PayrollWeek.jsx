@@ -81,7 +81,7 @@ export default function PayrollWeek({ messier = false }) {
       const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
       const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
-        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
+        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
         fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", payYear).order("period_end").order("user_id")).then(unwrap),
         supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", payYear).eq("period_end", end).then(unwrap),

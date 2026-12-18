@@ -23,12 +23,13 @@ const job = (id, job_date, depart, fin, extra = {}) => ({
 
 const fr = (key) => dictionaries.fr[key];
 
-function setup(jobs, profileExtra = {}, props = {}) {
+function setup(jobs, profileExtra = {}, props = {}, fixed = []) {
   state.fake = createFakeSupabase({
     tables: {
       profiles: [{ id: "e1", full_name: "Employé Test", email: "e@test.invalid", role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", first_trip_unpaid: false, ...profileExtra }],
       jobs,
       employee_time_off: [],
+      employee_tax_profiles: fixed,
     },
   });
   return render(<WeekSnapshot {...props} />);
@@ -227,5 +228,97 @@ describe("WeekSnapshot loading", () => {
     const read = state.fake.calls.find((call) => call.table === "jobs" && call.op === "select");
     expect(read.filters.some(([name]) => name === "range")).toBe(true);
     expect(read.filters.some(([name]) => name === "order")).toBe(true);
+  });
+});
+
+describe("WeekSnapshot reopen a day", () => {
+  // Same profile as setup(); job_entry_unlocks added (the fake returns the whole table, without filters).
+  function setupDay(jobs, unlocks = [], props = {}) {
+    state.fake = createFakeSupabase({
+      tables: {
+        profiles: [{ id: "e1", full_name: "Employé Test", email: "e@test.invalid", role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", first_trip_unpaid: false }],
+        jobs,
+        employee_time_off: [],
+        job_entry_unlocks: unlocks,
+      },
+    });
+    return render(<WeekSnapshot {...props} />);
+  }
+  // Monday 19 October: nothing entered, before today (Wednesday 21) → red square « — ».
+  const mondaySquare = () => screen.getAllByRole("button").find((button) => button.textContent.endsWith("—"));
+
+  it("asks what to do on a red square, and « Voir les fiches » opens the timesheets", async () => {
+    const onSelectEmployee = vi.fn();
+    setupDay([], [], { onSelectEmployee });
+    await screen.findByText("Employé Test");
+    fireEvent.click(mondaySquare());
+    expect(await screen.findByText(fr("live.week.day.missing"))).toBeTruthy();
+    expect(onSelectEmployee).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.view") }));
+    expect(onSelectEmployee).toHaveBeenCalledWith("e1", "2026-10-19");
+  });
+
+  it("reopens the day for the employee (one job_entry_unlocks row, no end)", async () => {
+    setupDay([]);
+    await screen.findByText("Employé Test");
+    fireEvent.click(mondaySquare());
+    fireEvent.click(await screen.findByRole("button", { name: fr("live.week.day.open") }));
+    expect(await screen.findByText(fr("live.week.day.opened"))).toBeTruthy();
+    const [write] = state.fake.writes("job_entry_unlocks");
+    expect(write.op).toBe("upsert");
+    expect(write.payload).toEqual({ user_id: "e1", job_date: "2026-10-19", unlocked_until: null });
+    expect(screen.getByText(fr("live.week.day.alreadyOpen"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: fr("live.week.day.close") })).toBeTruthy();
+  });
+
+  it("asks on an orange square too and offers to return the jobs already submitted that day", async () => {
+    setupDay([
+      job("s", "2026-10-19", "07:00", "11:00", { status: "saved" }),
+      job("t", "2026-10-19", "11:30", "15:00", { status: "submitted", updated_at: "2026-10-19T20:00:00Z" }),
+    ]);
+    await screen.findByText("Employé Test");
+    fireEvent.click(screen.getAllByText("7h30")[0].closest("button"));
+    expect(await screen.findByText(fr("live.week.day.notSubmitted").replace("{count}", "2"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.open") }));
+    const returnButton = await screen.findByRole("button", { name: /Retourner les/ });
+    fireEvent.click(returnButton);
+    await waitFor(() => expect(state.fake.rpcCalls("return_job_for_correction").length).toBeGreaterThan(0));
+    expect(state.fake.rpcCalls("return_job_for_correction").some((call) => call.args.p_job_id === "t")).toBe(true);
+  });
+
+  it("marks a day already reopened and closes it again", async () => {
+    setupDay([], [{ id: "u1", user_id: "e1", job_date: "2026-10-19", unlocked_until: null }]);
+    await screen.findByText("Employé Test");
+    await waitFor(() => expect(screen.getAllByText(fr("live.week.day.openMark")).length).toBe(1));
+    fireEvent.click(mondaySquare());
+    expect(await screen.findByText(fr("live.week.day.alreadyOpen"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.close") }));
+    expect(await screen.findByText(fr("live.week.day.closed"))).toBeTruthy();
+    expect(state.fake.writes("job_entry_unlocks")[0].op).toBe("delete");
+    expect(screen.queryByText(fr("live.week.day.openMark"))).toBeNull();
+  });
+
+  it("opens the timesheets straight away on a green square", async () => {
+    const onSelectEmployee = vi.fn();
+    setupDay([job("a", "2026-10-19", "07:00", "15:00")], [], { onSelectEmployee });
+    await screen.findByText("Employé Test");
+    fireEvent.click(screen.getAllByRole("button").find((button) => button.textContent.startsWith("8h00")));
+    expect(onSelectEmployee).toHaveBeenCalledWith("e1", "2026-10-19");
+    expect(screen.queryByText(fr("live.week.day.view"))).toBeNull();
+  });
+});
+
+describe("WeekSnapshot fixed pay (hors CCQ)", () => {
+  it("shows the fixed hours on Monday → Friday and under the total, even without a job", async () => {
+    setup([], { role: "foreman" }, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-10-18", fixed_pay_end: "2026-10-24" }]);
+    await screen.findByText("Employé Test");
+    expect(await screen.findAllByText("Admin 8h00")).toHaveLength(5);
+    expect(screen.getByText(fr("live.week.fixedPaid").replace("{time}", "40h00"))).toBeTruthy();
+  });
+
+  it("shows nothing outside the fixed-pay period", async () => {
+    setup([job("a", "2026-10-19", "07:00", "15:00")], {}, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-12-20", fixed_pay_end: "2027-01-02" }]);
+    await screen.findByText("Employé Test");
+    expect(screen.queryByText("Admin 8h00")).toBeNull();
   });
 });
