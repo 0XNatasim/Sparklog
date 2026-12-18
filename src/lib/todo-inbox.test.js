@@ -22,7 +22,8 @@ describe("buildInbox", () => {
 
   it("groups submitted jobs into days per employee, anomalies apart", () => {
     expect(inbox.anomalyDays.map((d) => d.key)).toEqual(["b|2026-10-06"]);
-    expect(inbox.employees.map((e) => e.name)).toEqual(["Alice"]);
+    expect(inbox.employees.map((e) => e.name)).toEqual(["Alice", "Bruno"]);
+    expect(inbox.employees[1].days).toEqual([]);
     expect(inbox.employees[0].days.map((d) => d.date)).toEqual(["2026-10-06", "2026-10-07"]);
     expect(inbox.employees[0].days[0].minutes).toBe(5 * 60 + 4.5 * 60);
   });
@@ -33,6 +34,26 @@ describe("buildInbox", () => {
     expect(mon.meals.map((m) => m.id)).toEqual(["m1"]);
     expect(tue.parking.map((p) => p.job_id)).toEqual(["a3"]);
     expect(inbox.orphanClaims.map((c) => `${c.kind}:${c.id || c.job_id}`)).toEqual(["meal:m2"]);
+  });
+
+  it("groups every submitted day of an employee by CCQ week, anomaly days included", () => {
+    const weekly = buildInbox({
+      submittedJobs: [
+        job("a1", "a", "2026-10-03", "07:00", "15:00"), // Saturday: week ending 10-03
+        job("a2", "a", "2026-10-04", "07:00", "15:00"), // Sunday: next week
+        job("a3", "a", "2026-10-06", "07:00", "21:00"),
+        job("a4", "a", "2026-10-06", "21:30", "22:00", { status: "approved" }),
+      ],
+      profiles,
+      anomalies: [{ key: "long_day:a3", type: "long_day", userId: "a", jobDate: "2026-10-06", jobIds: ["a3"] }],
+    });
+    const [alice] = weekly.employees;
+    expect(alice.weeks.map((w) => [w.start, w.end, w.jobIds, w.anomalyDays])).toEqual([
+      ["2026-09-27", "2026-10-03", ["a1"], 0],
+      ["2026-10-04", "2026-10-10", ["a2", "a3"], 1],
+    ]);
+    expect(alice.weeks[1].number).toBe(42); // week 42 ends 2026-10-10
+    expect(alice.days.map((d) => d.date)).toEqual(["2026-10-03", "2026-10-04"]);
   });
 
   it("bulk approval covers only days without anomaly, and never approved jobs", () => {

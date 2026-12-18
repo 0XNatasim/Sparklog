@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-17, V2.4.432)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.433)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.433 (technique).** Approuver la semaine d'un employé dans À traiter (demande du 2026-12-18 : « approuver une semaine complète pour 1 employé à la fois, dans À traiter, pas tous »). `buildInbox` (`todo-inbox.js`) : une carte par employé qui a une journée soumise (avant : seulement avec une journée sans alerte) ; `days` = journées sans alerte (inchangé) ; `weeks` = toutes ses journées soumises par semaine CCQ (`weekStartSundayD` / `weekEndingSaturdayD` / `ccqWeekNumber` : `key`, `start`, `end`, `number`, `days`, `jobIds`, `anomalyDays`), alertes comprises. `TodoInbox.jsx` : `approveEmployeeWeek(emp, week)` remplace `approveEmployee` (qui mélangeait les semaines et sautait les journées avec alerte) : bouton « Approuver la sem. N · n jour(s) » par semaine dans l'en-tête de la carte (⚠ + infobulle quand la semaine a des journées avec alerte), confirmation `todo.confirm.approveWeek` + liste des alertes non « vues » (`todo.confirm.approveWeekAnomaly`), puis le même `approve()` (`push_approved_batch`, résultat par fiche). Textes `todo.approveWeek` / `approveWeekAnomalyHint` / `onlyAnomalyDays` ; `todo.approveEmployee` / `confirm.approveEmployee` supprimés. Les fiches lues restent bornées par `todoSubmittedJobs`. Aucune migration, aucune fonction Edge. Test : `todo-inbox.test.js`.
 
 **V2.4.432 (technique).** Paie fixe visible dans les vues de semaine (demande du 2026-12-17 : « je veux voir mes heures partout »). `fixed-pay.js` : `fixedPayDayHours(taxProfile, days)` (semaine en paie fixe : heures fixes ÷ jours lundi → vendredi, sinon carte vide ; affichage seulement). `week-rows.js` : `loadWeekData` lit en 5e `employee_tax_profiles` (`fixed_weekly_hours > 0`, échec = rien) ; `buildWeekRows({ …, fixedPay })` : un employé en paie fixe cette semaine est dans la liste même sans fiche, `cell.fixedHours`, `row.fixedPaid` ; `WeekSnapshot.jsx` : « Admin 8h00 » dans la case (couleur info), « Paie fixe 40h00 (hors CCQ) » sous le total (remplace la ligne du minimum de contremaître), textes `live.week.fixedDay` / `fixedPaid` / `fixedTitle` ; `total` et le fichier téléchargé gardent les heures des fiches. `WeekViewTab.jsx` (Rapport › Sommaire) : semaines d'une paie fixe datée (début et fin) ajoutées à la liste, semaine par défaut = la dernière commencée ; carte = heures fixes en régulier, jours lundi → vendredi « Admin », km des fiches. Le rapport imprimé montrait déjà la paie fixe. Aucune migration (0187 appliquée le 2026-12-17). Tests : `fixed-pay.test.js`, `WeekSnapshot.test.jsx`.
 
