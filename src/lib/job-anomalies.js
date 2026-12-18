@@ -19,6 +19,13 @@ export const ANOMALY_LIMITS = Object.freeze({
   longJobMinutes: 10 * 60,
 });
 
+// Anomalies shown in red (not orange) in « À regarder d'abord ».
+export const RED_ANOMALIES = Object.freeze(new Set(["zero_on_site"]));
+
+export function isRedAnomaly(anomaly) {
+  return RED_ANOMALIES.has(anomaly?.type);
+}
+
 // A client work order carries a number of 3+ digits; « Entrepôt », « Formation », « Meeting »… do not.
 export function isClientOt(ot) {
   return /\d{3,}/.test(String(ot ?? ""));
@@ -46,6 +53,9 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
     out.push({ type: "arrival_outside", arrivee: String(job.arrivee).slice(0, 5) });
     return out;
   }
+  // Arrivée = Fin: 0 minute at the client (request of 2026-12-18: a service call where a thermostat was changed
+  // cannot take 0 minute). Shown in red.
+  if (arr === fin) out.push({ type: "zero_on_site", ot: job.ot || "", arrivee: String(job.arrivee).slice(0, 5) });
   const route = arr - dep;
   const km = Number(job.km_aller) || 0;
   if (route > 0 && route >= limits.minSpeedRouteMinutes && isClientOt(job.ot)) {

@@ -16,7 +16,7 @@ import { companyDate } from "@/lib/company-time";
 import { isOffOn } from "@/lib/timeoff";
 import { notSubmittedYesterday } from "@/lib/live-crew";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
-import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
+import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isRedAnomaly, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
 import { unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
 import EvidenceAlertBanner from "@/components/manager/EvidenceAlertBanner";
@@ -432,7 +432,7 @@ export default function TodoInbox() {
             </div>
           ))}
           {anomaly && day.anomalies.map((a) => (
-            <div key={a.key} className="flex items-start gap-1.5 text-sm text-warning">
+            <div key={a.key} className={`flex items-start gap-1.5 text-sm ${isRedAnomaly(a) ? "rounded border border-destructive bg-destructive/10 px-1.5 py-1 font-semibold text-destructive" : "text-warning"}`}>
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1">{describeAnomaly(a)}</span>
               <Button type="button" size="sm" variant="outline" className="h-6 shrink-0 gap-1 px-2 text-xs" onClick={() => markAnomalySeen(a)}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isClientOt, mealMissingAnomalies } from "./job-anomalies";
+import { ANOMALY_LIMITS, anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isClientOt, isRedAnomaly, mealMissingAnomalies } from "./job-anomalies";
 
 const job = (id, depart, fin, extra = {}) => ({
   id, user_id: "u1", job_date: "2026-09-24", status: "submitted", ot: "OT-1", depart, fin, km_total: 20, ...extra,
@@ -108,6 +108,15 @@ describe("route checks (same as the Stats tab of the Google Sheet)", () => {
     expect(types(withRoute("08:00", 3))).toEqual(["arrival_outside"]);
     expect(types(detectJobAnomalies([job("b", "07:00", "10:00", { arrivee: "07:40", km_aller: 0 })]))).toEqual(["route_no_km"]);
     expect(types(detectJobAnomalies([job("c", "07:00", "10:00", { arrivee: "07:00", km_aller: 25 })]))).toEqual(["km_no_route"]);
+  });
+  it("flags in red a job with 0 minute at the client (Arrivée = Fin)", () => {
+    const [zero] = detectJobAnomalies([job("z", "08:00", "08:40", { ot: "270001", arrivee: "08:40", km_aller: 20 })]);
+    expect(zero).toMatchObject({ type: "zero_on_site", ot: "270001", arrivee: "08:40", jobIds: ["z"] });
+    expect(isRedAnomaly(zero)).toBe(true);
+    expect(types(detectJobAnomalies([job("y", "08:00", "08:40", { ot: "270001", arrivee: "08:39", km_aller: 20 })]))).toEqual([]);
+    // Night job: Fin after midnight, arrival at the same clock time.
+    expect(types(detectJobAnomalies([job("n", "23:00", "00:30", { ot: "270002", arrivee: "00:30", km_aller: 10 })]))).toEqual(["zero_on_site"]);
+    expect(isRedAnomaly({ type: "speed" })).toBe(false);
   });
   it("says nothing without an arrival time", () => {
     expect(withRoute(undefined, 99)).toEqual([]);
