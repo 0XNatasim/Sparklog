@@ -54,7 +54,7 @@ export function buildWeekRows({ people, jobs, timeOff, days, holidays, rounding,
     // A new hire whose first day of work is after this week is not listed (0110).
     const fixedIds = [...fixedBy].filter(([, profile]) => isFixedPayWeek(profile, days[6])).map(([id]) => id);
     const workedIds = new Set([...jobs.map((job) => job.user_id), ...fixedIds]);
-    // A paused account (departure during the week) still worked that week: its days are listed (V2.4.419).
+    // A paused account (departure during the week) still worked that week: its days are listed (V2.4.436).
     const listed = new Set(liveRoster(people, { jobUserIds: workedIds, date: days[6] }).map((person) => person.id));
     const roster = (people || []).filter((person) => listed.has(person.id) || (person.is_paused && workedIds.has(person.id)));
     return roster.map((employee) => {

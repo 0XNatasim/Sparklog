@@ -133,3 +133,18 @@ export function approvalOutcome(data, jobIds) {
   }
   return { approved, stale };
 }
+
+// « Approuver la sélection » (V2.4.435): the employee-weeks checked in À traiter (keys `${userId}|${start}`), in the order of the
+// list. Keys that no longer exist (approved meanwhile, returned) are dropped. → { weeks, jobIds, people }
+export function pickedWeeks(employees = [], keys = new Set()) {
+  const weeks = [];
+  const people = new Set();
+  for (const emp of employees) {
+    for (const week of emp.weeks || []) {
+      if (!keys.has(week.key)) continue;
+      weeks.push({ ...week, name: emp.name, userId: emp.id });
+      people.add(emp.id);
+    }
+  }
+  return { weeks, jobIds: weeks.flatMap((week) => week.jobIds), people: people.size };
+}

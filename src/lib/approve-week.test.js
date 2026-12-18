@@ -38,7 +38,7 @@ describe("approveJobs", () => {
     const c = client((part) => results(part, ["j1"]));
     const seen = [];
     const out = await approveJobs(c, ids, { onProgress: (done, total) => seen.push([done, total]) });
-    expect(out).toEqual({ approved: ids.length - 1, stale: 1 });
+    expect(out).toEqual({ approved: ids.length - 1, stale: 1, approvedIds: ids.filter((id) => id !== "j1") });
     expect(c.calls.map((call) => call.name)).toEqual(["push_approved_batch", "push_approved_batch"]);
     expect(seen.at(-1)).toEqual([ids.length, ids.length]);
   });

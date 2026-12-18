@@ -40,6 +40,11 @@ résidentiel, génie civil et voirie). Elles changent : relire la page à la dat
 
 ## Résultats de lecture à retenir
 
+- **Plafond CNT 2027 (V2.4.434)** : Loi sur les normes du travail, art. 39.0.1, définition de « rémunération assujettie », 7° :
+  n'est pas assujetti « l'excédent du total de la rémunération versée à une personne salariée pour l'année sur un montant
+  égal au maximum annuel assurable déterminé pour l'année en vertu de l'article 66 de la Loi sur les accidents du travail
+  et les maladies professionnelles ». La CNESST publie ce maximum : 106 000 $ pour 2027 (`src/payroll/rules/published.js`).
+
 - **T4127 janvier 2027, K2 / K2Q** : une fois la cotisation maximale AE / RPC-RRQ / RQAP atteinte (ou la semaine où elle
   l'est), le crédit fédéral utilise la cotisation annuelle maximale de base, pas la cotisation de la période × P
   (moteur : `src/payroll/statutory/federal-tax.js`, V2.4.366).
@@ -49,6 +54,8 @@ résidentiel, génie civil et voirie). Elles changent : relire la page à la dat
 
 | `D-8.3.pdf` | Éditeur officiel du Québec — Loi D-8.3 (à jour au 8 août 2026) | FDRCMO : seuil, 1 %, dépenses de formation admissibles |
 | `RLZ-1.S(2025-10).pdf`, `RLZ-1.S.G(2025-10).pdf` | Revenu Québec — Sommaire 1 et son guide | masse salariale, FSS, FDRCMO |
+| `N-1.1.pdf` | Éditeur officiel du Québec — Loi sur les normes du travail (à jour au 15 octobre 2026, imprimée de LégisQuébec le 2026-12-12) | CNT : art. 39.0.1, 7° — la cotisation s'arrête au maximum annuel assurable de l'art. 66 de la LATMP |
+| [cnesst-salaire-maximum-annuel-assurable.md](cnesst-salaire-maximum-annuel-assurable.md) (copie texte de la [page CNESST](https://www.cnesst.gouv.qc.ca/fr/demarches-formulaires/employeurs/assurance-sante-securite-travail/tarification/annexes-tableaux/salaire-maximum-annuel-assurable) : protégée par Cloudflare, pas de PDF) | CNESST, page lue le 2026-12-12 et le 2026-12-17 | plafond CNT : 103 000 $ (2026), **106 000 $ (2027)** ; maximum par semaine : 1 975,45 $ (2026), 2 032,99 $ (2027) |
 | `ROE-Web-layout-FR.pdf` | Service Canada — Marche à suivre pour remplir le relevé d'emploi | relevé d'emploi : cases, case 16 (codes de motif, p. 34-37) |
 
 La décision de classification CNESST (taux de prime) n'est que dans le Drive du propriétaire : elle porte le nom et l'adresse de l'entreprise.
