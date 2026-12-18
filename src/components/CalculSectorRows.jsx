@@ -11,7 +11,7 @@ const HOURS = [
 ];
 const cell = "w-full rounded-md border border-input bg-background px-1.5 py-1 text-right text-xs tabular-nums disabled:opacity-60";
 
-// Calcul: a week split by CCQ sector (V2.4.425). The rows are the source of the week's hours; the IC row takes
+// Calcul: a week split by CCQ sector (V2.4.441). The rows are the source of the week's hours; the IC row takes
 // the typed base rate. Adding a sector to a single-rate week starts an IC row with the current hours.
 export default function CalculSectorRows({ pay, setPay, profile, date, disabled, t }) {
   const rows = Array.isArray(pay.sectors) ? pay.sectors : [];

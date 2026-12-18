@@ -9,6 +9,8 @@ import { companyDate } from "@/lib/company-time";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { supabase } from "@/supabaseClient";
 import DeviceTimeSection from "@/components/manager/DeviceTimeSection";
+import { useDeviceData } from "@/lib/use-device-data";
+import { HILO_4000_CODE, buildHiloEfficiency } from "@/lib/hilo-efficiency";
 import {
   NO_ZONE, STATS_MAX_DAYS, STATS_STATUSES, buildStatsModel, filterStatsJobs, formatClock, formatMinutes, formatPercent,
   loadStatsData, presetRange, rankEmployees, zoneStats,
@@ -102,7 +104,19 @@ export default function FieldStats() {
     [userId, zoneJobs, data, model],
   );
   const zones = useMemo(() => zoneStats(data?.jobs, data?.zones, data?.warehouses), [data]);
-  const ranked = useMemo(() => rankEmployees(model.emps, sort.by, sort.asc), [model, sort]);
+  const device = useDeviceData(tooLong ? null : range.from, tooLong ? null : range.to);
+  const refMinutes = device.refs[HILO_4000_CODE] || null;
+  // « Efficacité » (V2.4.425): Hilo 4000 W-only jobs, thermostats against the time at the client.
+  const teamEff = useMemo(() => buildHiloEfficiency({ jobs: model.jobs, items: device.items, refMinutes }), [model, device.items, refMinutes]);
+  const viewEff = useMemo(
+    () => (userId ? buildHiloEfficiency({ jobs: view.jobs, items: device.items, refMinutes: teamEff.base }) : teamEff),
+    [userId, view, device.items, teamEff],
+  );
+  const rankModel = useMemo(
+    () => model.emps.map((e) => ({ ...e, efficiency: teamEff.byUser.get(e.key)?.efficiency ?? null })),
+    [model, teamEff],
+  );
+  const ranked = useMemo(() => rankEmployees(rankModel, sort.by, sort.asc), [rankModel, sort]);
   const people = useMemo(() => [...model.emps].sort((a, b) => a.name.localeCompare(b.name)), [model]);
   const hasNoZone = (data?.jobs || []).some((job) => !job.zoneId);
 
@@ -183,7 +197,11 @@ export default function FieldStats() {
               <Kpi label={t("stats.kpi.perDay")} value={formatMinutes(k.avgDay)} caption={k.emps > 1 ? t("stats.kpi.perEmployee") : t("stats.kpi.perWorkedDay")} tone="violet" />
               <Kpi label={t("stats.kpi.period")} value={k.firstDate ? dayjs(k.firstDate).format("D MMM") : "—"} caption={k.lastDate ? t("stats.kpi.until", { date: dayjs(k.lastDate).format("D MMM YYYY") }) : ""} tone="violet" />
               <Kpi label={t("stats.kpi.route")} value={formatPercent(k.routePct)} caption={t("stats.kpi.ofTotal")} tone="amber" />
-              <Kpi label={t("stats.kpi.efficiency")} value={formatPercent(k.efficiency)} caption={t("stats.kpi.onSite")} tone="green" />
+              <Kpi label={t("stats.kpi.efficiency")} value={formatPercent(viewEff.overall.efficiency)}
+                caption={viewEff.overall.jobs
+                  ? t(viewEff.baseSource === "ref" ? "stats.kpi.effRef" : "stats.kpi.effAvg", { jobs: viewEff.overall.jobs, count: viewEff.overall.count, min: Math.round(viewEff.base) })
+                  : (device.loading ? t("stats.loading") : t("stats.kpi.effNone"))}
+                tone="green" />
               <Kpi label={t("stats.kpi.over8")} value={formatMinutes(k.otMin)} caption={t("stats.kpi.estimate")} tone="amber" />
               <Kpi label={t("stats.kpi.jobsPerDay")} value={k.jobsPerDay.toFixed(1).replace(".", ",")} caption={k.emps > 1 ? t("stats.kpi.perEmployee") : t("stats.kpi.perWorkedDay")} tone="teal" />
               <Kpi label={t("stats.kpi.alerts")} value={k.alerts} caption={t("stats.kpi.critical", { count: k.critical })} tone={k.alerts ? "red" : "green"} />
@@ -219,7 +237,7 @@ export default function FieldStats() {
             </p>
           </Section>
 
-          <DeviceTimeSection jobs={view.jobs} names={data.names} from={range.from} to={range.to} />
+          <DeviceTimeSection jobs={view.jobs} names={data.names} device={device} />
 
           <Section num="04" title={t("stats.rankingTitle")} hint={t("stats.rankingHint")}>
             <div className="overflow-x-auto">
@@ -288,7 +306,7 @@ export default function FieldStats() {
                       <td className={NUM}>{w.jobs}</td>
                       <td className={cn(NUM, "font-semibold")}>{formatMinutes(w.total)}</td>
                       <td className={NUM}>{formatPercent(w.routeBase ? w.route / w.routeBase : null)}</td>
-                      <td className={NUM}>{formatPercent(w.routeBase ? 1 - w.route / w.routeBase : null)}</td>
+                      <td className={NUM}>{formatPercent(teamEff.byWeek.get(w.start)?.efficiency ?? null)}</td>
                       <td className={cn(NUM, w.delta > 0 && "text-emerald-700 dark:text-emerald-400", w.delta < 0 && "text-destructive")}>
                         {w.delta === null ? "—" : `${w.delta > 0 ? "+" : ""}${formatPercent(w.delta, 0)}`}
                       </td>

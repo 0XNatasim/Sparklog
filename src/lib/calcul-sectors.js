@@ -1,4 +1,4 @@
-// Calcul (PayrollEngineTester) week split by CCQ sector (V2.4.425): same arithmetic as the talon
+// Calcul (PayrollEngineTester) week split by CCQ sector (V2.4.441): same arithmetic as the talon
 // (computeEmployeeWeekTalon, src/payroll/employee-week.js) so a test in Calcul gives the talon's amounts.
 // A row = { sector, rate, regularHours, ot150Hours, ot200Hours, returnNbHours, benefits }; the IC row always
 // takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.

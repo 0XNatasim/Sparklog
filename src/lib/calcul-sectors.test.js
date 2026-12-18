@@ -1,4 +1,4 @@
-// Calcul par secteur (V2.4.425) : mêmes montants que le talon. Employé compagnon inventé ; taux = relevés publics
+// Calcul par secteur (V2.4.441) : mêmes montants que le talon. Employé compagnon inventé ; taux = relevés publics
 // de la CCQ (C3 50,79, R 47,85, D3 50,87).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../supabaseClient", () => ({ supabase: {} }));
@@ -89,7 +89,7 @@ describe("lignes de secteur", () => {
   });
 });
 
-describe("retraite IC de Calcul = montant publié par la CCQ, comme le talon (V2.4.426)", () => {
+describe("retraite IC de Calcul = montant publié par la CCQ, comme le talon (V2.4.442)", () => {
   beforeEach(async () => {
     const { readFileSync } = await import("node:fs");
     const fixture = JSON.parse(readFileSync(new URL("./ccq-rates-2026-12-11.fixture.json", import.meta.url), "utf8"));

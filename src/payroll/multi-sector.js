@@ -4,7 +4,7 @@
 // (annex of the sector's general rule, level of the employee, rates in force on the date).
 //
 // Wired to the talon (V2.4.421: rates; V2.4.422: benefits of each sector, talonSectorSplit), Coûts (same talon) and the
-// CCQ report (V2.4.424: one line per sector). Calcul keeps one base rate (warning only); push_approved_batch sends the
+// CCQ report (V2.4.440: one line per sector). Calcul keeps one base rate (warning only); push_approved_batch sends the
 // sector to the Sheet. Not per sector yet: union dues, meals and the résidentiel reserve of hours. Every result is « à réviser » (ADR 0001) and
 // lists the points of the spec still to confirm with the CCQ.
 import { calculatePayrollEntriesFor, jobSector } from "../../supabase/functions/_shared/payroll_engine.js";

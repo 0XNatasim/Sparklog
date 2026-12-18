@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalOutcome, buildInbox, previousWorkday } from "./todo-inbox";
+import { approvalOutcome, buildInbox, pickedWeeks, previousWorkday } from "./todo-inbox";
 
 const job = (id, user_id, job_date, depart, fin, extra = {}) => ({ id, user_id, job_date, depart, fin, status: "submitted", ot: id, km_total: 10, ...extra });
 const profiles = new Map([["a", { id: "a", full_name: "Alice" }], ["b", { id: "b", full_name: "Bruno" }]]);
@@ -22,7 +22,8 @@ describe("buildInbox", () => {
 
   it("groups submitted jobs into days per employee, anomalies apart", () => {
     expect(inbox.anomalyDays.map((d) => d.key)).toEqual(["b|2026-10-06"]);
-    expect(inbox.employees.map((e) => e.name)).toEqual(["Alice"]);
+    expect(inbox.employees.map((e) => e.name)).toEqual(["Alice", "Bruno"]);
+    expect(inbox.employees[1].days).toEqual([]);
     expect(inbox.employees[0].days.map((d) => d.date)).toEqual(["2026-10-06", "2026-10-07"]);
     expect(inbox.employees[0].days[0].minutes).toBe(5 * 60 + 4.5 * 60);
   });
@@ -33,6 +34,26 @@ describe("buildInbox", () => {
     expect(mon.meals.map((m) => m.id)).toEqual(["m1"]);
     expect(tue.parking.map((p) => p.job_id)).toEqual(["a3"]);
     expect(inbox.orphanClaims.map((c) => `${c.kind}:${c.id || c.job_id}`)).toEqual(["meal:m2"]);
+  });
+
+  it("groups every submitted day of an employee by CCQ week, anomaly days included", () => {
+    const weekly = buildInbox({
+      submittedJobs: [
+        job("a1", "a", "2026-10-03", "07:00", "15:00"), // Saturday: week ending 10-03
+        job("a2", "a", "2026-10-04", "07:00", "15:00"), // Sunday: next week
+        job("a3", "a", "2026-10-06", "07:00", "21:00"),
+        job("a4", "a", "2026-10-06", "21:30", "22:00", { status: "approved" }),
+      ],
+      profiles,
+      anomalies: [{ key: "long_day:a3", type: "long_day", userId: "a", jobDate: "2026-10-06", jobIds: ["a3"] }],
+    });
+    const [alice] = weekly.employees;
+    expect(alice.weeks.map((w) => [w.start, w.end, w.jobIds, w.anomalyDays])).toEqual([
+      ["2026-09-27", "2026-10-03", ["a1"], 0],
+      ["2026-10-04", "2026-10-10", ["a2", "a3"], 1],
+    ]);
+    expect(alice.weeks[1].number).toBe(42); // week 42 ends 2026-10-10
+    expect(alice.days.map((d) => d.date)).toEqual(["2026-10-03", "2026-10-04"]);
   });
 
   it("bulk approval covers only days without anomaly, and never approved jobs", () => {
@@ -66,5 +87,24 @@ describe("approvalOutcome", () => {
   it("falls back to counts for older deployments", () => {
     expect(approvalOutcome({ ok: true, exported: 2 }, ["a", "b"])).toEqual({ approved: ["a", "b"], stale: [] });
     expect(approvalOutcome({ ok: true, exported: 1 }, ["a", "b"])).toEqual({ approved: [], stale: ["a", "b"] });
+  });
+});
+
+describe("pickedWeeks", () => {
+  const employees = [
+    { id: "u1", name: "Personne Exemple", weeks: [{ key: "u1|2026-12-06", jobIds: ["a", "b"] }, { key: "u1|2026-12-13", jobIds: ["c"] }] },
+    { id: "u2", name: "Autre Exemple", weeks: [{ key: "u2|2026-12-13", jobIds: ["d"] }] },
+  ];
+  it("gathers the jobs of the checked weeks only, and counts the people", () => {
+    const out = pickedWeeks(employees, new Set(["u1|2026-12-13", "u2|2026-12-13"]));
+    expect(out.weeks.map((w) => w.key)).toEqual(["u1|2026-12-13", "u2|2026-12-13"]);
+    expect(out.jobIds).toEqual(["c", "d"]);
+    expect(out.people).toBe(2);
+  });
+  it("drops keys that are no longer in the list", () => {
+    const out = pickedWeeks(employees, new Set(["u3|2026-12-13", "u1|2026-12-06"]));
+    expect(out.jobIds).toEqual(["a", "b"]);
+    expect(out.people).toBe(1);
+    expect(pickedWeeks(undefined, new Set(["x"])).jobIds).toEqual([]);
   });
 });

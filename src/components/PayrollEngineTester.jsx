@@ -392,7 +392,7 @@ export default function PayrollEngineTester({ messier = false }) {
       }
       return {
         key: w.key, start: w.start, end: w.end, weekNo: ccqWeekNumber(w.end),
-        // A sheet in another CCQ sector: each sector's hours, rate and CCQ benefits, as the talon (V2.4.425). null = all IC.
+        // A sheet in another CCQ sector: each sector's hours, rate and CCQ benefits, as the talon (V2.4.441). null = all IC.
         sectors: talonSectorSplit({ entries, profile, date: w.start.format("YYYY-MM-DD"), icRate: payrollBaseRate(profile, w.start.format("YYYY-MM-DD")).rate, jobs: w.jobs })?.sectors || null,
         regularHours: (regMin + retMin) / 60, ot150Hours: ot50 / 60, ot200Hours: ot100 / 60, returnNbHours: retNbMin / 60, km,
       };
@@ -797,7 +797,7 @@ export default function PayrollEngineTester({ messier = false }) {
       // opening as-of date, else today (current rule).
       const selWeek = weekOptions.find((o) => o.key === selectedWeek);
       const unionDate = selWeek?.start ? selWeek.start.format("YYYY-MM-DD") : (asOfDate || undefined);
-      // IC employee pension: the amount the CCQ publishes (capped by art. 27.05 3)), like the talon (V2.4.426),
+      // IC employee pension: the amount the CCQ publishes (capped by art. 27.05 3)), like the talon (V2.4.442),
       // when the base rate is the CCQ rate of that week; otherwise the 9 % / 4,5 % formula. A test rate still wins.
       const icPension = calculIcPensionPerHour({
         profile: employees.find((e) => e.id === selectedId) || null,

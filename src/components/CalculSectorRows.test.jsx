@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Calcul : répartir une semaine par secteur CCQ (V2.4.425). Employé inventé, relevés publics de la CCQ.
+// Calcul : répartir une semaine par secteur CCQ (V2.4.441). Employé inventé, relevés publics de la CCQ.
 import React, { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";

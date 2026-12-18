@@ -191,8 +191,54 @@ describe("installed items helpers", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: 1, error: null });
     await saveInstalledItems({ rpc }, { jobId: "j1", items: [{ code: "EQ000016", name: " Thermostat ", done: "7", planned: 7, extra: 1 }] });
     expect(rpc).toHaveBeenCalledWith("save_job_installed_items", {
-      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }], p_from_capture: true,
+      p_job_id: "j1", p_items: [{ code: "EQ000016", name: "Thermostat", done: 7, planned: 7, shortfall: null, missing: null }], p_from_capture: true,
     });
+  });
+
+  it("sends the answer of a product with fewer than planned, and only for it", async () => {
+    const { shortfallUnanswered } = await import("./work-order-items");
+    expect(shortfallUnanswered([{ done: 9, planned: 10 }])).toBe(true);
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync" }])).toBe(true);
+    expect(shortfallUnanswered([{ done: 7, planned: 10, shortfall: "sync", missing: 0 }])).toBe(true);
+    // The typed count may exceed planned − done (owner, 2026-12-17).
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync", missing: 2 }])).toBe(false);
+    expect(shortfallUnanswered([{ done: 9, planned: 10, shortfall: "sync", missing: 1 }, { done: 1, planned: 1 }, { done: 5, planned: 0 }])).toBe(false);
+    expect(shortfallUnanswered([{ done: 0, planned: 1, shortfall: "ok" }])).toBe(false);
+    const rpc = vi.fn().mockResolvedValue({ data: 2, error: null });
+    await saveInstalledItems({ rpc }, { jobId: "j1", items: [
+      { code: "EQ000016", name: "A", done: 8, planned: 10, shortfall: "sync", missing: 2 },
+      { code: "EQ000017", name: "B", done: 1, planned: 1, shortfall: "ok" },
+      { code: "EQ000031", name: "C", done: 0, planned: 1, shortfall: "maybe" },
+    ] });
+    expect(rpc.mock.calls[0][1].p_items.map((item) => item.shortfall)).toEqual(["sync", null, null]);
+    expect(rpc.mock.calls[0][1].p_items.map((item) => item.missing)).toEqual([2, null, null]);
+  });
+
+  it("reads a typed missing count: whole number 1 to 999 only", async () => {
+    const { parseMissing } = await import("./work-order-items");
+    expect(parseMissing("2")).toBe(2);
+    expect(parseMissing(" 15 ")).toBe(15);
+    expect(parseMissing("999")).toBe(999);
+    for (const bad of ["", "0", "1000", "1.5", "-1", "abc", null]) expect(parseMissing(bad)).toBe(null);
+  });
+
+  it("locks the 0186 SQL: missing from 1 to 999 with sync", () => {
+    const sql = readFileSync(fileURLToPath(new URL("../../supabase/migrations/20261217140000_0186_installed_items_missing_free.sql", import.meta.url)), "utf8");
+    expect(sql).toMatch(/shortfall = 'sync' and missing between 1 and 999/);
+    expect(sql).toMatch(/v_missing not between 1 and 999/);
+    expect(sql).toMatch(/security definer/);
+    expect(sql).toMatch(/j\.user_id <> caller_id/);
+  });
+
+  it("locks the shortfall SQL: sync / ok only, done < planned only", () => {
+    const sql = readFileSync(fileURLToPath(new URL("../../supabase/migrations/20261217120000_0185_installed_items_shortfall.sql", import.meta.url)), "utf8");
+    expect(sql).toMatch(/shortfall in \('sync', 'ok'\) and done < planned/);
+    expect(sql).toMatch(/v_shortfall not in \('sync', 'ok'\)/);
+    expect(sql).toMatch(/if v_done >= v_planned then\s*v_shortfall := null;/);
+    expect(sql).toMatch(/missing between 1 and planned - done/);
+    expect(sql).toMatch(/v_missing not between 1 and v_planned - v_done/);
+    expect(sql).toMatch(/security definer/);
+    expect(sql).toMatch(/j\.user_id <> caller_id/);
   });
 
   it("locks the SQL: owner only, editable job, no direct write", () => {
@@ -378,6 +424,14 @@ describe("isEmptyProductList", () => {
     expect(isEmptyProductList("Statut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES")).toBe(true);
     expect(isEmptyProductList({ text: "Produits\nAucune donnee disponible", words: [] })).toBe(true);
   });
+  it("reads the English labels of some Field Service versions (owner capture 2026-12-17)", async () => {
+    const { isEmptyProductList, isCancelledBooking } = await import("./work-order-items.js");
+    expect(isEmptyProductList("OT-277077\nRéservation\nGénéral Items Notes / Signature\nBooking Status*\nTerminé\nProduits\nNo data available.\nInformation interaction de soutien")).toBe(true);
+    expect(isEmptyProductList("Booking Status*\nTerminé\nProduits\nInformation sur la plainte")).toBe(true);
+    expect(isEmptyProductList("Produits\nNo data available.\n7/7 Thermostat")).toBe(false);
+    expect(isCancelledBooking("Booking Status*\nCanceled - Client absent")).toBe(true);
+    expect(isCancelledBooking("Cancel\nSave")).toBe(false);
+  });
   it("is true for a blank « Produits » list on the booking screen (owner capture 2026-12-15)", async () => {
     const { isEmptyProductList } = await import("./work-order-items.js");
     const text = "OT-276829\nRéservation\nInspections et appareils\nStatut de la réservation*\nTerminé\nProduits\n"
@@ -466,3 +520,16 @@ describe("uncountedProducts (grey bar whose counter was not read, owner 2026-12-
     expect(uncountedProducts(text, parseWorkOrderItems(text))).toEqual([]);
   });
 });
+
+describe("countedDone (owner, 2026-12-17: the missing ones balance in Sparklog)", () => {
+  it("adds the declared missing ones only with a synchronisation error", async () => {
+    const { countedDone, installedCount, installedTotals } = await import("./work-order-items");
+    expect(countedDone({ done: 9, planned: 10, shortfall: "sync", missing: 1 })).toBe(10);
+    expect(countedDone({ done: 7, planned: 10, shortfall: "ok", missing: null })).toBe(7);
+    expect(countedDone({ done: 5, planned: 0 })).toBe(5);
+    const items = [{ code: "EQ000016", name: "T", done: 0, planned: 3, shortfall: "sync", missing: 2 }, { code: "EQ000016", name: "T", done: 4, planned: 4 }];
+    expect(installedCount(items)).toBe(6);
+    expect(installedTotals([items]).known[0]).toMatchObject({ code: "EQ000016", done: 6, planned: 7 });
+  });
+});
+

@@ -53,7 +53,7 @@ describe("buildCcqWeeklyRecords", () => {
   });
 });
 
-// V2.4.424 : rapport CCQ par secteur (guide PD5277 : « déclarez séparément chaque secteur travaillé »). Employé inventé ;
+// V2.4.440 : rapport CCQ par secteur (guide PD5277 : « déclarez séparément chaque secteur travaillé »). Employé inventé ;
 // taux = relevés publics de la CCQ (C3 50,79 / apprenti 1 28,70 ; R 47,85 ; D3 50,87).
 describe("buildCcqWeeklyRecords par secteur", () => {
   const SNAPS = [

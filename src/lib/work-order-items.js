@@ -313,7 +313,7 @@ export function uncountedProducts(reading, items) {
 
 // A cancelled booking (« Statut de la réservation : Annulé - Client absent », owner 2026-12-14) has no product at all:
 // an empty Items capture passes then. « Annulé » / « Annulée » as a word (not « annulation », which is only a label).
-const CANCELLED = /(?:^|[^a-z])annul[ée]e?s?(?![a-z])/i;
+const CANCELLED = /(?:^|[^a-z])(?:annul[ée]e?s?|cancell?ed)(?![a-z])/i;
 export function isCancelledBooking(reading) {
   const text = typeof reading === "object" && reading !== null ? reading.text : reading;
   return CANCELLED.test(String(text || "").normalize("NFC"));
@@ -324,9 +324,11 @@ export function isCancelledBooking(reading) {
 // capture (wrong tab, unreadable) is still refused. The list can also be just blank (owner capture 2026-12-15,
 // « Terminé », no message under « Produits »): then the booking status label « Statut de la réservation » must be on
 // the capture too, so a capture of another screen is not taken for an empty list.
-const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation/i;
+// Some Field Service versions show these labels in English (owner capture 2026-12-17: « Booking Status », « No data
+// available. »).
+const BOOKING_STATUS = /statut\s+de\s+la\s+r[ée]servation|booking\s+status/i;
 const PRODUCTS_TITLE = /(?:^|[^a-z])produits(?![a-z])/i;
-const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?/i;
+const NO_DATA = /aucune\s+donn[ée]es?\s+disponibles?|no\s+data\s+available/i;
 export function isEmptyProductList(reading) {
   const text = String((typeof reading === "object" && reading !== null ? reading.text : reading) || "").normalize("NFC");
   const title = text.search(PRODUCTS_TITLE);
@@ -344,7 +346,7 @@ export function installedTotals(itemLists) {
       const target = item.code ? byCode : unknown;
       const key = item.code || normalize(item.shownName || item.name);
       const current = target.get(key) || { code: item.code, name: item.name, done: 0, planned: 0 };
-      current.done += item.done;
+      current.done += countedDone(item);
       current.planned += item.planned;
       target.set(key, current);
     }
@@ -368,31 +370,61 @@ export function withItemCode(row) {
   return { ...row, code, name: canonicalEquipmentName(code, row.name) };
 }
 
-export const installedCount = (items) => (items || []).reduce((sum, item) => sum + (Number(item.done) || 0), 0);
+// Quantity counted for a product: what the capture read (done) plus, with « sync » (synchronisation error), the
+// missing ones the employee declared (owner, 2026-12-17: « pour que ça balance dans Sparklog »). `done` stays as read.
+export const countedDone = (item) => (Number(item?.done) || 0)
+  + (item?.shortfall === "sync" && Number(item?.missing) > 0 ? Number(item.missing) : 0);
+export const installedCount = (items) => (items || []).reduce((sum, item) => sum + countedDone(item), 0);
 
 // Sends the list once the job is saved (save_job_installed_items, 0181): replaces the job's list. Always read from
 // the capture: no typed list and no correction (decision of 2026-12-12).
+// Fewer installed than planned (« 9/10 », grey bar, « 0/1 »): the employee says why (owner, 2026-12-16).
+// « sync » = a product could not be scanned (synchronisation error): a foreman adds the missing one later;
+// « ok » = the count is right. Never guessed: the capture cannot go on without an answer.
+// With « sync » the employee also types how many are missing: `missing`, 1 to MAX_MISSING, may exceed
+// planned − done (owner, 2026-12-17: « ça pourrait être 2 »). The quantity read (done) is never changed.
+export const SHORTFALL_ANSWERS = Object.freeze(["sync", "ok"]);
+export const hasShortfall = (item) => (Number(item?.done) || 0) < (Number(item?.planned) || 0);
+export const shortfallGap = (item) => Math.max(0, (Number(item?.planned) || 0) - (Number(item?.done) || 0));
+export const MAX_MISSING = 999;
+export const validMissing = (item) => Number.isInteger(item?.missing) && item.missing >= 1 && item.missing <= MAX_MISSING;
+// Typed text → whole number 1 … MAX_MISSING, else null (empty, 0, decimal, letters).
+export const parseMissing = (text) => {
+  const value = String(text ?? "").trim();
+  if (!/^\d{1,3}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 1 && n <= MAX_MISSING ? n : null;
+};
+const shortfallAnswered = (item) => item.shortfall === "ok" || (item.shortfall === "sync" && validMissing(item));
+export const shortfallUnanswered = (items) => (items || []).some((item) => hasShortfall(item) && !shortfallAnswered(item));
+
 export async function saveInstalledItems(client, { jobId, items }) {
   const payload = (items || []).slice(0, 40).map((item) => ({
     code: item.code || null,
     name: String(item.name || "").trim().slice(0, 120),
     done: Math.max(0, Math.min(999, Math.round(Number(item.done) || 0))),
     planned: Math.max(0, Math.min(999, Math.round(Number(item.planned) || 0))),
+    shortfall: hasShortfall(item) && SHORTFALL_ANSWERS.includes(item.shortfall) ? item.shortfall : null,
+    missing: hasShortfall(item) && item.shortfall === "sync" && validMissing(item) ? item.missing : null,
   }));
   const { data, error } = await client.rpc("save_job_installed_items", { p_job_id: jobId, p_items: payload, p_from_capture: true });
   if (error) throw error;
   return data;
 }
 
+const ITEM_COLUMNS = "job_id, position, code, name, done, planned, from_capture";
+export const missingShortfall = (error) => error?.code === "42703" || /shortfall|missing/.test(error?.message || "");
+
 // Installed products of the jobs on screen (manager), by job id.
 export async function fetchInstalledItems(client, jobIds) {
   const byJob = new Map();
   const ids = [...new Set(jobIds || [])];
   for (let i = 0; i < ids.length; i += 200) {
-    const { data, error } = await client.from("job_installed_items")
-      .select("job_id, position, code, name, done, planned, from_capture")
-      .in("job_id", ids.slice(i, i + 200))
-      .order("position");
+    const read = (columns) => client.from("job_installed_items").select(columns)
+      .in("job_id", ids.slice(i, i + 200)).order("position");
+    let { data, error } = await read(`${ITEM_COLUMNS}, shortfall, missing`);
+    // Before 0185 there is no shortfall column: read without it.
+    if (error && missingShortfall(error)) ({ data, error } = await read(ITEM_COLUMNS));
     if (error) throw error;
     for (const row of data || []) {
       if (!byJob.has(row.job_id)) byJob.set(row.job_id, []);

@@ -1,5 +1,6 @@
 import { displayName } from "@/lib/display-name";
 import { getKilometreBreakdown, minutesBetween } from "./payroll-calculations";
+import { ccqWeekNumber, weekEndingSaturdayD, weekStartSundayD } from "./ccq-week";
 
 // « À traiter » (Équipe en direct › V3): every submitted job grouped by employee and day,
 // with what the manager decides on that day — overtime proof, supper claim, parking
@@ -67,13 +68,27 @@ export function buildInbox({ submittedJobs = [], profiles = new Map(), anomalies
   const anomalyDays = all.filter((day) => day.anomalies.length > 0);
   const cleanDays = all.filter((day) => day.anomalies.length === 0);
 
+  // One card per employee who has a submitted day. `days` = their days without anomaly (the days with an anomaly are in
+  // « À regarder d'abord »); `weeks` = ALL their submitted days grouped by CCQ week (Sunday → Saturday), anomaly days
+  // included, for « Approuver la semaine » (one employee, one whole week, V2.4.433).
   const employeesMap = new Map();
-  for (const day of cleanDays) {
+  for (const day of all) {
     if (!employeesMap.has(day.userId)) {
-      employeesMap.set(day.userId, { id: day.userId, name: personName(profiles.get(day.userId), day.userId), profile: profiles.get(day.userId) || null, days: [] });
+      employeesMap.set(day.userId, { id: day.userId, name: personName(profiles.get(day.userId), day.userId), profile: profiles.get(day.userId) || null, days: [], weeks: [] });
     }
-    employeesMap.get(day.userId).days.push(day);
+    const emp = employeesMap.get(day.userId);
+    if (day.anomalies.length === 0) emp.days.push(day);
+    const start = weekStartSundayD(day.date).format("YYYY-MM-DD");
+    let week = emp.weeks.find((w) => w.start === start);
+    if (!week) {
+      week = { key: `${day.userId}|${start}`, start, end: weekEndingSaturdayD(day.date).format("YYYY-MM-DD"), number: ccqWeekNumber(day.date), days: [], jobIds: [], anomalyDays: 0 };
+      emp.weeks.push(week);
+    }
+    week.days.push(day);
+    week.jobIds.push(...day.jobs.map((job) => job.id));
+    if (day.anomalies.length) week.anomalyDays += 1;
   }
+  for (const emp of employeesMap.values()) emp.weeks.sort((a, b) => a.start.localeCompare(b.start));
   const employees = [...employeesMap.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
 
   const pendingClaims = sumBy(all, (day) => day.meals.length + day.parking.length) + orphanClaims.length;
@@ -117,4 +132,19 @@ export function approvalOutcome(data, jobIds) {
     else stale.push(id);
   }
   return { approved, stale };
+}
+
+// « Approuver la sélection » (V2.4.435): the employee-weeks checked in À traiter (keys `${userId}|${start}`), in the order of the
+// list. Keys that no longer exist (approved meanwhile, returned) are dropped. → { weeks, jobIds, people }
+export function pickedWeeks(employees = [], keys = new Set()) {
+  const weeks = [];
+  const people = new Set();
+  for (const emp of employees) {
+    for (const week of emp.weeks || []) {
+      if (!keys.has(week.key)) continue;
+      weeks.push({ ...week, name: emp.name, userId: emp.id });
+      people.add(emp.id);
+    }
+  }
+  return { weeks, jobIds: weeks.flatMap((week) => week.jobIds), people: people.size };
 }

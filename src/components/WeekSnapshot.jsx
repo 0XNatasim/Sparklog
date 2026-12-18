@@ -31,6 +31,8 @@ const signed = (minutes) => `${minutes > 0 ? "+" : minutes < 0 ? "−" : ""}${Ma
 
 // Weeks offered by the week filter, counting the current one (about three months back).
 export const SNAPSHOT_WEEKS = 13;
+// Weeks after this one in the picker (e.g. a dated fixed pay to check ahead).
+export const SNAPSHOT_FUTURE_WEEKS = 2;
 
 // weekOffset: the week shown first (0 = this week, -1 = last week); the filter at the top moves to any other.
 export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
@@ -40,6 +42,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
   const [jobs, setJobs] = useState([]);
   const [timeOff, setTimeOff] = useState([]);
   const [rounding, setRounding] = useState(new Map());
+  const [fixedPay, setFixedPay] = useState([]); // employee_tax_profiles rows with a fixed weekly pay
   const [loadedWeek, setLoadedWeek] = useState(null); // week the rows shown belong to
   const [error, setError] = useState("");
   const [ficheId, setFicheId] = useState(null); // employee whose card is open in place of the table
@@ -55,16 +58,16 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
   // CCQ non-worked days (jours fériés chômés, construction vacation): nobody is expected to work.
   const holidayDates = useHolidayDates();
   const holidays = useMemo(() => new Set(holidayDates), [holidayDates]);
-  // offset: 0 = current week, -1 = last week, … (Sunday → Saturday).
+  // offset: 0 = current week, -1 = last week, +1 = next week, … (Sunday → Saturday).
   const thisWeekStart = weekStartSundayD(today).format("YYYY-MM-DD");
   const weekStart = addCalendarDays(thisWeekStart, offset * 7);
   const weekChoices = useMemo(() => {
-    const offsets = Array.from({ length: SNAPSHOT_WEEKS }, (_, i) => -i);
+    const offsets = Array.from({ length: SNAPSHOT_WEEKS + SNAPSHOT_FUTURE_WEEKS }, (_, i) => SNAPSHOT_FUTURE_WEEKS - i);
     if (!offsets.includes(offset)) offsets.push(offset);
     return offsets.sort((a, b) => b - a).map((value) => {
       const start = addCalendarDays(thisWeekStart, value * 7);
       const end = addCalendarDays(start, 6);
-      const tag = value === 0 ? ` · ${t("live.week.current")}` : value === -1 ? ` · ${t("live.week.previous")}` : "";
+      const tag = value === 0 ? ` · ${t("live.week.current")}` : value === -1 ? ` · ${t("live.week.previous")}` : value === 1 ? ` · ${t("live.week.next")}` : "";
       return { value, label: `${t("manager.weekShort")} ${ccqWeekNumber(dayjs(end))} · ${dayjs(start).format("D MMM")} → ${dayjs(end).format("D MMM")}${tag}` };
     });
   }, [thisWeekStart, offset, t]);
@@ -75,21 +78,22 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
     let alive = true;
     const weekEnd = days[6];
     fetchWeekUnlocks(supabase, { from: weekStart, to: weekEnd }).then((map) => { if (alive) setUnlocks(map); });
-    loadWeekData(weekStart, weekEnd).then(([p, j, o, r]) => {
+    loadWeekData(weekStart, weekEnd).then(([p, j, o, r, f]) => {
       if (!alive) return;
       setError(p.error || j.error ? (p.error || j.error).message : "");
       setPeople(p.data || []);
       setJobs(j.data || []);
       setTimeOff(o.data || []);
       setRounding(r);
+      setFixedPay(f || []);
       setLoadedWeek(weekStart);
     });
     return () => { alive = false; };
   }, [days, weekStart, reloadKey]);
 
   const rows = useMemo(
-    () => buildWeekRows({ people, jobs, timeOff, days, holidays, rounding, weekStart }),
-    [people, jobs, timeOff, days, holidays, rounding, weekStart],
+    () => buildWeekRows({ people, jobs, timeOff, days, holidays, rounding, weekStart, fixedPay }),
+    [people, jobs, timeOff, days, holidays, rounding, weekStart, fixedPay],
   );
 
   // Saturday and Sunday only when somebody has a day on them (a quiet weekend takes no room).
@@ -100,7 +104,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
 
   // Nothing entered on a past weekday (red square).
   function isMissing(cell) {
-    if (cell.status === "submitted" || cell.status === "saved" || cell.off || cell.notStarted || cell.holiday) return false;
+    if (cell.status === "submitted" || cell.status === "saved" || cell.off || cell.notStarted || cell.left || cell.holiday) return false;
     const weekday = dayjs(cell.date).day();
     return cell.date < today && weekday >= 1 && weekday <= 5;
   }
@@ -177,7 +181,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
   function cellClass(cell) {
     if (cell.status === "submitted") return "border-success/40 bg-success/15 text-success";
     if (cell.status === "saved") return "border-warning/40 bg-warning/15 text-warning";
-    if (cell.off) return "border-info/30 bg-info/10 text-info";
+    if (cell.off || cell.fixedHours > 0) return "border-info/30 bg-info/10 text-info";
     if (cell.notStarted) return "border-transparent bg-muted/30 text-muted-foreground";
     // A holiday is shown like a weekend: never « Rien d'entré ».
     if (cell.holiday) return "border-transparent bg-muted/30 text-muted-foreground";
@@ -234,7 +238,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
           >
             {weekChoices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
           </select>
-          <Button type="button" variant="outline" size="icon" aria-label={t("live.week.later")} disabled={offset >= 0} onClick={() => setOffset((value) => value + 1)}>
+          <Button type="button" variant="outline" size="icon" aria-label={t("live.week.later")} disabled={offset >= SNAPSHOT_FUTURE_WEEKS} onClick={() => setOffset((value) => value + 1)}>
             <ChevronRight className="h-4 w-4" />
           </Button>
           <WeekDownload weekOffset={offset} />
@@ -261,7 +265,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ employee, cells, total, totalKm, round, hasDraft, foremanPaid }) => (
+              {rows.map(({ employee, cells, total, totalKm, round, hasDraft, foremanPaid, fixedPaid }) => (
                 <tr key={employee.id}>
                   <td className="max-w-[180px] truncate px-1 text-sm font-semibold">
                     <button
@@ -286,6 +290,9 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                             <LockOpen className="h-3 w-3" aria-hidden="true" /><span className="sr-only">{t("live.week.day.openMark")}</span>
                           </span>
                         )}
+                        {cell.fixedHours > 0 && (
+                          <span className="w-full text-[11px] font-semibold text-info" title={t("live.week.fixedTitle")}>{t("live.week.fixedDay", { time: formatHM(cell.fixedHours) })}</span>
+                        )}
                         {cell.count > 0 ? (
                           <>
                             <span
@@ -298,7 +305,7 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                             {cell.foremanTopUp && <span className="w-full text-[11px] font-semibold" title={t("live.week.foremanMinTitle")}>{t("live.week.foremanMin")}</span>}
                           </>
                         ) : (
-                          <span className="text-sm">{cell.off ? t("live.week.off") : cell.holiday ? t("live.week.holiday") : cell.firstDay ? t("live.week.firstDay") : "—"}</span>
+                          cell.fixedHours > 0 ? null : <span className="text-sm">{cell.off ? t("live.week.off") : cell.holiday ? t("live.week.holiday") : cell.firstDay ? t("live.week.firstDay") : "—"}</span>
                         )}
                       </button>
                     </td>
@@ -306,7 +313,12 @@ export default function WeekSnapshot({ onSelectEmployee, weekOffset = 0 }) {
                   <td className="whitespace-nowrap px-1 text-right">
                     <span className="font-mono text-sm font-bold">{formatHM(total)}</span>
                     <span className="ms-1 text-[11px] text-muted-foreground">{Math.round(totalKm)} km</span>
-                    {foremanPaid !== null && (
+                    {fixedPaid !== null && (
+                      <div className="text-[11px] font-semibold leading-tight text-info" title={t("live.week.fixedTitle")}>
+                        {t("live.week.fixedPaid", { time: formatHM(fixedPaid) })}
+                      </div>
+                    )}
+                    {foremanPaid !== null && fixedPaid === null && (
                       <div className="text-[11px] leading-tight text-muted-foreground" title={t("live.week.foremanMinTitle")}>
                         {t("live.week.foremanPaid", { time: formatHM(foremanPaid) })}
                       </div>

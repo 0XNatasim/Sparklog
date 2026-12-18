@@ -110,7 +110,7 @@ describe("opening YTD (same as the printed summary)", () => {
   });
 });
 
-// V2.4.424 : Coûts lit le secteur de la fiche, donc une fiche hors IC est coûtée au taux CCQ de son secteur, comme le talon.
+// V2.4.440 : Coûts lit le secteur de la fiche, donc une fiche hors IC est coûtée au taux CCQ de son secteur, comme le talon.
 describe("payrollWeekCost avec une fiche résidentielle", () => {
   const SNAPS = [
     { date: "2026-06-19", sector: "C", skill: "6", rates: { C3: 50.79 } },

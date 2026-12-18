@@ -1,15 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import dayjs from "dayjs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/use-t";
-import { friendlyErrorMessage } from "@/lib/error-messages";
-import { supabase } from "@/supabaseClient";
 import { formatMinutes } from "@/lib/field-stats";
-import {
-  DEVICE_JOBS_SHOWN, buildDeviceTime, loadDeviceItems, parseDeviceMinutes, readDeviceMinutes, saveDeviceMinutes,
-} from "@/lib/device-time";
+import { DEVICE_JOBS_SHOWN, buildDeviceTime } from "@/lib/device-time";
 
 const TH = "px-2 py-1 text-left font-medium text-muted-foreground whitespace-nowrap";
 const TD = "px-2 py-1 align-top";
@@ -18,35 +14,11 @@ const minutesOrDash = (n) => (n === null || n === undefined ? "—" : formatMinu
 const perMin = (n) => (n === null || n === undefined ? "—" : n < 60 ? `${Math.round(n)} min` : formatMinutes(n));
 const pace = (ratio) => (ratio === null ? "—" : `${Math.round(ratio * 100)} %`);
 
-// Statistiques › 06: client time against the devices installed (Items capture), with reference minutes per device.
-export default function DeviceTimeSection({ jobs, names, from, to }) {
+// Statistiques › 03: client time against the devices installed (Items capture), with reference minutes per device.
+export default function DeviceTimeSection({ jobs, names, device }) {
   const t = useT();
-  const [state, setState] = useState(null);
-  const [refs, setRefs] = useState(() => readDeviceMinutes());
-  const [texts, setTexts] = useState(() => Object.fromEntries(Object.entries(readDeviceMinutes()).map(([c, v]) => [c, String(v).replace(".", ",")])));
-  const key = `${from}|${to}`;
-
-  useEffect(() => {
-    let cancelled = false;
-    loadDeviceItems(supabase, { from, to })
-      .then((items) => { if (!cancelled) setState({ key, items }); })
-      .catch((e) => { if (!cancelled) setState({ key, error: friendlyErrorMessage(e, t, "stats.loadFailed") }); });
-    return () => { cancelled = true; };
-  }, [key, from, to, t]);
-
-  const loading = state?.key !== key;
+  const { state, loading, refs, texts, setRef } = device;
   const report = useMemo(() => buildDeviceTime({ jobs, items: state?.items || [], names, refs }), [jobs, state, names, refs]);
-
-  const setRef = (code, text) => {
-    setTexts((prev) => ({ ...prev, [code]: text }));
-    const value = parseDeviceMinutes(text);
-    setRefs((prev) => {
-      const next = { ...prev };
-      if (value === null) delete next[code]; else next[code] = value;
-      saveDeviceMinutes(next);
-      return next;
-    });
-  };
 
   return (
     <Card>

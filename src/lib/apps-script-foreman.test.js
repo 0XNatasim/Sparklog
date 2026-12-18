@@ -128,7 +128,7 @@ describe("Google script — Temps retour column", () => {
   });
 });
 
-describe("Google script — Secteur column (V2.4.424)", () => {
+describe("Google script — Secteur column (V2.4.440)", () => {
   const job = (id, extra = {}) => row(id, "08:00", "11:00", "3h00", { employee_day_minimum_minutes: 0, ...extra });
 
   it("writes the CCQ sector of the sheet", () => {

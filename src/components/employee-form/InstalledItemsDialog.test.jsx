@@ -27,6 +27,7 @@ describe("InstalledItemsDialog", () => {
     expect(screen.getByText("0/1")).toBeTruthy();
     expect(screen.getByText("Total installé : 8")).toBeTruthy();
     expect(container.ownerDocument.querySelector("input[type=number]")).toBeNull();
+    fireEvent.click(screen.getByText("Non, le compte est bon"));
     fireEvent.click(screen.getByText("Continuer"));
     expect(onDone).toHaveBeenCalledWith({
       fromCapture: true,
@@ -34,9 +35,68 @@ describe("InstalledItemsDialog", () => {
       items: [
         expect.objectContaining({ code: "EQ000017", done: 1 }),
         expect.objectContaining({ code: "EQ000016", done: 7, planned: 7 }),
-        expect.objectContaining({ code: "EQ000031", done: 0, planned: 1 }),
+        expect.objectContaining({ code: "EQ000031", done: 0, planned: 1, shortfall: "ok" }),
       ],
     });
+  });
+
+  it("asks why a grey bar has fewer than planned (9/10) before going on (owner, 2026-12-16)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\n> 9/10 Thermostat plinthe et\nconvecteur 4000W\n> 1/1 Passerelle Hilo";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("9/10")).toBeTruthy());
+    expect(screen.getByText(/1 de moins que prévu/)).toBeTruthy();
+    expect(screen.getAllByText(/de moins que prévu/)).toHaveLength(1);
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    expect(screen.getByText(t("items.shortfallBlock"))).toBeTruthy();
+    fireEvent.click(screen.getByText("Oui, erreur de synchronisation"));
+    // The employee types how many are missing (owner, 2026-12-17: « ça pourrait être 2 »): empty at first, may
+    // exceed planned − done, counted in the total, and the message says what to text (OT + total installed).
+    const box = screen.getByLabelText(t("items.missingQuestion"));
+    expect(box.value).toBe("");
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "0" } });
+    expect(screen.getByText("Continuer").closest("button").disabled).toBe(true);
+    fireEvent.change(box, { target: { value: "2" } });
+    expect(screen.getByText(t("items.total", { count: 12 }))).toBeTruthy();
+    expect(screen.getByText(/Textez un contremaître avec le numéro d'OT et la quantité TOTALE installée \(11 × /)).toBeTruthy();
+    fireEvent.click(screen.getByText("Continuer"));
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
+      items: [
+        expect.objectContaining({ code: "EQ000016", done: 9, planned: 10, shortfall: "sync", missing: 2 }),
+        expect.not.objectContaining({ shortfall: expect.anything() }),
+      ],
+    }));
+  });
+
+  it("asks how many are missing for each device, with the OT in the message (owner, 2026-12-16)", async () => {
+    const onDone = vi.fn();
+    const text = "Produits\n> 0/3 Thermostat plinthe et\nconvecteur 4000W\n> 0/2 Passerelle Hilo";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => text} ot="265000" onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("0/3")).toBeTruthy());
+    const syncButtons = screen.getAllByText("Oui, erreur de synchronisation");
+    expect(syncButtons).toHaveLength(2);
+    fireEvent.click(syncButtons[0]);
+    fireEvent.click(syncButtons[1]);
+    expect(screen.getAllByText(t("items.missingQuestion"))).toHaveLength(2);
+    const continuer = screen.getByText("Continuer").closest("button");
+    expect(continuer.disabled).toBe(true);
+    const boxes = screen.getAllByLabelText(t("items.missingQuestion"));
+    expect(boxes).toHaveLength(2);
+    fireEvent.change(boxes[0], { target: { value: "2" } });
+    expect(continuer.disabled).toBe(true);
+    expect(screen.getByText(/Textez un contremaître avec l'OT 265000 et la quantité TOTALE installée \(2 × /)).toBeTruthy();
+    fireEvent.change(boxes[1], { target: { value: "2" } });
+    expect(continuer.disabled).toBe(false);
+    fireEvent.click(continuer);
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
+      items: [
+        expect.objectContaining({ done: 0, planned: 3, shortfall: "sync", missing: 2 }),
+        expect.objectContaining({ done: 0, planned: 2, shortfall: "sync", missing: 2 }),
+      ],
+    }));
   });
 
   it("marks a product installed without being ordered (5/0)", async () => {
@@ -62,8 +122,18 @@ describe("InstalledItemsDialog", () => {
     const done = "OT-123456\nRéservation\nInspections et appareils\nNotes et signature\nStatut de la réservation\nTerminé\nProduits\nAucune donnée disponible.\nSERVICES\nDéplacement appel de service\n1 - 1 sur 1\nPage 1";
     const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
     pick(container);
-    await waitFor(() => expect(screen.getByText("Aucun produit sur cette fiche.")).toBeTruthy());
-    fireEvent.click(screen.getByText("Continuer"));
+    await waitFor(() => expect(screen.getByText("Aucun produit installé sur cette fiche : c'est bon ?")).toBeTruthy());
+    fireEvent.click(screen.getByText("Oui, rien d'installé"));
+    expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
+  });
+
+  it("asks to confirm an empty list on an English Field Service screen (owner capture 2026-12-17)", async () => {
+    const onDone = vi.fn();
+    const done = "OT-277077\nRéservation\nGénéral Items Notes / Signature\nBooking Status*\nTerminé\nProduits\nNo data available.\nInformation interaction de soutien\nInformation sur la plainte";
+    const { container } = render(<InstalledItemsDialog t={t} open onOpenChange={() => {}} extractText={async () => ({ text: done, words: [] })} onDone={onDone} />);
+    pick(container);
+    await waitFor(() => expect(screen.getByText("Aucun produit installé sur cette fiche : c'est bon ?")).toBeTruthy());
+    fireEvent.click(screen.getByText("Oui, rien d'installé"));
     expect(onDone).toHaveBeenCalledWith({ items: [], fromCapture: true, file: expect.any(File) });
   });
 
