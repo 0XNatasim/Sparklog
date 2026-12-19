@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.445)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.446)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.446 (technique).** Libellé de la mise à pied (demande du 2026-12-19 : « je ne trouve pas manque de travail pour la mise à pied »). `employees.status.mise_a_pied` = « Manque de travail / mise à pied (code A) » (EN « Shortage of work / layoff (code A) ») ; valeur `mise_a_pied`, code A du RE et mise en pause inchangés. Aucune migration.
 
 **V2.4.445 (technique).** Absence pour tous les employés (demande du 2026-12-18 : « personne n'a travaillé jeudi vendredi, j'ai plein d'alertes »). `CongesManager.jsx` : option `__all__` (`conges.allActiveEmployees`, nombre d'actifs) dans le sélecteur d'ajout = tous les profils de la liste non en pause (`activeIds`, propriétaire déjà exclu) ; `TimeOffControls.jsx` : prop `employeeIds` (une seule insertion `employee_time_off` de N lignes avec le même contenu, après `timeOff.addAllConfirm` ; ni liste des entrées ni note de suivi dans ce mode, texte `timeOff.addAllHint`). Chaque ligne reste modifiable / supprimable une à une dans l'historique. Aucune migration (RLS de `employee_time_off` inchangée). Test : `CongesManager.test.jsx`.
 

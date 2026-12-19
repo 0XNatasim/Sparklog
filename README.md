@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.445 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.446 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.446 — Layoff reason easier to find.** In the employee card, « Embauche / départ » now reads « Manque de travail / mise à pied (code A) » (it was « Mis à pied (code A) »), the same ROE code A as before.
 - **V2.4.445 — Absence for all employees at once.** In Équipe › Absences, « Ajouter une absence » now offers « Tous les employés » in the employee list: the same absence (days, hours or weekly rule) is added to every active employee in one step (paused accounts left out), e.g. days nobody worked, so the missing-day alerts stop.
 - **V2.4.444 — 0-minute OT flagged in red.** In « À traiter › À regarder d'abord » and the timesheet's « À vérifier » box, a job whose Arrivée and Fin are the same time (0 minute at the client) now shows a red alert, so it is checked before approval.  Same version, new orange alerts (read on the database: about 130 jobs over 2 months): a client job under 15 min at the client, return km without return minutes (and the reverse), a return speed over 110 km/h, and « km without travel » now from 5 km (was 20 km).
 - **V2.4.443 — Pay matches the real stubs to the cent.** Vacation pay (4 %) now also counts the return-without-benefits line, which the employer's software prints as « Régulier à taux horaire » at the base rate. Fixed weekly pay now also pays the team-leader premium (hors CCQ) on the fixed hours, like the real stubs (talon, Calcul, pay statement). A new test checks the engine against real 2026 stubs and the first 2027 week (invented names, no personal values). Québec tax when the 2nd additional QPP contribution applies follows TP-1015.F (owner decision; the employer's software does not deduct it). TP-1015.F 2027-01 is now in `sources/`: the 2nd Québec bracket constant is 2 802 $ (it was 2 803 $), which closes the 2 ¢ gap on the first 2027 week.
