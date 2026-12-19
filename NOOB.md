@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.446).
+> Version simple de la liste détaillée dans `CLAUDE.md` §6. Mise à jour : 2026-12-18 (V2.4.447).
 > `README.md`, `NOOB.md` et `CLAUDE.md` sont mis à jour **ensemble à chaque version** (un test le vérifie).
 > Seulement ce qui reste à faire : ce qui est terminé est retiré (voir l'historique Git). Ce que fait l'app : `README.md`.
 
@@ -45,6 +45,7 @@
 - [ ] **Migration 0150 (V2.4.285)** : à appliquer (« Applique la 0150 »), sinon « Relire » ne marche que sur les échecs.
 - [ ] **Migration 0183 (V2.4.411)** : à appliquer **avant** de publier le code (« Applique la 0183 »). Sans elle, toutes les fiches modifiées s'affichent « mis à jour », même celles renvoyées pour correction.
 - [ ] **Migration 0151 (V2.4.286)** : à appliquer (« Applique la 0151 ») pour pouvoir activer le bouton « Renvoyer pour correction ».
+- 🟢 **V2.4.447 — Tout accepter les reçus en attente.** Dans À traiter, la carte « Reçus en attente » a un bouton « Tout accepter (n) » : une seule confirmation (nombre et total), puis chaque stationnement et souper de la carte est accepté. On peut encore refuser un reçu un à un avant de cliquer.
 - 🟢 **V2.4.446 — « Manque de travail » plus facile à trouver.** Dans la fiche de l'employé, menu « Embauche / départ », le choix s'appelle maintenant « Manque de travail / mise à pied (code A) » (avant : « Mis à pied (code A) »). C'est le même choix qu'avant : il met le compte en pause et choisit le code A sur le relevé d'emploi.
 - 🟢 **V2.4.445 — Absence pour tous les employés d'un coup.** Dans Équipe › Absences › « Ajouter une absence », la liste des employés a maintenant « Tous les employés » : l'absence choisie (jours, heures ou règle de chaque semaine) est ajoutée à chaque employé actif en une fois (les comptes en pause ne sont pas inclus). Pratique pour des jours où personne n'a travaillé : les alertes de journée manquante disparaissent. Une confirmation est demandée avant l'ajout.
 - 🟢 **V2.4.444 — OT de 0 minute en rouge.** Dans À traiter (« À regarder d'abord ») et dans l'encadré « À vérifier » de la feuille de temps, une fiche dont l'heure d'arrivée et l'heure de fin sont pareilles (0 minute chez le client) s'affiche maintenant en rouge, pour la vérifier avant d'approuver.  Même version, nouvelles alertes orange : moins de 15 min chez le client (OT de client), km de retour sans temps de retour (et l'inverse), vitesse du retour de plus de 110 km/h, et « KM sans route » dès 5 km (avant : 20 km). Environ 130 fiches sur 2 mois, d'après la base.
