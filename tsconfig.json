@@ -1,0 +1,24 @@
+{
+  // TypeScript is adopted step by step (V2.4.451). Every .js / .jsx file is still accepted as is:
+  // a file is type-checked only when it starts with `// @ts-check` (or is a .ts / .tsx file).
+  // `npm run typecheck` runs in CI. New strictness is turned on per file, never all at once.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] }
+  },
+  "include": ["src", "supabase/functions/_shared"],
+  "exclude": ["node_modules", "dist"]
+}

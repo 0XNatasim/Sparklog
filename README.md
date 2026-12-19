@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.450 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.451 (2026-12-19).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.451 — TypeScript foundation (no visible change).** `npm run typecheck` runs in CI; the payroll engine is type-checked through JSDoc (`// @ts-check`, no runtime line changed) and the Supabase client knows the database tables (`src/types/database.ts`). New files may be `.ts` / `.tsx`.
 - **V2.4.450 — Badge on the Configuration tab.** The red number on Configuration is also shown on the tab that holds the reminder (« Taux et barèmes » for a rate that changes within 4 weeks, « Barèmes annuels » for a missing yearly scale), in the side menu and in the tab row.
 - **V2.4.449 — Suppers on the pay stub.** Paie de la semaine and Talons add the employee's approved supper claims of the week to the stub (« Repas (souper) », 30 $ each), non-taxable like the employer's payroll software: they raise the amount paid and the « Autre revenu » cumulative, never the gross, insurable earnings or taxes. Parking receipts are not added (owner decision).
 - **V2.4.447 — Accept all pending receipts.** In À traiter, the « Reçus en attente » card has « Tout accepter (n) »: after one confirmation (count and total), every pending parking receipt and supper of the card is accepted, one after the other.
