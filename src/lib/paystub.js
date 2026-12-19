@@ -6,7 +6,7 @@
 
 import { formatHM } from "./time";
 import { hourlyLinesVacation } from "./payroll-closing";
-import { sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
 const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -69,6 +69,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const phoneReimb = n(reimb?.phone);
   const storageReimb = n(reimb?.storage);
   const otherReimb = n(reimb?.other);
+  const mealsReimb = n(reimb?.meals);
 
   // ── Gross-up presentation (matches the CCQ stub) ──
   const statutory = n(emp.federalTax) + n(emp.quebecTax) + n(emp.rrq.total) + n(emp.ei) + n(emp.rqap);
@@ -77,7 +78,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const withheld = statutory + pension + medicTotal + union + prel + caisse;
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues;
-  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + otherReimb;
+  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + mealsReimb + otherReimb;
 
   const gainsRRQ = pay.rrqExempt ? 0 : cash + vac + imposable; // not contributing to the RRQ
   const gainsRQAP = cash + vac;
@@ -104,10 +105,12 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     ...baseGains,
     prem ? { label: "Prime chef d'équipe", unit: regHrs, taux: prem, montant: regHrs * prem } : null,
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
+    fixedPremiumOf(pay) && n(pay.baseOnlyHours) ? { label: "Prime chef d'équipe (paie fixe)", unit: n(pay.baseOnlyHours), taux: fixedPremiumOf(pay), montant: n(pay.baseOnlyHours) * fixedPremiumOf(pay) } : null,
     safety ? { label: "Équipement de sécurité", unit: hours, taux: safety / (hours || 1), montant: safety } : null,
     kmReimb ? { label: "Indemnité KM (utilisation véhicule)", unit: pay.km, unitKind: "km", taux: pay.kmRate, montant: kmReimb } : null,
     phoneReimb ? { label: "Remboursement données cellulaire", unit: "", taux: "", montant: phoneReimb } : null,
     storageReimb ? { label: "Entreposage", unit: "", taux: "", montant: storageReimb } : null,
+    mealsReimb ? { label: "Repas (souper)", unit: mealsReimb / 30 === Math.round(mealsReimb / 30) ? mealsReimb / 30 : "", taux: mealsReimb / 30 === Math.round(mealsReimb / 30) ? 30 : "", montant: mealsReimb } : null,
     otherReimb ? { label: "Autre revenu non imposable", unit: "", taux: "", montant: otherReimb } : null,
     n(pay.taxableBenefit) ? { label: "Autre avantage imposable", unit: "", taux: "", montant: n(pay.taxableBenefit) } : null,
   ].filter((r) => r && (r.montant || r.label) && !(pay.fixedPay && !r.montant));
@@ -148,7 +151,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
 
   return {
     gains, sommaire, groupLabel, rulesTag,
-    grossUp, totalRetenues, net, netPlusReimb, kmReimb, phoneReimb, storageReimb, otherReimb,
+    grossUp, totalRetenues, net, netPlusReimb, kmReimb, phoneReimb, storageReimb, mealsReimb, otherReimb,
   };
 }
 
@@ -238,7 +241,7 @@ export function stubSheetHtml({ model, hdr, employee, frequency, official = fals
       <div><div class="lbl">Paie nette</div><div class="val">${money(model.net)}</div></div>
     </div>
     <div class="paid">
-      <span class="paid-detail">Paie nette ${money(model.net)}${model.kmReimb > 0 ? ` + Indemnité KM ${money(model.kmReimb)}` : ""}${model.phoneReimb > 0 ? ` + Données cellulaire ${money(model.phoneReimb)}` : ""}${model.storageReimb > 0 ? ` + Entreposage ${money(model.storageReimb)}` : ""}${model.otherReimb > 0 ? ` + Autre revenu ${money(model.otherReimb)}` : ""}</span>
+      <span class="paid-detail">Paie nette ${money(model.net)}${model.kmReimb > 0 ? ` + Indemnité KM ${money(model.kmReimb)}` : ""}${model.phoneReimb > 0 ? ` + Données cellulaire ${money(model.phoneReimb)}` : ""}${model.storageReimb > 0 ? ` + Entreposage ${money(model.storageReimb)}` : ""}${model.mealsReimb > 0 ? ` + Repas ${money(model.mealsReimb)}` : ""}${model.otherReimb > 0 ? ` + Autre revenu ${money(model.otherReimb)}` : ""}</span>
       <span class="paid-total">Paie nette + remboursements <b>${money(model.netPlusReimb)}</b></span>
     </div>
     <div class="cols">

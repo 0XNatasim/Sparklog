@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Ta liste « à faire », en clair. Mise à jour : 2026-12-18 (V2.4.439).
+> Ta liste « à faire », en clair. Mise à jour : 2026-12-19 (V2.4.452).
 > Ce qui a changé à chaque version (en clair et en technique) : [`CHANGELOG.md`](CHANGELOG.md).
 > Points ouverts côté paie, code et conformité : les [issues GitHub](https://github.com/0XNatasim/Sparklog/issues) (étiquette « à fournir » = ça attend une info de toi).
 
@@ -10,6 +10,7 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
+- [ ] **Colonne « Secteur » du Google Sheet (V2.4.440)** : après la fusion, je redéploie `push_approved_batch` (dis « Redéploie »), puis tu recolles le `doPost` dans Google (nouvelle version de déploiement). Sans ça, rien ne casse : le Sheet n'a juste pas la colonne.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.
 - [ ] **Barèmes 2027 avant le 1er janvier** : **Configuration › Barèmes annuels**, choisis **2027**, « Remplir avec les chiffres publiés », relis, puis « Enregistrer le barème 2027 » (détail plus bas, étape 1).
 - [ ] **Paie de vacances hors CCQ** (V2.4.430) : faire confirmer par le comptable ou l'AECQ qu'on peut verser une paie fixe à un salarié de la construction pendant le congé (l'indemnité de vacances CCQ est déjà versée).

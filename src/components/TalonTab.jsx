@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { BadgeCheck, Clock, FileText, Printer, Upload } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { fetchAllRows } from "@/lib/fetch-all";
+import { mealsByUserAndWeek, PAID_MEAL_STATUSES } from "@/lib/week-meals";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { openingLookup } from "@/lib/employer-cost";
@@ -58,6 +59,7 @@ export default function TalonTab({ messier = false }) {
   const [batchMsg, setBatchMsg] = useState("");
   const [importOpen, setImportOpen] = useState(false); // legacy-stub import dialog
   const [reloadKey, setReloadKey] = useState(0); // bump to reload after an import
+  const [mealsByWeek, setMealsByWeek] = useState(() => new Map()); // "user|saturday" → approved suppers ($)
 
   useEffect(() => {
     let cancelled = false;
@@ -65,14 +67,16 @@ export default function TalonTab({ messier = false }) {
       setLoading(true);
       try {
         const since = dayjs().subtract(NB_WEEKS + 2, "week").format("YYYY-MM-DD");
-        const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, { data: seeds }, { data: ledgers }, rounding] = await Promise.all([
+        const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, { data: seeds }, { data: ledgers }, rounding, { data: meals, error: mErr }] = await Promise.all([
           supabase.from("profiles").select("id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
           fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status, sector").gte("job_date", since).order("id")),
           supabase.from("payroll_ytd").select("*"),
           fetchAllRows(() => supabase.from("payroll_period_ledger").select("*").order("period_end", { ascending: true }).order("user_id")),
           loadDayRounding(),
+          fetchAllRows(() => supabase.from("meal_claims").select("id, user_id, job_date, amount, status").in("status", PAID_MEAL_STATUSES).gte("job_date", since).order("id")),
         ]);
         if (pErr) throw pErr;
+        if (mErr) throw mErr;
         if (jErr) throw jErr;
         if (cancelled) return;
         // Talons are a CCQ payroll artifact — subcontractors (billed by the trade) never get one, and
@@ -95,6 +99,7 @@ export default function TalonTab({ messier = false }) {
         (ledgers || []).forEach((r) => { if (!lByE.has(r.user_id)) lByE.set(r.user_id, []); lByE.get(r.user_id).push(r); });
         setLedgerByEmp(lByE);
         setRoundingByEmp(rounding);
+        setMealsByWeek(mealsByUserAndWeek(meals));
 
         // Weeks in the register (imported or validated stubs, the Dynacom cumulative) always show, even without jobs.
         const recent = [...weekMap.values()].sort((a, b) => (a.key < b.key ? 1 : -1)).slice(0, NB_WEEKS);
@@ -165,7 +170,7 @@ export default function TalonTab({ messier = false }) {
   function openTalon(profile, week, jobs) {
     try {
       const opening = openingFor(profile.id, week.start);
-      const talon = computeEmployeeWeekTalon({ profile, jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id) });
+      const talon = computeEmployeeWeekTalon({ profile, jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
       // Reference is assigned at comptabilisation only; blank for an aperçu.
       const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);
       const reference = formatTalonRef(ledgerRow?.talon_seq);
@@ -214,7 +219,7 @@ export default function TalonTab({ messier = false }) {
       if (st.kind !== "comptabilise" && st.kind !== "apercu") continue;
       try {
         const opening = openingFor(profile.id, week.start);
-        const talon = computeEmployeeWeekTalon({ profile, jobs: st.jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id) });
+        const talon = computeEmployeeWeekTalon({ profile, jobs: st.jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
         const model = buildStubModel({ result: talon.result, ytd: opening, pay: talon.pay, reimb: talon.reimb, ccq: talon.ccqAmounts });
         if (!model) continue;
         const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);

@@ -34,11 +34,28 @@ describe("statutory scale fields", () => {
     expect(next["federalTax.brackets.1.K"]).toBe(String(Math.round(0.065 * 60000)));
     expect(next["federalTax.brackets.0.K"]).toBe("0");
   });
+  it("drops the cents of the Québec constants, as TP-1015.F prints them", () => {
+    const texts = dataToTexts(base);
+    Object.assign(texts, {
+      "quebecTax.brackets.0.upTo": "56055", "quebecTax.brackets.1.upTo": "112105", "quebecTax.brackets.2.upTo": "136410",
+    });
+    const next = recomputeBracketConstants(texts, base, "quebecTax.brackets");
+    expect([1, 2, 3].map((i) => next[`quebecTax.brackets.${i}.K`])).toEqual(["2802", "8408", "10795"]);
+  });
   it("asks for next year's scale 28 days before 1 January, and for this year's once it is missing", () => {
     expect(missingScaleAlert("2026-12-03", [2026])).toBeNull();
     expect(missingScaleAlert("2026-12-04", [2026])).toEqual({ year: 2027, daysLeft: 28, stage: 4 });
     expect(missingScaleAlert("2026-12-25", [2026]).stage).toBe(1);
     expect(missingScaleAlert("2026-12-04", [2026, 2027])).toBeNull();
     expect(missingScaleAlert("2027-01-05", [2026])).toEqual({ year: 2027, daysLeft: 0, stage: 1 });
+  });
+});
+
+import { configTabBadges } from "./payroll-rates.js";
+
+describe("configTabBadges", () => {
+  it("puts each reminder on the tab that shows it", () => {
+    expect(configTabBadges([{ key: "a" }, { key: "b" }], null)).toEqual({ "payroll-rates": 2, "statutory-rates": 0 });
+    expect(configTabBadges([], { year: 2028 })).toEqual({ "payroll-rates": 0, "statutory-rates": 1 });
   });
 });

@@ -21,7 +21,7 @@ import { useT } from "@/lib/use-t";
 import { cn, withRetry } from "@/lib/utils";
 import { dateBandMap, overtimeMarkerJobIds } from "@/lib/timesheet-layout";
 import { seenCount, unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
-import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
+import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isRedAnomaly, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
 import { loadOtReuse } from "@/lib/ot-reuse";
 import { monthlyReportPeriod } from "@/lib/monthly-report-period";
@@ -1475,7 +1475,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
                         >
                           <b>{employeeLabel(anomaly.userId)}</b>
                           <span className="tabular-nums">{dayjs(anomaly.jobDate).format("DD MMM YYYY")}</span>
-                          <span>{describeAnomaly(anomaly)}</span>
+                          <span className={isRedAnomaly(anomaly) ? "rounded bg-destructive px-1.5 font-semibold text-destructive-foreground" : undefined}>{describeAnomaly(anomaly)}</span>
                         </button>
                         <Button
                           type="button"

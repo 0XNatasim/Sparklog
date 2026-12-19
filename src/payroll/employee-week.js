@@ -143,7 +143,11 @@ export function congesOverWeeks({ profile, jobs, holidayDates = [], rounding = n
 // Fixed weekly pay (taxProfile.fixedWeeklyHours, src/lib/fixed-pay.js): the week pays those hours at
 // the base rate, whatever the jobs (their km are still reimbursed), with no CCQ benefits or levies —
 // `ccqAmounts` is null. taxProfile.eiExempt: no EI premium.
-export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null }) {
+// `mealsAmount` = the employee's approved supper claims of the week ($), added to `reimb.meals` (non-taxable).
+// Non-negative amount in whole cents (a bad value = 0).
+const roundCents = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
+
+export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null, mealsAmount = 0 }) {
   // Pay-week date used to pick the dated union-dues rule. Explicit wins; else the
   // earliest job_date in the set (any day of a CCQ week resolves the same rule window).
   const payWeekDate = weekDate || (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null) || undefined;
@@ -179,7 +183,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   }
   // A bounded fixed pay (fixedPayEnd) only replaces the weeks of its period; the other weeks are paid from the jobs.
   const fixedHours = !payWeekDate || isFixedPayWeek(taxProfile, fixedPayWeekEndOf(payWeekDate)) ? fixedWeeklyHours(taxProfile) : 0;
-  if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate });
+  if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount });
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60, returnNbHours = retNb / 60;
 
   const pay = {
@@ -252,7 +256,10 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const phoneReimb = includePhone ? weeklyPhoneAmount(profile) : 0;
   const storageReimb = includeStorage ? weeklyStorageAmount(profile) : 0;
   const safety = ccqAmounts.safetyEquipment || 0;
-  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, safety, total: kmReimb + phoneReimb + storageReimb + safety };
+  // Approved supper claims of the week (meal_claims, convention 20.07): non-taxable, paid on the talon's « Autre revenu »
+  // like the employer's payroll software (owner request 2026-12-18). Never in the gross, the insurable earnings or the taxes.
+  const meals = roundCents(mealsAmount);
+  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, safety, total: kmReimb + phoneReimb + storageReimb + meals + safety };
 
   const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo), split);
 
@@ -305,19 +312,25 @@ function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDu
 // Fixed weekly pay: one « Régulier à taux horaire » line (the hours at the base rate, `baseOnlyHours`,
 // so the stub's 4 % « Vacances » record line follows it), statutory deductions only (no CCQ layer).
 // Fixed pay is an arrangement outside the CCQ layer: it keeps the rate of the profile (not the CCQ rate).
-function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate }) {
+// A team leader's premium (profile.team_leader_premium, the one outside the CCQ) is paid on the fixed hours too,
+// on a second « Régulier à taux horaire » line: the real stubs of the fixed weeks of December 2026 and January 2027
+// print 40,00 × 50,79 = 2 031,60 and 40,00 × 4,06 = 162,40, taxable 2 194,00.
+function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount = 0 }) {
   const base = Number(profile?.hourly_rate) || 0;
+  const fixedPremium = Number(profile?.team_leader_premium) || 0;
   const pay = {
     regularHours: 0, baseOnlyHours: fixedHours, baseRate: base, rateSource: "profile", rateAsOf: null, premium: 0, ccqPremium: 0, premiumOnOvertime: false,
     ot150Hours: 0, ot200Hours: 0, returnNbHours: 0, km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0,
-    fixedPay: true, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
+    fixedPay: true, fixedPremium, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
   };
-  const amount = printedPayLines({ baseOnlyHours: fixedHours, baseRate: base }).baseOnly;
+  const lines = printedPayLines({ baseOnlyHours: fixedHours, baseRate: base, fixedPremium });
+  const amount = Math.round((lines.baseOnly + lines.fixedPremiumLine) * 100) / 100;
   const earnings = amount ? [{ type: "regular", amount }] : [];
   const kmReimb = pay.km * pay.kmRate;
   const phoneReimb = includePhone ? weeklyPhoneAmount(profile) : 0;
   const storageReimb = includeStorage ? weeklyStorageAmount(profile) : 0;
-  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, safety: 0, total: kmReimb + phoneReimb + storageReimb };
+  const meals = roundCents(mealsAmount);
+  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, safety: 0, total: kmReimb + phoneReimb + storageReimb + meals };
   const result = runEngine({ frequency, employer, taxProfile, earnings, opening, payWeekDate });
   return {
     result, ccqAmounts: null, reimb, pay, fixedPay: true,

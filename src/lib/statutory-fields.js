@@ -82,7 +82,8 @@ export function textsToData(texts, shape) {
   return data;
 }
 
-// Fill each bracket's K from the thresholds and rates (rounded to the dollar, as the official tables).
+// Fill each bracket's K from the thresholds and rates, as the official tables print them: the federal T4127 rounds
+// to the dollar, Revenu Québec's TP-1015.F drops the cents (2027: 2 802,75 → 2 802 ; 2026: 10 465,54 → 10 465).
 export function recomputeBracketConstants(texts, shape, brackets) {
   const list = get(shape, brackets).map((_, i, arr) => ({
     upTo: i === arr.length - 1 ? 0 : textToValue(texts[`${brackets}.${i}.upTo`], "money"),
@@ -90,7 +91,8 @@ export function recomputeBracketConstants(texts, shape, brackets) {
   }));
   const ks = bracketConstants(list);
   const next = { ...texts };
-  ks.forEach((k, i) => { next[`${brackets}.${i}.K`] = Number.isFinite(k) ? String(Math.round(k)) : ""; });
+  const toDollar = brackets.startsWith("quebecTax") ? (k) => Math.floor(k + 1e-6) : Math.round;
+  ks.forEach((k, i) => { next[`${brackets}.${i}.K`] = Number.isFinite(k) ? String(toDollar(k)) : ""; });
   return next;
 }
 

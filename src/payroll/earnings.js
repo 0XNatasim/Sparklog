@@ -79,7 +79,7 @@ export function printedLineAmount(units, rate) {
 // `premium` is the non-CCQ premium (team_leader_premium); `ccqPremium` the CCQ team-leader
 // premium (team_leader_premium_ccq), printed on its own lines and returned as `ccqPremiumPay`
 // so the CCQ layer can put it in the 13 % and prélèvement bases. `premiumOnOvertime` majore both.
-export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours = 0, returnNbHours = 0, baseOnlyHours = 0, baseRate = 0, premium = 0, ccqPremium = 0, premiumOnOvertime = false } = {}) {
+export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours = 0, returnNbHours = 0, baseOnlyHours = 0, baseRate = 0, premium = 0, ccqPremium = 0, premiumOnOvertime = false, fixedPremium = 0 } = {}) {
   // Majored rate rounded in whole cents, half a cent up, like the CCQ's published « Demi » / « Double » rates
   // (résidentiel apprenti 1 : 23,93 × 1,5 = 35,895 → 35,90 ; in floating point 35,895 rounded to 35,89).
   const r2 = (x) => Math.round(Math.round(x * 1e6) / 1e4) / 100;
@@ -99,14 +99,24 @@ export function printedPayLines({ regularHours = 0, ot150Hours = 0, ot200Hours =
   // Hours paid at the base rate only (no premium, no CCQ benefits, no safety equipment): stub S39 prints a
   // « Régulier à taux horaire » line of 0,25 h × 50,79 = 12,70 next to the usual premium line.
   const baseOnly = printedLineAmount(baseOnlyHours, base);
+  // Fixed weekly pay of a team leader (computeFixedPayWeek): the premium is paid on the fixed hours too, on its own
+  // « Régulier à taux horaire » line (real stubs of December 2026 and January 2027: 40,00 × 50,79 and 40,00 × 4,06).
+  const fixedPremiumLine = printedLineAmount(baseOnlyHours, Number(fixedPremium) || 0);
   return {
-    regularBase, regularPremium, ot150, ot200, ot150Premium, ot200Premium, returnNoBenefit, baseOnly,
+    regularBase, regularPremium, ot150, ot200, ot150Premium, ot200Premium, returnNoBenefit, baseOnly, fixedPremiumLine,
     regularCcqPremium, ot150CcqPremium, ot200CcqPremium,
     ccqPremiumPay: r2(regularCcqPremium + ot150CcqPremium + ot200CcqPremium),
     // « Salaire régulier fixe » + « Régulier à taux horaire » + prime CCQ
     regular: r2(regularBase + regularPremium + regularCcqPremium),
     overtime: r2(ot150 + ot200 + ot150Premium + ot200Premium + ot150CcqPremium + ot200CcqPremium),
   };
+}
+
+// Premium paid on fixed weekly hours (computeFixedPayWeek sets pay.fixedPremium; Calcul keeps the team leader's
+// premium in pay.premium with pay.fixedPay, its regular hours being 0). 0 outside a fixed-pay week.
+export function fixedPremiumOf(pay) {
+  if (Number(pay?.fixedPremium)) return Number(pay.fixedPremium);
+  return pay?.fixedPay ? Number(pay?.premium) || 0 : 0;
 }
 
 // The base-rate lines of a week split by sector (pay.sectors, V2.4.421): each sector's hours at its own rate, without

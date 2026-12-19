@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.439 (2026-12-18).** What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
+> **Documentation current as of V2.4.452 (2026-12-19).** What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 > Open work: [GitHub issues](https://github.com/0XNatasim/Sparklog/issues). Owner's to-do in plain French: [`NOOB.md`](NOOB.md).
 > Project rules for contributors and Claude: [`CLAUDE.md`](CLAUDE.md).
 
@@ -96,7 +96,7 @@ Managers can also view the app as any employee (read-only) and force a refresh f
 The current deployment is intentionally limited to:
 
 - **Occupation:** Electrician (`220`)
-- **Sector:** Institutional and Commercial (`I` in exports; `C` for the CCQ wage-rate endpoint)
+- **Sector:** Institutional and Commercial by default (`I` in exports; `C` for the CCQ wage-rate endpoint); a manager can mark a sheet industrial, residential or civil engineering, and pay, costs and the CCQ report then follow that sector
 - **Week ending:** Saturday
 
 Approved daily jobs are preserved as source records. The Download section aggregates them by employee, Saturday week-ending date, trade, sector, region, and appendix, with separate regular, 50% overtime, and 100% overtime totals.
@@ -121,6 +121,7 @@ Parking receipt pictures and overtime proof screenshots are stored as images wit
 - Vercel as the primary static host; Render is also configured
 - `dayjs` for date/week calculations
 - ocr.space with an in-browser Tesseract fallback
+- TypeScript, adopted step by step (`npm run typecheck`, run in CI; Supabase types in `src/types/database.ts`)
 - ESLint 10 (`npm run lint`, run in CI, no warning allowed), Vitest and Testing Library (screen tests in jsdom)
 
 ## Repository layout
@@ -182,6 +183,7 @@ Check and build (the same three steps CI runs on every pull request):
 
 ```bash
 npm run lint    # ESLint — 0 errors and 0 warnings (--max-warnings=0)
+npm run typecheck # tsc — .ts/.tsx files and JS files that start with // @ts-check (payroll engine)
 npm test        # Vitest — payroll parity fixtures, WCAG theme contrast, screen tests (*.test.jsx, jsdom)
 npm run build
 ```
@@ -535,7 +537,7 @@ Confirmed in **Manager → Employees**. Source of truth is the employee's CCQ
 | Assumption | Current value | Confirm |
 |---|---|---|
 | Occupation / trade | Électricien `220` | |
-| Sector | Institutionnel & commercial → `C` | |
+| Sector | One line per sector worked: IC → `C`, industriel → `B`, résidentiel → `D`, génie civil → `A` (CCQ rate-service letters; the CCQ guide only names the sectors), plus `secteurNom` | |
 | Week ending | Saturday | |
 | Everyone reported as regular salaried worker (blank status) | yes | |
 | Statutory holidays / construction vacations | **handled** — non-working (entry blocked via `company_holidays`); 13 % leave indemnity computed | |

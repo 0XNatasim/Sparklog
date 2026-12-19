@@ -1,11 +1,83 @@
+// @ts-check
 // Authoritative payroll classification engine — single source for browser and Edge.
 //
 // This module is intentionally DEPENDENCY-FREE (no dayjs) so the exact same code runs
 // in the browser (as a preview) and in the Supabase Edge Function (as the authority) —
 // one implementation, no client/server drift. Bump ENGINE_VERSION on any change that can
 // alter a classified value; approval snapshots record the version they were computed with.
+/**
+ * Types (JSDoc, checked by `npm run typecheck`; nothing here runs).
+ *
+ * @typedef {string | number} JobId
+ *
+ * @typedef {{
+ *   id?: JobId,
+ *   job_date: string,
+ *   depart?: string | null,
+ *   arrivee?: string | null,
+ *   fin?: string | null,
+ *   km_aller?: number | string | null,
+ *   km_retour?: number | string | null,
+ *   km_total?: number | string | null,
+ *   return_time_minutes?: number | string | null,
+ *   sector?: string | null,
+ * } & Record<string, any>} PayrollJob  A row of `jobs` (only the columns the engine reads are listed).
+ *
+ * @typedef {{
+ *   role?: string | null,
+ *   foreman_from?: string | null,
+ *   ten_hour_days?: boolean | null,
+ *   first_trip_unpaid?: boolean | null,
+ *   overtime_first_hour_double?: boolean | null,
+ *   return_with_benefits_to_8h?: boolean | null,
+ * } & Record<string, any>} PayrollProfile  A row of `profiles` (only the columns the engine reads are listed).
+ *
+ * @typedef {Object} PayrollOptions
+ * @property {boolean} [firstOtHourDouble]
+ * @property {boolean} [returnWithBenefitsTo8h]
+ * @property {string} [returnWithBenefitsFrom]
+ * @property {boolean} [messierMethod]
+ * @property {boolean} [firstTripUnpaid]
+ * @property {Iterable<string>} [holidayDates]  YYYY-MM-DD (company_holidays).
+ * @property {DayRounding | null} [rounding]
+ * @property {number} [minDayMinutes]
+ * @property {boolean} [noReturn]
+ * @property {number} [dailyRegularMinutes]
+ *
+ * @typedef {{ totalKm: number, returnKm: number, clientKm: number }} KilometreBreakdown
+ *
+ * @typedef {KilometreBreakdown & {
+ *   job: PayrollJob,
+ *   sector: string,
+ *   regularWorkMinutes: number,
+ *   overtime50Minutes: number,
+ *   overtime100Minutes: number,
+ *   overtimeWorkMinutes: number,
+ *   returnRegularMinutes: number,
+ *   returnNoBenefitMinutes: number,
+ *   regularPaidMinutes: number,
+ *   totalPaidMinutes: number,
+ *   roundingMinutes: number,
+ * }} PayrollEntry
+ *
+ * @typedef {{ date: string, worked: number, paid: number, delta: number, balanceBefore: number, balanceAfter: number }} RoundingDay
+ *
+ * @typedef {Readonly<{
+ *   startDate: string,
+ *   stepMinutes: number,
+ *   days: RoundingDay[],
+ *   balanceBefore: (date: string) => number,
+ *   balanceAfter: (date: string) => number,
+ * }>} DayRounding
+ */
+
 export const ENGINE_VERSION = "2.12.0";
 
+/**
+ * @param {string | null | undefined} depart
+ * @param {string | null | undefined} fin
+ * @returns {number}
+ */
 export function minutesBetween(depart, fin) {
   if (!depart || !fin) return 0;
   const [startHour, startMinute] = String(depart).slice(0, 5).split(":").map(Number);
@@ -16,6 +88,10 @@ export function minutesBetween(depart, fin) {
   return Math.max(0, minutes);
 }
 
+/**
+ * @param {PayrollJob} job
+ * @returns {KilometreBreakdown}
+ */
 export function getKilometreBreakdown(job) {
   const legacyClient = Math.max(0, Number(job.km_aller) || 0);
   const returnKm = Math.max(0, Number(job.km_retour) || 0);
@@ -29,6 +105,7 @@ export function getKilometreBreakdown(job) {
 
 // Parse a YYYY-MM-DD work date at UTC midnight. Using UTC keeps the day-of-week stable
 // regardless of the runtime's timezone (browser vs Deno).
+/** @param {string | null | undefined} jobDate */
 function parseWorkDate(jobDate) {
   if (!jobDate) return null;
   const d = new Date(`${String(jobDate).slice(0, 10)}T00:00:00Z`);
@@ -36,6 +113,7 @@ function parseWorkDate(jobDate) {
 }
 
 // Day of week for a work date: 0 = Sunday … 6 = Saturday.
+/** @param {string | null | undefined} jobDate */
 function dayOfWeek(jobDate) {
   const d = parseWorkDate(jobDate);
   return d ? d.getUTCDay() : null;
@@ -43,6 +121,10 @@ function dayOfWeek(jobDate) {
 
 // Payroll week runs to the Saturday that ends it (matches the CCQ weekly grouping in
 // ccq-export). Used to scope the 1.5x overtime allowance to the week, not the day.
+/**
+ * @param {string | null | undefined} jobDate
+ * @returns {string}
+ */
 export function payrollWeekKey(jobDate) {
   const d = parseWorkDate(jobDate);
   if (!d) return String(jobDate || "");
@@ -53,6 +135,12 @@ export function payrollWeekKey(jobDate) {
 // A foreman's role starts on a date (profiles.foreman_from, engine 2.11.0): the weeks before the CCQ week (Sunday → Saturday)
 // that contains it are paid like an ordinary employee. No date = a foreman since always. Returns the profile to use for a
 // work date: the same object, or a copy whose role is « employee ».
+/**
+ * @template {PayrollProfile | null | undefined} P
+ * @param {P} profile
+ * @param {string} jobDate
+ * @returns {P}
+ */
 export function profileOn(profile, jobDate) {
   if (profile?.role !== "foreman" || !profile?.foreman_from) return profile;
   return payrollWeekKey(jobDate) < payrollWeekKey(profile.foreman_from) ? { ...profile, role: "employee" } : profile;
@@ -66,6 +154,7 @@ export const FOREMAN_DAY_MINUTES = 480;
 // (simple rate up to 8 h) nor foremen (8 h minimum), whatever the stored box says.
 export const DAILY_REGULAR_MINUTES = 480;
 export const TEN_HOUR_DAY_MINUTES = 600;
+/** @param {PayrollProfile | null | undefined} profile */
 export function dailyRegularMinutesFor(profile) {
   const ownRules = profile?.role === "subcontractor_1" || profile?.role === "foreman";
   return !ownRules && profile?.ten_hour_days ? TEN_HOUR_DAY_MINUTES : DAILY_REGULAR_MINUTES;
@@ -73,6 +162,10 @@ export function dailyRegularMinutesFor(profile) {
 
 // Map an employee profile row to the per-employee overtime options used by the
 // calculation. Keeps every caller in sync as policies are added.
+/**
+ * @param {PayrollProfile | null | undefined} profile
+ * @returns {PayrollOptions}
+ */
 export function overtimeOptionsFromProfile(profile) {
   // Subcontractors bill simple up to 8h/day and double beyond (no 1.5x tier), and their
   // return-to-warehouse time is always at the simple rate. Enforce this regardless of the
@@ -100,6 +193,7 @@ export const FIRST_TRIP_PAID_FROM_KM = Object.freeze({ km: 65, startDate: "2026-
 
 // Kilometres of a job: the total entered, or the legs when only those are known (the Edge Functions
 // do not always select km_total).
+/** @param {PayrollJob | null | undefined} job */
 export function jobKilometres(job) {
   const total = Number(job?.km_total) || 0;
   const legs = (Number(job?.km_aller) || 0) + (Number(job?.km_retour) || 0);
@@ -110,6 +204,10 @@ export function jobKilometres(job) {
 // Arrivée of the FIRST job of each day (chronologically) is travel to the first client and
 // is not paid — unless that first job is FIRST_TRIP_PAID_FROM_KM or more (see above).
 // Returns a Map job.id -> unpaid minutes (clamped to the Départ→Fin span).
+/**
+ * @param {PayrollJob[]} sortedJobs
+ * @returns {Map<JobId | undefined, number>}
+ */
 function firstTripUnpaidMinutes(sortedJobs) {
   const unpaid = new Map();
   const seenDays = new Set();
@@ -128,6 +226,10 @@ function firstTripUnpaidMinutes(sortedJobs) {
 // "more than 8 h needs the overtime screenshot" rule so it counts PAID time for employees
 // who have the option (a day of 8 h 29 with a 30-minute unpaid trip pays 7 h 59: no overtime).
 // Keep the SQL twin in validate_job_submission_contract (migration 0076) in step.
+/**
+ * @param {Array<Partial<PayrollJob>> | null | undefined} dayJobs
+ * @returns {number}
+ */
 export function dayFirstTripUnpaidMinutes(dayJobs) {
   // All the jobs are of one day: they share its date (the km rule starts on a date).
   const date = (dayJobs || []).map((job) => job?.job_date).find(Boolean) || "day";
@@ -143,6 +245,10 @@ export function dayFirstTripUnpaidMinutes(dayJobs) {
 
 // Return minutes already logged inside a job's paid span, clamped so it can never
 // exceed that span.
+/**
+ * @param {PayrollJob} job
+ * @param {number} [span]
+ */
 function jobReturnMinutes(job, span = minutesBetween(job.depart, job.fin)) {
   return Math.min(Math.max(0, Number(job.return_time_minutes) || 0), span);
 }
@@ -198,6 +304,10 @@ export const RETURN_WITH_BENEFITS = Object.freeze({ startDate: "2026-10-04" });
 // counts as CCQ regular only up to this cap, less 8 h per weekday holiday (engine 2.6.0).
 export const WEEK_REGULAR_CAP_MINUTES = 2400;
 
+/**
+ * @param {number} minutes
+ * @param {number} [stepMinutes]
+ */
 export function roundToStep(minutes, stepMinutes = DAY_ROUNDING.stepMinutes) {
   const half = Math.floor((stepMinutes - 1) / 2);
   return Math.floor((minutes + half) / stepMinutes) * stepMinutes;
@@ -205,6 +315,11 @@ export function roundToStep(minutes, stepMinutes = DAY_ROUNDING.stepMinutes) {
 
 // Paid minutes of each day before rounding: Départ→Fin spans (return included) minus the
 // unpaid first trip for employees with that option. Map job_date → minutes.
+/**
+ * @param {PayrollJob[] | null | undefined} jobs
+ * @param {{ firstTripUnpaid?: boolean }} [options]
+ * @returns {Map<string, number>}
+ */
 export function dayPaidMinutes(jobs, { firstTripUnpaid = false } = {}) {
   const sorted = [...(jobs || [])].filter((job) => job?.depart && job?.fin)
     .sort((a, b) => `${a.job_date}${a.depart || ""}${a.id || ""}`.localeCompare(`${b.job_date}${b.depart || ""}${b.id || ""}`));
@@ -219,8 +334,14 @@ export function dayPaidMinutes(jobs, { firstTripUnpaid = false } = {}) {
 // The employee's rounding counter, day by day, from the start date. `jobs` = every job that
 // counts (one employee). Returns { days: [{ date, worked, paid, delta, balanceBefore,
 // balanceAfter }], balanceBefore(date), balanceAfter(date) }.
+/**
+ * @param {PayrollJob[] | null | undefined} jobs
+ * @param {{ firstTripUnpaid?: boolean, startDate?: string, stepMinutes?: number, openingBalance?: number }} [options]
+ * @returns {DayRounding}
+ */
 export function buildDayRounding(jobs, { firstTripUnpaid = false, startDate = DAY_ROUNDING.startDate, stepMinutes = DAY_ROUNDING.stepMinutes, openingBalance = 0 } = {}) {
   const worked = dayPaidMinutes((jobs || []).filter((job) => String(job?.job_date || "") >= startDate), { firstTripUnpaid });
+  /** @type {RoundingDay[]} */
   const days = [];
   let balance = openingBalance;
   for (const [date, minutes] of [...worked.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -230,6 +351,7 @@ export function buildDayRounding(jobs, { firstTripUnpaid = false, startDate = DA
     days.push({ date, worked: minutes, paid, delta, balanceBefore: balance, balanceAfter: balance + delta });
     balance += delta;
   }
+  /** @param {string} date */
   const lastBefore = (date) => {
     let found = null;
     for (const day of days) {
@@ -241,16 +363,22 @@ export function buildDayRounding(jobs, { firstTripUnpaid = false, startDate = DA
     startDate,
     stepMinutes,
     days,
-    balanceBefore: (date) => lastBefore(date)?.balanceAfter ?? openingBalance,
-    balanceAfter: (date) => days.find((day) => day.date === date)?.balanceAfter ?? lastBefore(date)?.balanceAfter ?? openingBalance,
+    balanceBefore: (/** @type {string} */ date) => lastBefore(date)?.balanceAfter ?? openingBalance,
+    balanceAfter: (/** @type {string} */ date) => days.find((day) => day.date === date)?.balanceAfter ?? lastBefore(date)?.balanceAfter ?? openingBalance,
   });
 }
 
 // Rounding minutes per job for the days in `sortedJobs`: the day's delta goes to its return time
 // first (latest job first), then to the end of its work. Returns { work, ret }: Maps job.id → +/−.
+/**
+ * @param {PayrollJob[]} sortedJobs
+ * @param {(job: PayrollJob) => number} paidSpan
+ * @param {DayRounding | null | undefined} rounding
+ */
 function roundingAdjustments(sortedJobs, paidSpan, rounding) {
   const adjust = { work: new Map(), ret: new Map() };
   if (!rounding) return adjust;
+  /** @type {(map: Map<JobId | undefined, number>, id: JobId | undefined, minutes: number) => unknown} */
   const add = (map, id, minutes) => map.set(id, (map.get(id) || 0) + minutes);
   const byDay = new Map();
   for (const job of sortedJobs) {
@@ -259,7 +387,7 @@ function roundingAdjustments(sortedJobs, paidSpan, rounding) {
     byDay.get(job.job_date).push(job);
   }
   for (const [date, dayJobs] of byDay) {
-    const worked = dayJobs.reduce((sum, job) => sum + paidSpan(job), 0);
+    const worked = dayJobs.reduce((/** @type {number} */ sum, /** @type {PayrollJob} */ job) => sum + paidSpan(job), 0);
     if (worked <= 0) continue;
     const paid = Math.max(0, roundToStep(worked - rounding.balanceBefore(date), rounding.stepMinutes));
     let delta = paid - worked;
@@ -294,17 +422,27 @@ function roundingAdjustments(sortedJobs, paidSpan, rounding) {
 //   IND (21.02)    : same as IC (Saturday to confirm).
 //   RES (19.02 2a) : résidentiel léger, every overtime hour at 1.5× (Saturday, Sunday and holiday too). Reserve of hours not coded.
 //   GCV (22.02 1)  : every overtime hour at 2×.
+/** @type {Readonly<Record<string, Readonly<{ allOvertimeAt: number | null }>>>} */
 export const SECTOR_OVERTIME = Object.freeze({
   IC: Object.freeze({ allOvertimeAt: null }),
   IND: Object.freeze({ allOvertimeAt: null }),
   RES: Object.freeze({ allOvertimeAt: 1.5 }),
   GCV: Object.freeze({ allOvertimeAt: 2 }),
 });
+/**
+ * @param {PayrollJob | null | undefined} job
+ * @returns {string}
+ */
 export function jobSector(job) {
   const code = String(job?.sector || "").toUpperCase();
   return SECTOR_OVERTIME[code] ? code : "IC";
 }
 
+/**
+ * @param {PayrollJob[]} jobs
+ * @param {PayrollOptions} [options]
+ * @returns {Map<JobId | undefined, PayrollEntry>}
+ */
 export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, returnWithBenefitsTo8h = false, returnWithBenefitsFrom = RETURN_WITH_BENEFITS.startDate, messierMethod = false, firstTripUnpaid = false, holidayDates = [], rounding = null, minDayMinutes = 0, noReturn = false, dailyRegularMinutes = DAILY_REGULAR_MINUTES } = {}) {
   if (noReturn) {
     jobs = jobs.map((job) => ({ ...job, return_time_minutes: 0 }));
@@ -313,6 +451,7 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   }
   const holidays = new Set([...(holidayDates || [])].map((d) => String(d).slice(0, 10)));
   // "regular" Monday–Friday; "saturday" all overtime; "double" Sunday / holiday at 2×.
+  /** @param {string} jobDate */
   const dayKind = (jobDate) => {
     const day = dayOfWeek(jobDate);
     if (day === 0 || holidays.has(String(jobDate).slice(0, 10))) return "double";
@@ -323,6 +462,7 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   // the return time that fits under the week's cap once all of the week's regular work is
   // counted keeps its benefits; work always takes the cap first, whatever the job order.
   const unpaidTrip = firstTripUnpaid ? firstTripUnpaidMinutes(sorted) : new Map();
+  /** @param {PayrollJob} job */
   const paidSpan = (job) => minutesBetween(job.depart, job.fin) - (unpaidTrip.get(job.id) || 0);
   // `rounding` (buildDayRounding result): each day paid to the nearest 15 minutes, see above.
   const roundingAdjust = roundingAdjustments(sorted, paidSpan, rounding);
@@ -340,6 +480,7 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     const wk = payrollWeekKey(date);
     weekRegularWork.set(wk, (weekRegularWork.get(wk) || 0) + Math.min(dailyRegularMinutes, Math.max(0, work)));
   }
+  /** @param {string} wk */
   const weekCapMinutes = (wk) => {
     let holidaysInWeek = 0;
     const end = parseWorkDate(wk);
@@ -451,9 +592,17 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
 // calculatePayrollEntries for ONE employee's jobs with the options of their profile (overtimeOptionsFromProfile) — and, for a
 // foreman with a start date, the employee options for the weeks before it, so a week keeps the rules it was worked under.
 // `extra` (holidayDates, rounding, messierMethod…) is added to both; it wins over the profile options.
+/**
+ * @param {PayrollJob[] | null | undefined} jobs
+ * @param {PayrollProfile | null | undefined} profile
+ * @param {PayrollOptions} [extra]
+ * @returns {Map<JobId | undefined, PayrollEntry>}
+ */
 export function calculatePayrollEntriesFor(jobs, profile, extra = {}) {
   const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  /** @type {PayrollJob[]} */
   const before = [];
+  /** @type {PayrollJob[]} */
   const after = [];
   for (const job of list) (profileOn(profile, job.job_date)?.role === profile?.role ? after : before).push(job);
   if (!before.length) return calculatePayrollEntries(after, { ...overtimeOptionsFromProfile(profile), ...extra });
@@ -462,11 +611,16 @@ export function calculatePayrollEntriesFor(jobs, profile, extra = {}) {
   return entries;
 }
 
+/**
+ * @param {PayrollJob[]} jobs
+ * @param {PayrollOptions} [options]
+ */
 export function calculateDailyTotals(jobs, options) {
   return dailyTotalsFromEntries(calculatePayrollEntries(jobs, options));
 }
 
 // Day totals (Map date → totals) of already computed entries.
+/** @param {Map<JobId | undefined, PayrollEntry>} entries */
 export function dailyTotalsFromEntries(entries) {
   const days = new Map();
   for (const entry of entries.values()) {
@@ -486,7 +640,7 @@ export function dailyTotalsFromEntries(entries) {
       totalKm: 0,
       jobCount: 0,
     };
-    for (const key of ["regularWorkMinutes", "overtime50Minutes", "overtime100Minutes", "overtimeWorkMinutes", "returnRegularMinutes", "returnNoBenefitMinutes", "totalPaidMinutes", "roundingMinutes", "clientKm", "returnKm", "totalKm"]) {
+    for (const key of /** @type {const} */ (["regularWorkMinutes", "overtime50Minutes", "overtime100Minutes", "overtimeWorkMinutes", "returnRegularMinutes", "returnNoBenefitMinutes", "totalPaidMinutes", "roundingMinutes", "clientKm", "returnKm", "totalKm"])) {
       day[key] += entry[key];
     }
     day.jobCount += 1;
@@ -503,6 +657,7 @@ export function dailyTotalsFromEntries(entries) {
 export const MEAL_OVERTIME_MINUTES = 135;
 export const MEAL_AFTER_DAILY_WORK_MINUTES = 480 + MEAL_OVERTIME_MINUTES;
 // « 4 jours de 10 h » (regular day above 8 h, engine 2.10.0, owner decision 2026-11-13): no supper at all.
+/** @param {{ jobDate: string | null | undefined, dailyWorkMinutes: number | string | null | undefined, dailyRegularMinutes?: number }} input */
 export function isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes = DAILY_REGULAR_MINUTES }) {
   const weekday = dayOfWeek(jobDate);
   if (dailyRegularMinutes > DAILY_REGULAR_MINUTES) return false;
@@ -511,6 +666,10 @@ export function isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes 
 
 // The day's paid work without return time: each job's Départ→Fin span minus its return
 // minutes, minus the unpaid first trip for an employee with that option.
+/**
+ * @param {PayrollJob[] | null | undefined} dayJobs
+ * @param {{ firstTripUnpaid?: boolean }} [options]
+ */
 export function dayWorkMinutesWithoutReturn(dayJobs, { firstTripUnpaid = false } = {}) {
   const jobs = dayJobs || [];
   const work = jobs.reduce((total, job) => {
@@ -520,6 +679,7 @@ export function dayWorkMinutesWithoutReturn(dayJobs, { firstTripUnpaid = false }
   return Math.max(0, work - (firstTripUnpaid ? dayFirstTripUnpaidMinutes(jobs) : 0));
 }
 
+/** @param {number} minutes */
 export function roundHours(minutes) {
   return Math.round((minutes / 60) * 100) / 100;
 }
@@ -534,8 +694,10 @@ export const CONGES_INDEMNITY_RATES = { vacation: 0.06, statutoryHolidays: 0.055
 // constant for any missing field. Lets the estimate views read the DB value while
 // staying safe if the row is absent. (The authoritative export path does not use
 // this — it keeps the versioned constant.)
+/** @param {{ vacation?: number | string | null, statutory_holidays?: number | string | null, sick?: number | string | null } | null | undefined} row */
 export function congesRatesFromRow(row) {
   if (!row) return CONGES_INDEMNITY_RATES;
+  /** @type {(v: number | string | null | undefined, d: number) => number} */
   const num = (v, d) => (v == null || Number.isNaN(Number(v)) ? d : Number(v));
   return {
     vacation: num(row.vacation, CONGES_INDEMNITY_RATES.vacation),
@@ -544,6 +706,10 @@ export function congesRatesFromRow(row) {
   };
 }
 
+/**
+ * @param {number | string | null | undefined} weeklyWageDollars
+ * @param {{ vacation?: number, statutoryHolidays?: number, sick?: number } | null} [rates]
+ */
 export function calculateCongesIndemnity(weeklyWageDollars, rates = CONGES_INDEMNITY_RATES) {
   const wages = Math.max(0, Number(weeklyWageDollars) || 0);
   const r = rates || CONGES_INDEMNITY_RATES;
@@ -558,6 +724,10 @@ export function calculateCongesIndemnity(weeklyWageDollars, rates = CONGES_INDEM
 // warnings for inputs that need review. Every worked minute is accounted for exactly
 // once (regular + ot50 + ot100). This is the contract the Edge Function returns and the
 // approval snapshot records.
+/**
+ * @param {PayrollJob[] | null | undefined} jobs
+ * @param {PayrollOptions & { profile?: PayrollProfile | null }} [options]
+ */
 export function computeWeek(jobs, options) {
   const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
   const entriesMap = options?.profile ? calculatePayrollEntriesFor(list, options.profile, options) : calculatePayrollEntries(list, options);

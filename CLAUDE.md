@@ -7,6 +7,8 @@
 **Stack:** React 18 + Vite PWA, Supabase (Postgres + RLS + Edge Functions), payroll
 export to Google Apps Script. Roles: `employee` / `manager` / `admin` / `owner` (lowercase).
 
+**TypeScript (since V2.4.451):** adopted step by step. New files may be `.ts` / `.tsx`; an existing `.js` file is opted in with `// @ts-check` + JSDoc types (the payroll engine is, and must stay, a dependency-free `.js` file shared with Deno). `npm run typecheck` runs in CI. Regenerate `src/types/database.ts` (Supabase types) after every migration.
+
 **Release rule:** always bump the patch of `APP_VERSION` in `src/lib/version.js` in every PR (shown in the header as `V…`), and mention it in the commit/PR title.
 
 **Docs rule:** every PR adds its entry at the **top of `CHANGELOG.md`**: `## V<version> — <date>`, then an

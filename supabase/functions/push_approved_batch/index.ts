@@ -120,7 +120,7 @@ serve(async (req) => {
     const { data: jobs, error: jobsErr } = await admin
       .from("jobs")
       .select(
-        "id,user_id,job_date,ot,depart,arrivee,fin,km_aller,return_time_minutes,km_retour,status,exported_to_sheet,exported_at,exported_by"
+        "id,user_id,job_date,ot,depart,arrivee,fin,km_aller,return_time_minutes,km_retour,sector,status,exported_to_sheet,exported_at,exported_by"
       )
       .in("id", job_ids);
     if (jobsErr) return json({ ok: false, error: jobsErr.message }, 500);
@@ -290,6 +290,8 @@ serve(async (req) => {
         km_aller: j.km_aller ?? "",
         return_time_minutes: j.return_time_minutes ?? 0,
         km_retour: j.km_retour ?? 0,
+        // CCQ sector of the sheet (migration 0180: IC, IND, RES, GCV; empty = IC). The sheet shows it in « Secteur ».
+        sector: j.sector || "IC",
         zone: place?.zone_id ? zoneNames.get(place.zone_id) || "" : "",
         warehouse: place?.warehouse_group_id ? warehouseNames.get(place.warehouse_group_id) || "" : "",
         employee_name: (prof?.full_name || "").trim(),
