@@ -11,6 +11,7 @@ import WeeklyReportButton from "@/components/WeeklyReportButton";
 import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { fetchAllRows } from "@/lib/fetch-all";
+import { loadWeekMeals } from "@/lib/week-meals";
 import { companyDate } from "@/lib/company-time";
 import { ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole } from "@/lib/roles";
@@ -79,7 +80,7 @@ export default function PayrollWeek({ messier = false }) {
     try {
       const { end } = weekBounds(weekEnd);
       const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
-      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments] = await Promise.all([
+      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, meals] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
         fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
@@ -90,6 +91,7 @@ export default function PayrollWeek({ messier = false }) {
         loadHolidayDates(),
         loadDayRounding({ untilDate: end }),
         fetchWeekAdjustments(supabase, end),
+        loadWeekMeals(supabase, { from: weekBounds(weekEnd).start, to: end }),
       ]);
       const ledgerByUser = new Map();
       for (const row of ledger) {
@@ -98,7 +100,7 @@ export default function PayrollWeek({ messier = false }) {
       }
       setErr("");
       setData({
-        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments,
+        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, meals,
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
@@ -128,6 +130,7 @@ export default function PayrollWeek({ messier = false }) {
         weekDate: start, messierMethod: messier, holidayDates: data.holidayDates, employer: data.employer,
         taxProfile: data.taxProfiles.get(profile.id), rounding: roundingFor(data.rounding, profile.id),
         hourAdjustment: data.adjustments?.get(profile.id) || null,
+        mealsAmount: data.meals?.get(profile.id) || 0,
       }),
     });
   }, [data, weekEnd, messier]);

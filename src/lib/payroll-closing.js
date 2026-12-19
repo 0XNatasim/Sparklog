@@ -37,7 +37,7 @@ export function payTotals(result, ccq, reimb) {
   const withheld = statutory + (ccq ? ccq.netWithholdings : 0);
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues; // includes the paid safety allowance
-  const extraReimb = reimb ? (reimb.km || 0) + (reimb.phone || 0) + (reimb.storage || 0) + (reimb.other || 0) : 0;
+  const extraReimb = reimb ? (reimb.km || 0) + (reimb.phone || 0) + (reimb.storage || 0) + (reimb.meals || 0) + (reimb.other || 0) : 0;
   return { grossUp, totalRetenues, net, extraReimb, gains: grossUp + extraReimb, netPlusReimb: net + extraReimb };
 }
 
@@ -86,7 +86,8 @@ export function buildClosing({ opening, result, ccq, reimb, pay }) {
     kmIndemnity: add("kmIndemnity", reimb?.km),
     // The stub's « Autre Revenu 1 » line is the cellular reimbursement plus any other non-taxable income
     // (S40: 14,00 + 7,11 = 21,11), storage allowance included.
-    otherIncome: add("otherIncome", (Number(reimb?.phone) || 0) + (Number(reimb?.storage) || 0) + (Number(reimb?.other) || 0)),
+    // Approved suppers (reimb.meals) go there too, as on the employer's stubs (30 $ each in « Autres revenus »).
+    otherIncome: add("otherIncome", (Number(reimb?.phone) || 0) + (Number(reimb?.storage) || 0) + (Number(reimb?.meals) || 0) + (Number(reimb?.other) || 0)),
     hoursYtd: add("hoursYtd", hours),
   };
   Object.keys(closing).forEach((k) => { if (typeof closing[k] === "number") closing[k] = round2(closing[k]); });

@@ -120,6 +120,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     ...baseLines,
     ccq && n(ccq.safetyEquipment) ? tx("Équipement de sécurité", null, 0.8, ccq.safetyEquipment) : null,
     n(reimb.km) ? tx("Indemnité utilisation véhicule", n(pay.km), n(pay.kmRate), reimb.km) : null,
+    n(reimb.meals) ? tx("Repas (souper)", Number.isInteger(n(reimb.meals) / 30) ? n(reimb.meals) / 30 : 1, Number.isInteger(n(reimb.meals) / 30) ? 30 : n(reimb.meals), reimb.meals) : null,
     n(reimb.other) ? tx("Autre revenu non imposable (à verser)", 1, n(reimb.other), reimb.other) : null,
     n(pay.premium) ? tx("Régulier à taux horaire", n(pay.regularHours), n(pay.premium), lines.regularPremium) : null,
     lines.ot150Premium ? tx("Prime chef d'équipe — temps et demi", n(pay.ot150Hours), round2(n(pay.premium) * 1.5), lines.ot150Premium) : null,
