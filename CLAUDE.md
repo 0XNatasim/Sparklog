@@ -7,6 +7,8 @@
 **Stack:** React 18 + Vite PWA, Supabase (Postgres + RLS + Edge Functions), payroll
 export to Google Apps Script. Roles: `employee` / `manager` / `admin` / `owner` (lowercase).
 
+**TypeScript (since V2.4.451):** adopted step by step. New files may be `.ts` / `.tsx`; an existing `.js` file is opted in with `// @ts-check` + JSDoc types (the payroll engine is, and must stay, a dependency-free `.js` file shared with Deno). `npm run typecheck` runs in CI. Regenerate `src/types/database.ts` (Supabase types) after every migration.
+
 **Release rule:** always bump the patch of `APP_VERSION` in `src/lib/version.js` in every PR (shown in the header as `V…`), and mention it in the commit/PR title.
 
 **Docs rule:** `README.md`, `NOOB.md` and `CLAUDE.md` are always updated **together, in the same PR**, and each names
@@ -126,7 +128,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.450)
+## 6. À faire / à préciser (mis à jour 2026-12-19, V2.4.451)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +140,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.451 (technique).** Fondation TypeScript (demande du 2026-12-18 dans le fil optimisation, carte « Fondation TypeScript »). `typescript` 5 en dépendance de développement ; `tsconfig.json` remplace `jsconfig.json` (`allowJs`, `checkJs: false`, `strict`, alias `@/*`, `types: vite/client`) : seuls les `.ts` / `.tsx` et les fichiers qui commencent par `// @ts-check` sont vérifiés, rien de l'existant n'est touché. Script `npm run typecheck` (`tsc -p .`), étape de CI après le lint. `supabase/functions/_shared/payroll_engine.js` : `// @ts-check` + types JSDoc (`PayrollJob`, `PayrollProfile`, `PayrollOptions`, `PayrollEntry`, `DayRounding`…) sur chaque fonction ; **aucune ligne exécutée ne change** (commentaires, plus des parenthèses autour d'une liste pour `@type {const}`), `ENGINE_VERSION` reste 2.12.0, le fichier reste du JS sans dépendance lu par Deno (rien à redéployer). `src/types/database.ts` : types du schéma `public` générés depuis le projet Supabase ; `src/supabaseClient.js` annote le client (`SupabaseClient<Database>`). **À regénérer après chaque migration.** Aucune migration.
 
 **V2.4.450 (technique).** Pastille sur l'onglet du rappel (question du 2026-12-19 : « pourquoi l'onglet Configuration a 2 notifications ? je ne vois pas dans quel sous-menu »). `payroll-rates.js` : `configTabBadges(changements, barème manquant)` = `{ "payroll-rates": n, "statutory-rates": 0 | 1 }` et `useConfigTabBadges` ; `ManagerLayout` : la pastille de `v3-config` = somme de ces deux, et `SidebarNav` reçoit `tabBadges` (pastille sur l'onglet enfant, menu latéral et tiroir du téléphone) ; `TabbedPage` (`ManagerPages.jsx`) : même pastille dans la rangée d'onglets de Configuration. Gestionnaires / propriétaire seulement (`isManagerRole`). Aucune migration. Test : `statutory-fields.test.js`.
 **V2.4.449 (technique).** Soupers sur le talon (demande du 2026-12-18, comparaison avec les cumuls de l'employeur : son logiciel met 30 $ par souper dans « Autres revenus », non imposable, gains assurables inchangés ; stationnement exclu pour l'instant). `src/lib/week-meals.js` : `PAID_MEAL_STATUSES` = `approved` seulement, `mealsByUser`, `mealsByUserAndWeek` (clé `user|samedi`), `loadWeekMeals` (échec = erreur, jamais un souper oublié en silence). `computeEmployeeWeekTalon({ mealsAmount })` (paie fixe aussi) → `reimb.meals` (dans `reimb.total`) ; `payTotals` (`extraReimb`), `buildClosing` (`otherIncome` += repas), `paystub.js` (ligne « Repas (souper) », `mealsReimb`), `calcul-talon.js` (ligne « Repas (souper) »). Lu par `PayrollWeek.jsx` (soupers de la semaine) et `TalonTab.jsx` (aperçus et impression de groupe) ; pas par Coûts (`employer-cost.js` compte déjà les soupers à part), DAS (non imposable) ni Calcul. Une semaine déjà comptabilisée garde son talon figé. Aucune migration, aucune fonction Edge. Test : `week-meals.test.js`.
