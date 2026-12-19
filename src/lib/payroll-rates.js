@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/supabaseClient";
 import { withTimeout } from "@/lib/utils";
 import { companyDate } from "@/lib/company-time";
+import { loadCcqWages } from "@/lib/ccq-wages-load";
 import { availableRuleYears, setRuleSetOverrides, validateRuleData } from "@/payroll/rules/rule-overrides";
 import {
   CCQ_CAISSE_EDUCATION_PER_HOUR, CCQ_ELECTRICIAN_IC_C3, CCQ_PRELEVEMENT_RATE, MEDIC_RATES, MEDIC_TAX_RATES, PAYROLL_RATE_KEYS,
@@ -53,6 +54,8 @@ export async function fetchPayrollRateRows() {
 export async function loadPayrollRates() {
   // The yearly scales load alongside; a failure there never blocks the simple rates (coded 2026 applies).
   await loadStatutorySets().catch((error) => { console.warn("statutory scales not loaded, coded scale applies", error?.message || error); });
+  // CCQ wages of the payroll (« CCQ seulement »): a failure leaves the coded C3 grid.
+  await loadCcqWages().catch((error) => { console.warn("CCQ wages not loaded, coded C3 grid applies", error?.message || error); });
   const rows = await fetchPayrollRateRows();
   setPayrollRateOverrides(rows.filter((r) => PAYROLL_RATE_KEYS.includes(r.key)));
   if (typeof window !== "undefined") window.dispatchEvent(new Event(PAYROLL_RATES_EVENT));
@@ -184,4 +187,16 @@ export function useMissingScaleAlert() {
     return () => window.removeEventListener(PAYROLL_RATES_EVENT, refresh);
   }, []);
   return alert;
+}
+
+// Badge of each Configuration tab: « Taux et barèmes » counts the rate changes, « Barèmes annuels » the
+// missing scale. Their sum is the Configuration badge, so the tab that holds the notice is easy to find.
+export function configTabBadges(rateChanges, missingScale) {
+  return { "payroll-rates": rateChanges?.length || 0, "statutory-rates": missingScale ? 1 : 0 };
+}
+
+export function useConfigTabBadges() {
+  const changes = usePayrollRateAlerts();
+  const missing = useMissingScaleAlert();
+  return useMemo(() => configTabBadges(changes, missing), [changes, missing]);
 }

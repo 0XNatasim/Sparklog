@@ -119,12 +119,6 @@ export function CcqOptionsFields({ profile: p, panel, className = "space-y-3 bor
           <input type="checkbox" checked={Boolean(p.parking_receipts_enabled)} onChange={toggle("parking_receipts_enabled")} className="h-5 w-5 rounded border-input accent-warning" />
         </label>
         {!isAdminEmployee(p.role) && (
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-3">
-            <span className="text-sm font-medium">{t("employees.inventoryScreenshots")}</span>
-            <input type="checkbox" checked={Boolean(p.inventory_screenshots_enabled)} onChange={toggle("inventory_screenshots_enabled")} className="h-5 w-5 rounded border-input accent-primary" />
-          </label>
-        )}
-        {!isAdminEmployee(p.role) && (
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-3 md:col-span-2">
             <span>
               <span className="block text-sm font-medium">{t("employees.kmApartFromCapture")}</span>

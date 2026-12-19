@@ -14,7 +14,9 @@ import { saveFollowUp, FOLLOW_UP_MAX } from "@/lib/time-off-notes";
 // plus an add form supporting the three kinds — full day(s), a specific hours window, or a
 // weekly recurrence (e.g. never works Fridays). Used inside each employee's profile AND the
 // dedicated Congés section, so both read/write the same employee_time_off table and agree.
-export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
+// `employeeIds` (Congés tab, « Tous les employés ») adds the same absence to every listed employee
+// in one insert, after a confirmation; no per-employee list and no follow-up note in that mode.
+export default function TimeOffControls({ employeeId, employeeIds = null, rows = [], onChanged }) {
   const t = useT();
   const [confirm, confirmDialog] = useConfirmDialog();
   const [mode, setMode] = useState("range"); // 'range' | 'hours' | 'recurring'
@@ -28,8 +30,11 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const toggleWeekday = (n) => setDraft((d) => ({ ...d, weekdays: d.weekdays.includes(n) ? d.weekdays.filter((x) => x !== n) : [...d.weekdays, n] }));
 
+  const targets = employeeIds || (employeeId ? [employeeId] : []);
+  const many = Boolean(employeeIds);
+
   async function add() {
-    if (!employeeId) return;
+    if (targets.length === 0) return;
     let payload;
     if (mode === "range") {
       const from = draft.from;
@@ -53,11 +58,15 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
       };
     }
     setErr("");
+    if (many && !(await confirm(t("timeOff.addAllConfirm", { count: targets.length })))) return;
     setBusy(true);
-    const { data: created, error } = await supabase.from("employee_time_off").insert(payload).select("id").single();
+    const { data: created, error } = await supabase
+      .from("employee_time_off")
+      .insert(targets.map((id) => ({ ...payload, user_id: id })))
+      .select("id");
     if (error) { setBusy(false); setErr(error.message); return; }
-    if (followUp.trim() && created?.id) {
-      const { error: noteError } = await saveFollowUp(created.id, followUp);
+    if (!many && followUp.trim() && created?.[0]?.id) {
+      const { error: noteError } = await saveFollowUp(created[0].id, followUp);
       if (noteError) setErr(t("timeOff.followUpFailed"));
     }
     setBusy(false);
@@ -110,7 +119,8 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
   return (
     <div>
       {confirmDialog}
-      {rows.length > 0 && (
+      {many && <p className="mb-2 text-xs text-muted-foreground">{t("timeOff.addAllHint", { count: targets.length })}</p>}
+      {!many && rows.length > 0 && (
         <div className="mb-3 space-y-1.5">
           {rows.map((row) => (
             <div key={row.id} className="space-y-1.5 rounded-md border bg-muted/30 px-2 py-1.5 text-sm">
@@ -153,7 +163,7 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
         </select>
       </label>
 
-      <label className="mb-2 block text-xs">
+      {!many && <label className="mb-2 block text-xs">
         <span className="mb-1 block text-muted-foreground">{t("timeOff.followUp")}</span>
         <textarea
           value={followUp}
@@ -164,7 +174,7 @@ export default function TimeOffControls({ employeeId, rows = [], onChanged }) {
           className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
         />
         <span className="text-muted-foreground">{t("timeOff.followUpHint")}</span>
-      </label>
+      </label>}
 
       <div className="mb-2 flex flex-wrap gap-1.5">
         {tabBtn("range", t("timeOff.modeDays"))}

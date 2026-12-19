@@ -11,8 +11,11 @@ import { createFakeSupabase } from "@/test/fake-supabase";
 
 const fr = (key, params) => String(dictionaries.fr[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ""));
 
-const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null }));
+const state = vi.hoisted(() => ({ fake: null, drafts: new Map(), auth: null, ocrText: "" }));
+vi.mock("@/lib/work-order-ocr", async (importOriginal) => ({ ...(await importOriginal()), extractWorkOrderText: async () => state.ocrText, extractWorkOrderItemsReading: async () => state.ocrText }));
 vi.mock("@/supabaseClient", () => ({ get supabase() { return state.fake.client; } }));
+const uploadItemsCapture = vi.fn(async () => ({ id: "cap-1", path: "emp-1/job-new/cap.jpg" }));
+vi.mock("@/lib/items-captures", () => ({ uploadItemsCapture: (...args) => uploadItemsCapture(...args) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state.auth }));
 vi.mock("@/components/AppShell", () => ({ default: ({ children }) => <div data-testid="shell">{children}</div> }));
 // IndexedDB is not in jsdom: the local drafts live in a Map for these tests.
@@ -52,6 +55,7 @@ function setup({ profile = {}, jobs = [], deadline = "23:59", path = "/form", sa
     },
     rpcs: {
       save_own_job: saveJob || ((call) => [{ id: "job-new", status: call.args.p_submit ? "submitted" : "saved", locked: false }]),
+      save_job_installed_items: (call) => call.args.p_items.length,
     },
   });
   return render(
@@ -73,6 +77,7 @@ const saveButton = () => screen.queryByRole("button", { name: fr("form.buttons.s
 
 beforeEach(() => {
   state.drafts.clear();
+  window.localStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(`${TODAY}T15:00:00Z`)); // 11:00 in Montréal
 });
@@ -377,8 +382,12 @@ describe("EmployeeForm — existing job", () => {
   });
 });
 
+// The Items capture goes with the inventory option (V2.4.405): a list already read, kept in the local draft.
+const itemsRead = () => state.drafts.set("emp-1:new", { userId: "emp-1", updatedAt: new Date().toISOString(), data: { installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }] } } });
+
 describe("EmployeeForm — end of the day", () => {
   it("saves the return to the shop, then asks for the inventory and submits the day", async () => {
+    itemsRead();
     const dayJob = { id: "job-new", user_id: "emp-1", job_date: TODAY, ot: "200451", depart: "07:00:00", arrivee: "07:30:00", fin: "15:00:00", km_total: 42, km_aller: 37, km_retour: 5, return_time_minutes: 30, status: "saved", locked: false };
     setup({
       profile: { inventory_screenshots_enabled: true },
@@ -453,5 +462,149 @@ describe("EmployeeForm — parking and autofill", () => {
     fireEvent.click(await screen.findByRole("button", { name: fr("form.autofillTip.dontShowAgain") }));
     expect(window.localStorage.getItem("autofill_tip_seen")).toBe("1");
     await waitFor(() => expect(screen.queryByRole("button", { name: fr("form.autofillTip.dontShowAgain") })).toBeNull());
+  });
+});
+
+describe("EmployeeForm — installed products (Items capture)", () => {
+  it("asks for the Items capture first, then the Bilan, blocks Save without it and sends the list after the save", async () => {
+    window.localStorage.setItem("autofill_tip_seen", "1");
+    state.ocrText = "Produits\n> 1/1 Passerelle Hilo\n> 7/7 Thermostat plinthe et\nconvecteur 4000W";
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(fr("form.missing.hint", { fields: fr("items.title") }))).toBeTruthy();
+
+    const bilanPicker = document.querySelector("input[type=file]");
+    const bilanClick = vi.spyOn(bilanPicker, "click").mockImplementation(() => {});
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.buttons.autofill") }));
+    await screen.findByText(fr("items.intro"));
+    expect(bilanClick).not.toHaveBeenCalled();
+    const itemsPicker = [...document.querySelectorAll("input[type=file]")].find((input) => input !== bilanPicker && input.closest("[role=dialog]"));
+    fireEvent.change(itemsPicker, { target: { files: [new File(["x"], "items.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText(fr("items.total", { count: 8 }));
+    fireEvent.click(screen.getByRole("button", { name: fr("items.next") }));
+    expect(bilanClick).toHaveBeenCalledTimes(1); // step 2: the Bilan capture
+    await screen.findByText(fr("items.attached", { count: 8 }));
+    expect(saveButton().disabled).toBe(false);
+
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("common.no") }));
+    await waitFor(() => expect(state.fake.rpcCalls("save_job_installed_items")).toHaveLength(1));
+    expect(state.fake.rpcCalls("save_job_installed_items")[0].args).toMatchObject({
+      p_job_id: "job-new", p_from_capture: true,
+      p_items: [{ code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { code: "EQ000016", done: 7, planned: 7 }],
+    });
+    // The Items capture itself is kept for the managers (0182), once, with the saved job.
+    await waitFor(() => expect(uploadItemsCapture).toHaveBeenCalledTimes(1));
+    expect(uploadItemsCapture.mock.calls[0][1]).toEqual({ userId: "emp-1", jobId: "job-new" });
+    expect(uploadItemsCapture.mock.calls[0][2].name).toBe("items.jpg");
+  });
+
+  it("keeps the Items capture already read in the local draft (leaving the app does not lose it)", async () => {
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "15:00", km_aller: "40", installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }, { position: 2, code: "EQ000016", name: "Thermostat", done: 7, planned: 7 }] } }, updatedAt: new Date().toISOString() });
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await screen.findByText(fr("items.attached", { count: 8 }));
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it("keeps the Items capture image in the local draft and sends it with the saved job (V2.4.410)", async () => {
+    uploadItemsCapture.mockClear();
+    const file = new File(["x"], "items-kept.jpg", { type: "image/jpeg" });
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "15:00", km_aller: "40", installedItems: { items: [{ position: 1, code: "EQ000017", name: "Passerelle Hilo", done: 1, planned: 1 }], file } }, updatedAt: new Date().toISOString() });
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await screen.findByText(fr("items.attached", { count: 1 }));
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("common.no") }));
+    await waitFor(() => expect(uploadItemsCapture).toHaveBeenCalledTimes(1));
+    expect(uploadItemsCapture.mock.calls[0][2].name).toBe("items-kept.jpg");
+  });
+
+  it("writes the Items capture image into the local draft", async () => {
+    window.localStorage.setItem("autofill_tip_seen", "1");
+    state.ocrText = "Produits\n> 1/1 Passerelle Hilo";
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    const bilanPicker = document.querySelector("input[type=file]");
+    vi.spyOn(bilanPicker, "click").mockImplementation(() => {});
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.buttons.autofill") }));
+    await screen.findByText(fr("items.intro"));
+    const itemsPicker = [...document.querySelectorAll("input[type=file]")].find((input) => input !== bilanPicker && input.closest("[role=dialog]"));
+    fireEvent.change(itemsPicker, { target: { files: [new File(["x"], "items.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText(fr("items.total", { count: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: fr("items.next") }));
+    await waitFor(() => expect(state.drafts.get("emp-1:new")?.data?.installedItems?.file?.name).toBe("items.jpg"));
+  });
+
+  it("does not ask for it on a preset OT", async () => {
+    setup({ profile: { inventory_screenshots_enabled: true } });
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill({ ot: "FORMATION BRITTON" });
+    expect(saveButton().disabled).toBe(false);
+  });
+});
+
+// V2.4.400: leaving the app (the phone reloads it) must not lose the end-of-shift step on screen.
+describe("EmployeeForm — coming back after leaving the app", () => {
+  const dayJob = { id: "job-new", user_id: "emp-1", job_date: TODAY, ot: "200451", depart: "07:00:00", arrivee: "07:30:00", fin: "15:00:00", km_total: 42, km_aller: 37, km_retour: 5, return_time_minutes: 30, status: "saved", locked: false };
+  const inventorySetup = () => setup({
+    profile: { inventory_screenshots_enabled: true },
+    jobs: (call) => (call.filters.some(([name, column]) => name === "eq" && column === "locked") ? [dayJob] : []),
+    inventoryShots: [{ slot: 1, storage_path: "emp-1/inv-1.jpg", ocr_status: "processed" }],
+    inventoryItems: [{ slot: 1, section: "inventory", code: "EQ000001", name: "Thermostat", quantity: 4 }],
+  });
+
+  it("opens the inventory step again, with the « Non » already answered", async () => {
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "endOfDay", date: TODAY, at: Date.now() }));
+    window.localStorage.setItem("sparklog.inventoryDefective", JSON.stringify({ [`emp-1|${TODAY}`]: { answer: "no", at: Date.now() } }));
+    inventorySetup();
+    await screen.findByText(fr("form.inventory.title"));
+    expect(screen.getByRole("button", { name: fr("form.inventory.continue") }).disabled).toBe(false);
+  });
+
+  it("forgets the step once the day has nothing left to submit", async () => {
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "endOfDay", date: TODAY, at: Date.now() }));
+    setup({ profile: { inventory_screenshots_enabled: true }, jobs: [] });
+    await waitFor(() => expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null));
+    expect(screen.queryByText(fr("form.inventory.title"))).toBe(null);
+  });
+
+  it("opens the overtime proof step again over the restored draft", async () => {
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: TODAY, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "17:30", km_aller: "40" }, updatedAt: new Date().toISOString() });
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "evidence", date: TODAY, editId: null, endShift: true, endShiftDate: TODAY, pendingReturn: { minutes: 30, km: 5, mode: "draft" }, at: Date.now() }));
+    setup();
+    await screen.findByText(fr("form.evidence.title"));
+  });
+
+  it("does not ask for the proof over a draft of a day already closed", async () => {
+    const yesterday = "2000-01-03";
+    state.drafts.set("emp-1:new", { userId: "emp-1", data: { job_date: yesterday, ot: "200451", depart: "07:00", arrivee: "07:30", fin: "17:30", km_aller: "40" }, updatedAt: new Date().toISOString() });
+    window.localStorage.setItem("sparklog.shiftFlow.emp-1", JSON.stringify({ kind: "evidence", date: yesterday, editId: null, endShift: true, endShiftDate: yesterday, pendingReturn: { minutes: 30, km: 5, mode: "draft" }, at: Date.now() }));
+    setup();
+    await waitFor(() => expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null));
+    expect(screen.queryByText(fr("form.evidence.title"))).toBe(null);
+  });
+
+  it("keeps the record while the inventory step is on screen and drops it when closed", async () => {
+    itemsRead();
+    inventorySetup();
+    await waitFor(() => expect(state.fake.calls.some((c) => c.table === "company_time_settings")).toBe(true));
+    fill();
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.manualEntryCheck.continue") }));
+    await screen.findByText(fr("form.last.title"));
+    fireEvent.click(screen.getByRole("button", { name: fr("common.yes") }));
+    await screen.findByText(fr("form.return.askTitle"));
+    fireEvent.click(screen.getByRole("button", { name: fr("common.no") }));
+    await screen.findByText(fr("form.inventory.title"));
+    expect(JSON.parse(window.localStorage.getItem("sparklog.shiftFlow.emp-1"))).toMatchObject({ kind: "endOfDay", date: TODAY });
+    fireEvent.click(screen.getByRole("button", { name: fr("form.inventory.defectiveNo") }));
+    fireEvent.click(screen.getByRole("button", { name: fr("form.inventory.continue") }));
+    fireEvent.click(await screen.findByRole("button", { name: fr("form.day.submit") }));
+    await screen.findByText(fr("form.day.submittedTitle"));
+    expect(window.localStorage.getItem("sparklog.shiftFlow.emp-1")).toBe(null);
   });
 });

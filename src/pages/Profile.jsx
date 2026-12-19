@@ -57,7 +57,7 @@ export default function Profile() {
 
   const signedInId = user?.id;
   const calendar = useCcqCalendar();
-  // Comptes de dépenses (0181): shown only to someone the manager allowed (managers / owner always), never in « Vue en tant que ».
+  // Comptes de dépenses (0189): shown only to someone the manager allowed (managers / owner always), never in « Vue en tant que ».
   const [expensesAllowedFor, setExpensesAllowedFor] = useState(null);
   useEffect(() => {
     let active = true;

@@ -8,11 +8,11 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useT } from "@/lib/use-t";
 import { withTimeout } from "@/lib/utils";
 import ElectricianCostSheet from "@/components/ElectricianCostSheet";
+import { extractHourlyRates, extractRateAnnexes } from "@/lib/ccq-rates";
+import { CCQ_SECTORS, DEFAULT_SECTOR, ccqRateSectorOf, sectorDefaultAnnex } from "@/lib/ccq-sectors";
 
 // ─── CCQ configuration ───────────────────────────────────────────────────────
 const OCCUPATION = { id: "220", name: "Électricien" };
-
-const COMMERCIAL_SECTOR = { id: "C", name: "Institutionnel et commercial (ICI)" };
 
 const SKILLS = [
   { id: "6", label: "Compagnon",  pct: "100%" },
@@ -80,62 +80,13 @@ function EmployerCostTable() {
   );
 }
 
-// ─── CCQ JSON parsing ─────────────────────────────────────────────────────────
-// Actual CCQ API shape:
-//   AnnexesRates: { "Taux horaire": [{Name, Rates:{C3,C6}, Period},...], "Avantages sociaux": [...] }
-//   Rates use French decimal comma: "50,79" → 50.79
-//   Annexes: [{ cd_annexe: "C3", desc_annexe: "..." }]
-
-function parseRates(rawJson) {
-  if (!rawJson) return null;
-
-  const annexesRates = rawJson.AnnexesRates;
-  if (!annexesRates || typeof annexesRates !== "object") return null;
-
-  // French decimal comma → JS float
-  const parseFr = (str) => {
-    if (str == null) return null;
-    const f = parseFloat(String(str).replace(",", "."));
-    return isNaN(f) ? null : f;
-  };
-
-  // Prefer C3; fall back to first available annex code
-  const annexes = Array.isArray(rawJson.Annexes) ? rawJson.Annexes : [];
-  const c3Meta  = annexes.find((a) => a.cd_annexe === "C3") ?? annexes[0] ?? null;
-  const annexCode = c3Meta?.cd_annexe ?? "C3";
-  const annexDesc = c3Meta?.desc_annexe ?? null;
-
-  // Look up a rate from a named group + named row for annexCode
-  const get = (groupName, rowName) => {
-    const group = annexesRates[groupName];
-    if (!Array.isArray(group)) return null;
-    const row = group.find((r) => r.Name === rowName);
-    return row?.Rates ? parseFr(row.Rates[annexCode]) : null;
-  };
-
-  const regular  = get("Taux horaire", "Régulier");
-  const halfTime = get("Taux horaire", "Demi");
-  const double_  = get("Taux horaire", "Double");
-  const benefits = get("Avantages sociaux", "Total part du sal. et de l'empl.");
-
-  return {
-    annexCode,
-    annexDesc,
-    regular,
-    halfTime,
-    double:   double_,
-    benefits,
-    regularWithBenefits: regular != null && benefits != null ? regular + benefits : null,
-  };
-}
-
 function fmt(value) {
   if (value == null) return "—";
   return `$${Number(value).toFixed(2)}/h`;
 }
 
-// The five levels of the electrician trade (sector C) for `today`, one level after the other.
-async function fetchCcqRates(today) {
+// The five levels of the electrician trade in one sector for `today`, one level after the other.
+async function fetchCcqRates(today, sector) {
   const { data: sessionData, error: sessErr } = await supabase.auth.getSession();
   if (sessErr) throw sessErr;
   const token = sessionData?.session?.access_token;
@@ -150,7 +101,7 @@ async function fetchCcqRates(today) {
         supabase.functions.invoke("ccq_rates", {
           body: {
             occupationId: OCCUPATION.id,
-            sectorId: COMMERCIAL_SECTOR.id,
+            sectorId: ccqRateSectorOf(sector),
             skillId:  skill.id,
             ratesToDate: today,
             annexId:  "ALL",
@@ -167,11 +118,10 @@ async function fetchCcqRates(today) {
   const rows = responses.map(({ skill, snapshot }) => ({
     skill,
     raw:   snapshot?.raw_json ?? null,
-    rates: parseRates(snapshot?.raw_json),
   }));
 
   return {
-    sector:    COMMERCIAL_SECTOR.name,
+    sector,
     date:      today,
     fetchedAt: new Date().toLocaleTimeString(),
     rows,
@@ -184,14 +134,26 @@ export default function CcqRatesPanel() {
   const [loading, setLoading]   = useState(true); // the rates load on mount
   const [err, setErr]           = useState("");
   const [results, setResults]   = useState(null);
+  const [sector, setSector]     = useState(DEFAULT_SECTOR);
+  const [annex, setAnnex]       = useState(""); // "" = the general rule of the sector (C3, B3, R, D3)
 
   const today = dayjs().format("YYYY-MM-DD");
+  const annexChoices = results ? extractRateAnnexes(results.rows[0]?.raw) : [];
+  const shownRows = (results?.rows || []).map((row) => ({ ...row, rates: extractHourlyRates(row.raw, annex || sectorDefaultAnnex(results.sector), sectorDefaultAnnex(results.sector)) }));
+
+  function chooseSector(next) {
+    if (next === sector) return;
+    setErr("");
+    setLoading(true);
+    setSector(next);
+    setAnnex("");
+  }
 
   async function handleSync() {
     setErr("");
     setLoading(true);
     try {
-      setResults(await fetchCcqRates(today));
+      setResults(await fetchCcqRates(today, sector));
     } catch (e) {
       setErr(e?.message ?? "Sync failed.");
     } finally {
@@ -199,15 +161,15 @@ export default function CcqRatesPanel() {
     }
   }
 
-  // Auto-load the only supported sector on mount.
+  // Load the chosen sector (institutionnel-commercial first).
   useEffect(() => {
     let alive = true;
-    fetchCcqRates(today).then(
+    fetchCcqRates(today, sector).then(
       (next) => { if (alive) setResults(next); },
       (e) => { if (alive) setErr(e?.message ?? "Sync failed."); },
     ).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [today]);
+  }, [today, sector]);
 
   return (
     <div className="space-y-4">
@@ -222,9 +184,30 @@ export default function CcqRatesPanel() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 CCQ · {OCCUPATION.name} ·
               </span>
-              <span className="rounded-md border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-                Commercial (ICI)
-              </span>
+              <div className="flex flex-wrap gap-1" role="group" aria-label={t("sectors.label")}>
+                {CCQ_SECTORS.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={sector === item.code}
+                    disabled={loading}
+                    onClick={() => chooseSector(item.code)}
+                    className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${sector === item.code ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"}`}
+                  >
+                    {t(item.labelKey)}
+                  </button>
+                ))}
+              </div>
+              {annexChoices.length > 1 && (
+                <select
+                  aria-label={t("ccq.annex")}
+                  value={annex || sectorDefaultAnnex(results.sector)}
+                  onChange={(e) => setAnnex(e.target.value)}
+                  className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+                >
+                  {annexChoices.map((item) => <option key={item.code} value={item.code}>{item.code}{item.description ? ` — ${item.description}` : ""}</option>)}
+                </select>
+              )}
             </div>
 
             <Button
@@ -256,13 +239,13 @@ export default function CcqRatesPanel() {
             <div className="flex items-center justify-between px-5 py-3 border-b">
               <div>
                 <div className="text-sm font-bold">{OCCUPATION.name}</div>
-                <div className="text-xs text-muted-foreground">{results.sector} · {results.date}</div>
+                <div className="text-xs text-muted-foreground">{t(`sectors.${results.sector}`)} · {results.date}</div>
               </div>
               <div className="text-xs text-muted-foreground text-right">
                 Synced {results.fetchedAt}
-                {results.rows[0]?.rates?.annexCode && (
-                  <><br />Annexe {results.rows[0].rates.annexCode}
-                  {results.rows[0].rates.annexDesc ? ` — ${results.rows[0].rates.annexDesc}` : ""}</>
+                {shownRows[0]?.rates?.annexCode && (
+                  <><br />Annexe {shownRows[0].rates.annexCode}
+                  {shownRows[0].rates.annexDesc ? ` — ${shownRows[0].rates.annexDesc}` : ""}</>
                 )}
               </div>
             </div>
@@ -289,7 +272,7 @@ export default function CcqRatesPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {results.rows.map(({ skill, rates }) => (
+                  {shownRows.map(({ skill, rates }) => (
                     <tr key={skill.id} className="border-b last:border-b-0 hover:bg-muted/20">
                       <td className="px-4 py-3 font-semibold">
                         {skill.label}
@@ -308,12 +291,18 @@ export default function CcqRatesPanel() {
               </table>
                 </div>
 
-                {/* Overtime rule note */}
-                <div className="border-t px-5 py-3 text-xs text-muted-foreground">
+                {results.sector !== DEFAULT_SECTOR && (
+                  <div className="border-t bg-amber-50 px-5 py-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    {t("ccq.sectorNotPaid")}
+                  </div>
+                )}
+
+                {/* Overtime rule note (institutionnel-commercial) */}
+                {results.sector === DEFAULT_SECTOR && <div className="border-t px-5 py-3 text-xs text-muted-foreground">
               <b className="text-foreground">Note temps supplémentaire :</b> la 1<sup>re</sup> heure
               supplémentaire est payée à <b className="text-foreground">+50 % (temps et demi, 1.5×)</b>,
               les heures suivantes à <b className="text-foreground">+100 % (temps double, 2×)</b>.
-                </div>
+                </div>}
 
                 {/* Raw JSON inspector (collapsed) */}
                 <details className="border-t">

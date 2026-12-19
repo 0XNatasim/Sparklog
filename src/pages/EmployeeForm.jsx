@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/en";
-import { Camera, ClipboardList } from "lucide-react";
+import { Camera, ClipboardList, Package } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { hoursBetween, formatHours } from "../lib/time";
@@ -10,7 +10,7 @@ import AppShell from "@/components/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { isAdminEmployee, isForemanRole, isManagerRole } from "@/lib/roles";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { useT } from "@/lib/use-t";
@@ -20,12 +20,13 @@ import { buildJobSaveRpcArgs, buildJobSaveWithEvidenceRpcArgs, kilometreFieldVal
 import { validateJobSubmissionContract } from "@/lib/job-contract";
 import { COMPANY_TIME_ZONE, companyDate } from "@/lib/company-time";
 import { deleteDraft, loadDraft, saveDraft as persistDraft } from "@/lib/draft-store";
+import { canResumeShiftFlow, clearShiftFlow, endsShiftFlow, readShiftFlow, saveShiftFlow, shiftFlowRecord } from "@/lib/shift-flow-resume";
 import { evidenceUploadFailure, isFileFailure, prepareEvidenceImage, readPickedFile } from "@/lib/evidence-file";
 import { reportFileReadError } from "@/lib/file-read-report";
 import { friendlyErrorMessage, isOfflineError } from "@/lib/error-messages";
 import { classifyApiError } from "@/lib/api-errors";
 import { submitSavedJob } from "@/lib/submit-job";
-import { extractWorkOrderText, parseExtractedText, workOrderIssues } from "@/lib/work-order-ocr";
+import { extractWorkOrderItemsReading, extractWorkOrderText, parseExtractedText, workOrderIssues } from "@/lib/work-order-ocr";
 import { ENTRY_SOURCES, recordEntrySource } from "@/lib/entry-source";
 import { isPendingManagerEntry } from "@/lib/manager-entry";
 import { MAX_PARKING_PICTURES, parkingReceiptPaths } from "@/lib/parking-receipts";
@@ -50,6 +51,9 @@ import { fetchJobNote, isForemanOt, saveJobNote } from "@/lib/foreman-reports";
 import { setProofDeclaredOt } from "@/lib/declared-ot";
 import { uploadNoteFiles } from "@/lib/note-files";
 import { dailyRegularMinutesFor } from "@/lib/payroll-calculations";
+import InstalledItemsDialog from "@/components/employee-form/InstalledItemsDialog";
+import { installedCount, installedItemsRequired, saveInstalledItems, shortfallUnanswered } from "@/lib/work-order-items";
+import { uploadItemsCapture } from "@/lib/items-captures";
 
 dayjs.locale("en");
 
@@ -139,6 +143,12 @@ export default function EmployeeForm() {
   const [workOrderProblems, setWorkOrderProblems] = useState([]);
   // profiles.km_apart_from_capture: this employee's km are typed by hand, not required on the screenshot.
   const [kmApartFromCapture, setKmApartFromCapture] = useState(false);
+  // profiles.inventory_screenshots_enabled (since V2.4.405): Auto-fill first asks for the Field Service « Items » capture.
+  // installedItems = { items, fromCapture, saved } once read (sent after the job is saved, like the foreman's note).
+  const [installedItemsEnabled, setInstalledItemsEnabled] = useState(false);
+  const [installedItems, setInstalledItems] = useState(null);
+  const [showItemsDialog, setShowItemsDialog] = useState(false);
+  const itemsFromAutofillRef = useRef(false);
   const presetLabels = usePresetWorkOrders();
   const [showWorkOrderCheck, setShowWorkOrderCheck] = useState(false);
   // Raw text of the last screenshot read, shown on demand in the check dialog so a misread can be
@@ -211,7 +221,9 @@ export default function EmployeeForm() {
   const [daySubmitError, setDaySubmitError] = useState("");
 
   const [status, setStatus] = useState("");
-  const statusLabel = editId ? (status || "saved") : "new";
+  // Sent back for correction and not corrected yet (0183): « À mettre à jour » instead of « Mis à jour ».
+  const [correctionRequested, setCorrectionRequested] = useState(false);
+  const statusLabel = editId ? jobStatusKey({ status: status || "saved", correction_requested_at: correctionRequested }) : "new";
 
   const departDj = useMemo(() => makeDayjsFromJob(job_date, depart), [job_date, depart]);
   const finDj = useMemo(() => makeDayjsFromJob(job_date, fin), [job_date, fin]);
@@ -239,6 +251,12 @@ export default function EmployeeForm() {
     // (leaving the form and coming back must not unblock Save). A hand-entered card has none, and a preset OT ignores them.
     setWorkOrderProblems(draft.fromScreenshot && Array.isArray(draft.workOrderProblems) ? draft.workOrderProblems : []);
     setFromScreenshot(Boolean(draft.fromScreenshot));
+    // The Items capture already read comes back too (V2.4.400): leaving the app must not lose it. Its image comes back
+    // with it (V2.4.410: kept in the local draft, IndexedDB keeps a Blob), so the managers still get the capture.
+    if (draft.installedItems && Array.isArray(draft.installedItems.items)) {
+      const file = typeof Blob !== "undefined" && draft.installedItems.file instanceof Blob ? draft.installedItems.file : null;
+      setInstalledItems({ items: draft.installedItems.items, fromCapture: true, saved: false, file, captureSaved: false });
+    }
     if (record.submissionKey) submissionKeyRef.current = record.submissionKey;
     setDirty(true);
     setDraftRestored(true);
@@ -303,6 +321,7 @@ export default function EmployeeForm() {
 
       const s = (data.status || "saved").trim();
       setStatus(s);
+      setCorrectionRequested(Boolean(data.correction_requested_at));
 
       const shouldLock = Boolean(data.locked) || !isEditableStatus(s);
       setLocked(shouldLock);
@@ -354,6 +373,7 @@ export default function EmployeeForm() {
     setFin("");
     setKmAller("");
     setStatus("");
+    setCorrectionRequested(false);
     setLocked(false);
     setErr("");
     setInfo("");
@@ -429,11 +449,12 @@ export default function EmployeeForm() {
         data: {
           job_date, ot, depart, arrivee, fin, km_aller,
           returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems: fromScreenshot ? workOrderProblems : [],
+          installedItems: installedItems && !installedItems.saved ? { items: installedItems.items, file: installedItems.file || null } : null,
         },
       }).catch((error) => console.warn("[draft] local save failed", error));
     }, 350);
     return () => window.clearTimeout(timeoutId);
-  }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems]);
+  }, [draftReady, dirty, effectiveUserId, editId, isViewMode, locked, job_date, ot, depart, arrivee, fin, km_aller, returnMinutes, returnKm, parkingRequested, parkingAmount, pendingSaveMode, fromScreenshot, workOrderProblems, installedItems]);
 
   useEffect(() => {
     if (!effectiveUserId) return;
@@ -443,6 +464,8 @@ export default function EmployeeForm() {
         return;
       }
       setOfficeEmployee(isAdminEmployee(data?.role));
+      // The Items capture goes with the end-of-day inventory (owner, 2026-12-14): one choice, in Inventaire › Qui fait l'inventaire.
+      setInstalledItemsEnabled(Boolean(data?.inventory_screenshots_enabled));
       setForemanEmployee(isForemanRole(data?.role));
       setFirstTripUnpaid(Boolean(data?.first_trip_unpaid));
       setDailyRegularMinutes(dailyRegularMinutesFor(data));
@@ -656,6 +679,7 @@ export default function EmployeeForm() {
         ? (nextStatus === "submitted" ? "form.toasts.submitted" : "form.toasts.updated")
         : (nextStatus === "submitted" ? "form.toasts.savedAndSubmitted" : "form.toasts.saved"));
       setStatus(data.status || nextStatus);
+      setCorrectionRequested(false); // the employee's own save is the correction (0183 clears it in the database)
       setLocked(Boolean(data.locked));
       setDirty(false);
       setWarning(overlapWarning || "");
@@ -675,6 +699,26 @@ export default function EmployeeForm() {
           }
         } catch {
           setWarning(t("foremanNotes.errors.attachFailed"));
+        }
+      }
+
+      // The products installed (0181) follow the job: sent once it is saved. A failure keeps the list on the form for the
+      // next save and never fails the job.
+      if (installedItems && !installedItems.saved) {
+        try {
+          await saveInstalledItems(supabase, { jobId: savedJobId, items: installedItems.items });
+          setInstalledItems((current) => (current ? { ...current, saved: true } : current));
+        } catch {
+          setWarning(t("items.saveFailed"));
+        }
+      }
+      // The Items capture itself is kept 30 days for the managers (0182). A failure only warns: the list is what counts.
+      if (installedItems?.file && !installedItems.captureSaved) {
+        try {
+          await uploadItemsCapture(supabase, { userId: user.id, jobId: savedJobId }, installedItems.file);
+          setInstalledItems((current) => (current ? { ...current, captureSaved: true } : current));
+        } catch {
+          setWarning(t("items.captureFailed"));
         }
       }
 
@@ -771,6 +815,89 @@ export default function EmployeeForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, loadingEdit, draftReady, editLoadFailed, locked, isViewMode]);
 
+  // The end-of-shift step on screen is kept on the device (shift-flow-resume.js): the phone may reload the app while
+  // the employee takes a screenshot elsewhere, and the step must come back. Closing it on purpose forgets it.
+  useEffect(() => {
+    if (isViewMode || !user?.id) return;
+    if (endsShiftFlow(returnStep)) {
+      clearShiftFlow(user.id);
+      return;
+    }
+    const record = shiftFlowRecord(returnStep, {
+      date: job_date,
+      editId,
+      pendingReturn,
+      endShift: endShiftRef.current,
+      endShiftDate: endShiftDateRef.current,
+      fields: { ot, depart, fin },
+    });
+    if (record) saveShiftFlow(user.id, record);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnStep, pendingReturn, isViewMode, user?.id]);
+
+  // Coming back: the step that was on screen opens again.
+  const resumeDoneRef = useRef(false);
+  useEffect(() => {
+    if (resumeDoneRef.current || isViewMode || !user?.id) return;
+    if (loadingEdit || !draftReady || searchParams.get("submit") === "1") return;
+    const record = readShiftFlow(user.id);
+    if (!record) { resumeDoneRef.current = true; return; }
+    // A step left on another day, or asked for another entry, never comes back (V2.4.418).
+    if (!canResumeShiftFlow(record, { today: companyDate(), editId: record.editId ? editId : null, fields: { date: job_date, ot, depart, fin } })) {
+      resumeDoneRef.current = true;
+      clearShiftFlow(user.id);
+      return;
+    }
+    if (record.kind === "evidence") {
+      if ((record.editId || null) !== (editId || null)) {
+        // The proof was asked for a saved job opened from History: open it again.
+        if (record.editId && !editId) navigate(`/form?edit=${record.editId}`, { replace: true });
+        else resumeDoneRef.current = true;
+        return;
+      }
+      resumeDoneRef.current = true;
+      // A new job comes back only with its local draft (the fields); a locked job cannot take a proof any more.
+      if ((!editId && !draftRestored) || locked || editLoadFailed) { clearShiftFlow(user.id); return; }
+      resumeEvidence(record);
+      return;
+    }
+    resumeDoneRef.current = true;
+    resumeEndOfDay(record.date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId, loadingEdit, draftReady, draftRestored, locked, editLoadFailed, isViewMode, user?.id]);
+
+  // The proof step opens again with the answers given before (return time and km, « last OT »).
+  function resumeEvidence(record) {
+    endShiftRef.current = record.endShift;
+    endShiftDateRef.current = record.endShiftDate;
+    setPendingSaveMode(record.pendingReturn.mode);
+    setPendingReturn(record.pendingReturn);
+    setReturnStep("evidence");
+  }
+
+  // The job is saved: the end-of-shift steps run again from what the database holds, as long as the day still has a job
+  // to submit (a day already submitted, from History for instance, leaves nothing to resume).
+  async function resumeEndOfDay(date) {
+    try {
+      const { data, error } = await withTimeout(
+        supabase.from("jobs").select("id")
+          .eq("user_id", user.id)
+          .eq("job_date", date)
+          .in("status", ["saved", "updated"])
+          .eq("locked", false)
+          .limit(1),
+        10000
+      );
+      if (error) throw error;
+      if (!data?.length) { clearShiftFlow(user.id); return; }
+    } catch {
+      return; // offline or slow: the record stays for the next opening
+    }
+    endShiftRef.current = true;
+    endShiftDateRef.current = date;
+    await finishAfterSave();
+  }
+
   const entryFieldsKey = [job_date, ot, depart, arrivee, fin, km_aller].join("|");
   // The employee changed the entry since the failure: their next Save decides, nothing is resent.
   const pendingResend = autoResend && autoResend.fieldsKey === entryFieldsKey ? autoResend : null;
@@ -865,6 +992,7 @@ export default function EmployeeForm() {
       setFin("");
       setKmAller("");
       setStatus("");
+      setCorrectionRequested(false);
       setLocked(false);
       setDirty(false);
       setInfo("");
@@ -905,6 +1033,7 @@ export default function EmployeeForm() {
   }
 
   function closeReturnDialog() {
+    if (user?.id && !isViewMode) clearShiftFlow(user.id);
     endShiftRef.current = false;
     endShiftDateRef.current = null;
     setReturnStep("closed");
@@ -1179,7 +1308,7 @@ export default function EmployeeForm() {
   }
 
   const disableInputs = isViewMode || locked || loadingEdit || saving || Boolean(entryBlockedReason);
-  const badgeVariant = statusBadgeVariant(editId ? (status || "saved") : "new");
+  const badgeVariant = statusBadgeVariant(statusLabel);
 
   // Save/Submit only appear once every field is filled — including parking
   // (amount + receipt) when the parking box is checked.
@@ -1192,6 +1321,11 @@ export default function EmployeeForm() {
   // stale screenshot problem (kept in the restored draft) must never block it.
   const presetOt = Boolean(matchPreset(ot, presetLabels));
   const workOrderBlocked = !editId && !presetOt && !foremanEmployee && workOrderProblems.length > 0;
+  const itemsRequired = installedItemsRequired({
+    enabled: installedItemsEnabled, editId, officeEmployee, presetOt, foremanOt: foremanEmployee && isForemanOt(ot),
+  });
+  // A list with a product without its EQ code (badly read capture, kept in an older draft) is not accepted: retake.
+  const itemsMissing = itemsRequired && (!installedItems || installedItems.items.some((item) => !item.code) || shortfallUnanswered(installedItems.items));
 
   // Names of the required fields still empty, shown next to the disabled Save button.
   const missingFields = [
@@ -1202,16 +1336,26 @@ export default function EmployeeForm() {
     !fin && t("form.end"),
     !officeEmployee && String(km_aller).trim() === "" && t("form.kmTotal"),
     !parkingComplete && t("form.parking.title"),
+    itemsMissing && t("items.title"),
   ].filter(Boolean);
 
   // Autofill: the tip comes first until the employee asks not to see it again.
-  const openAutofill = () => {
+  const openBilan = () => {
     if (localStorage.getItem("autofill_tip_seen")) {
       imageInputRef.current?.click();
     } else {
       setAutofillTipPage(1);
       setShowAutofillTip(true);
     }
+  };
+  // With the « produits installés » option, the Items capture comes first, then the Bilan.
+  const openAutofill = () => {
+    if (itemsRequired && !installedItems) {
+      itemsFromAutofillRef.current = true;
+      setShowItemsDialog(true);
+      return;
+    }
+    openBilan();
   };
   const entryValues = { job_date, ot, depart, arrivee, fin, km_aller };
   const entrySetters = { job_date: setJobDate, ot: setOt, depart: setDepart, arrivee: setArrivee, fin: setFin, km_aller: setKmAller };
@@ -1289,6 +1433,18 @@ export default function EmployeeForm() {
                   className="hidden"
                   onChange={handleExtractFromImage}
                 />
+                {itemsRequired && (
+                  installedItems ? (
+                    <button type="button" className="w-full text-left text-sm font-medium text-success underline-offset-2 hover:underline" disabled={disableInputs} onClick={() => { itemsFromAutofillRef.current = false; setShowItemsDialog(true); }}>
+                      {t("items.attached", { count: installedCount(installedItems.items) })}
+                    </button>
+                  ) : (
+                    <Button type="button" variant="outline" className="h-10 w-full" disabled={disableInputs} onClick={() => { itemsFromAutofillRef.current = false; setShowItemsDialog(true); }}>
+                      <Package className="mr-2 h-4 w-4" />
+                      {t("items.button")}
+                    </Button>
+                  )
+                )}
               </>
             )}
 
@@ -1331,10 +1487,10 @@ export default function EmployeeForm() {
             <div className="space-y-2 pt-3">
               {(dirty || editId) && !locked && (
                 <>
-                  <Button type="button" className="h-12 w-full text-base font-semibold" disabled={disableInputs || !formComplete || workOrderBlocked} onClick={saveDraft}>
+                  <Button type="button" className="h-12 w-full text-base font-semibold" disabled={disableInputs || !formComplete || itemsMissing || workOrderBlocked} onClick={saveDraft}>
                     {saving ? t("common.saving") : t("form.buttons.save")}
                   </Button>
-                  {!formComplete && (
+                  {(!formComplete || itemsMissing) && (
                     <p className="text-center text-xs font-medium text-warning" role="status">
                       {t("form.missing.hint", { fields: missingFields.join(", ") })}
                     </p>
@@ -1373,6 +1529,26 @@ export default function EmployeeForm() {
           </CardContent>
         </Card>
       </div>
+      <InstalledItemsDialog
+        t={t}
+        open={showItemsDialog}
+        onOpenChange={setShowItemsDialog}
+        extractText={extractWorkOrderItemsReading}
+        ot={ot}
+        initial={installedItems}
+        onDone={({ items, fromCapture, file }) => {
+          const fromAutofill = itemsFromAutofillRef.current;
+          itemsFromAutofillRef.current = false;
+          setInstalledItems((current) => ({
+            items, fromCapture, saved: false, file: file || null,
+            captureSaved: Boolean(current?.captureSaved && current.file === file),
+          }));
+          setShowItemsDialog(false);
+          setDirty(true);
+          // First time through Auto-fill: the Bilan capture follows (step 2 of 2).
+          if (fromAutofill && !fromScreenshot) openBilan();
+        }}
+      />
       <AutofillTipDialog
         t={t}
         open={showAutofillTip}

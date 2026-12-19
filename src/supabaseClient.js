@@ -11,6 +11,7 @@ if (!url || !anonKey) {
   );
 }
 
+/** @type {import("@supabase/supabase-js").SupabaseClient<import("@/types/database").Database>} */
 export const supabase = createClient(url, anonKey, {
   global: {
     fetch: createBoundedFetch(),

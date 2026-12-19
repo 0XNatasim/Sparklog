@@ -36,6 +36,8 @@ export function taxFormRow(profile, form = {}) {
     hourly_rate: Number(profile.hourly_rate) || 0,
     fixed_weekly_hours: asText(f.fixed_weekly_hours),
     fixed_pay_start: f.fixed_pay_start || "",
+    fixed_pay_end: f.fixed_pay_end || "",
+    had_fixed_pay_end: Boolean(f.fixed_pay_end),
     ei_exempt: Boolean(f.ei_exempt),
     rrq_exempt: Boolean(f.rrq_exempt),
   };
@@ -49,6 +51,8 @@ export function taxProfileUpsert(row, updatedBy = null, now = new Date()) {
     return { error: "payrollSettings.invalid" };
   }
   if (fixedHours && !row.fixed_pay_start) return { error: "payrollSettings.fixedStartRequired" };
+  const fixedEnd = fixedHours && row.fixed_pay_end ? row.fixed_pay_end : null;
+  if (fixedEnd && fixedEnd < row.fixed_pay_start) return { error: "payrollSettings.fixedEndBeforeStart" };
   return {
     payload: {
       user_id: row.id,
@@ -59,6 +63,8 @@ export function taxProfileUpsert(row, updatedBy = null, now = new Date()) {
       forms_received_on: row.forms_received_on || null,
       fixed_weekly_hours: fixedHours,
       fixed_pay_start: fixedHours ? row.fixed_pay_start : null,
+      // Sent only when the row has (or had) an end: a base without migration 0187 still saves the rest.
+      ...(fixedEnd || row.had_fixed_pay_end ? { fixed_pay_end: fixedEnd } : {}),
       ei_exempt: row.ei_exempt,
       rrq_exempt: row.rrq_exempt,
       updated_at: now.toISOString(),

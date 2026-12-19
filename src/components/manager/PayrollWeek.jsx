@@ -11,6 +11,7 @@ import WeeklyReportButton from "@/components/WeeklyReportButton";
 import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
 import { fetchAllRows } from "@/lib/fetch-all";
+import { loadWeekMeals } from "@/lib/week-meals";
 import { companyDate } from "@/lib/company-time";
 import { ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole } from "@/lib/roles";
@@ -23,7 +24,7 @@ import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummar
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
 import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
 import { fetchWeekExpenses } from "@/lib/expenses";
-import { TAX_YEAR, lastCompletedWeekEnd, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
+import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
 
 const PROFILE_COLUMNS = "id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from";
 const LEDGER_COLUMNS = ["user_id", "period_end", "period_start", "talon_seq", "boss_approved", ...[...YTD_COLUMN_TO_KEY, ...YTD_CCQ_COLUMN_TO_KEY].map(([, col]) => col)].join(", ");
@@ -79,17 +80,19 @@ export default function PayrollWeek({ messier = false }) {
   const load = useCallback(async () => {
     try {
       const { end } = weekBounds(weekEnd);
-      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, expenses] = await Promise.all([
+      const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
+      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, meals, expenses] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
-        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", `${TAX_YEAR}-01-01`).lte("job_date", end).order("id")).then(unwrap),
-        supabase.from("payroll_ytd").select("*").eq("tax_year", TAX_YEAR).then(unwrap),
-        fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", TAX_YEAR).order("period_end").order("user_id")).then(unwrap),
-        supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", TAX_YEAR).eq("period_end", end).then(unwrap),
+        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
+        supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
+        fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", payYear).order("period_end").order("user_id")).then(unwrap),
+        supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", payYear).eq("period_end", end).then(unwrap),
         loadEmployerSettings(),
         loadTaxProfiles(),
         loadHolidayDates(),
         loadDayRounding({ untilDate: end }),
         fetchWeekAdjustments(supabase, end),
+        loadWeekMeals(supabase, { from: weekBounds(weekEnd).start, to: end }),
         fetchWeekExpenses(supabase, end),
       ]);
       const ledgerByUser = new Map();
@@ -99,7 +102,7 @@ export default function PayrollWeek({ messier = false }) {
       }
       setErr("");
       setData({
-        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, expenses,
+        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, meals, expenses,
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
@@ -129,6 +132,7 @@ export default function PayrollWeek({ messier = false }) {
         weekDate: start, messierMethod: messier, holidayDates: data.holidayDates, employer: data.employer,
         taxProfile: data.taxProfiles.get(profile.id), rounding: roundingFor(data.rounding, profile.id),
         hourAdjustment: data.adjustments?.get(profile.id) || null,
+        mealsAmount: data.meals?.get(profile.id) || 0,
         expenses: data.expenses?.get(profile.id) || null,
       }),
     });

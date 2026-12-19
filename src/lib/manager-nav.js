@@ -16,7 +16,12 @@ export const MANAGER_PAGES = Object.freeze([
   { id: "unlock-day", path: "unlock-day", grant: "employees", labelKey: "mgr.nav.unlockDay" },
   { id: "employees", path: "employees", grant: "employees", labelKey: "mgr.nav.employees" },
   { id: "absences", path: "absences", grant: null, labelKey: "mgr.nav.absences" },
-  { id: "inventory", path: "inventory", grant: null, labelKey: "mgr.nav.inventory" },
+  // Inventaire: the screenshots of the employees' lists, and « Appareils installés » (Items captures, 0181). Manager / owner only.
+  { id: "inventory", path: "inventory", grant: null, labelKey: "mgr.nav.inventory", tabs: [
+    Object.freeze({ key: "stock", grant: null, labelKey: "mgr.nav3.tab.inventoryStock" }),
+    Object.freeze({ key: "installed", grant: null, labelKey: "mgr.nav3.tab.installedItems" }),
+    Object.freeze({ key: "compare", grant: null, labelKey: "mgr.nav3.tab.stockCompare" }),
+  ] },
   { id: "payroll-calcul", path: "payroll/calcul", grant: null, labelKey: "mgr.nav.calcul" },
   { id: "payroll-stubs", path: "payroll/stubs", grant: null, labelKey: "mgr.nav.stubs" },
   { id: "payroll-das", path: "payroll/das", grant: null, labelKey: "mgr.nav.das" },
@@ -33,7 +38,7 @@ export const MANAGER_PAGES = Object.freeze([
   { id: "advanced-health", path: "advanced/health", grant: null, labelKey: "mgr.nav.health" },
   { id: "advanced-pay-rules", path: "advanced/pay-rules", grant: null, labelKey: "mgr.nav.payRules" },
   { id: "advanced-emergency", path: "advanced/emergency", grant: null, ownerOnly: true, labelKey: "mgr.nav.emergency" },
-].map((item) => Object.freeze(item)));
+].map((item) => Object.freeze({ ...item, ...(item.tabs ? { tabs: Object.freeze(item.tabs) } : {}) })));
 
 // ── Menu entries ────────────────────────────────────────────────────────────
 // Related pages are grouped into pages with tabs (paths v3/… kept from Gestion V3, so links stay
@@ -59,6 +64,8 @@ const MENU_ONLY_ITEMS = Object.freeze([
   // Trajets, km et frais: one setting per employee and per line (NOOB.md étape 6). Manager / owner only.
   // Registre d'accidents (0120): managers / owner only; a badge counts the open files.
   { id: "accidents", path: "accidents", grant: null, labelKey: "mgr.nav3.accidents" },
+  // Statistiques (V2.4.400): the Stats tab of the Google Sheet, computed in the app from the jobs. Manager / owner only.
+  { id: "stats", path: "stats", grant: null, labelKey: "mgr.nav3.stats" },
   // Téléchargements (V2.4.386): the week summary, the overtime and the Justificatifs of one week, alone or in one ZIP.
   // Manager / owner only (it holds the pictures and the hours of everyone).
   { id: "downloads", path: "downloads", grant: null, labelKey: "mgr.nav.downloads" },
@@ -123,7 +130,7 @@ export const MANAGER_NAV = Object.freeze([
   { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("notes")] },
   { id: "time", labelKey: "mgr.group.time", open: false, items: [entry("v3-time")] },
   { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("v3-pay-history")] },
-  { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("inventory"), entry("accidents"), entry("messages")] },
+  { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("stats"), entry("inventory"), entry("accidents"), entry("messages")] },
   { id: "downloads", labelKey: "mgr.nav.downloads", open: false, items: [entry("downloads")] },
   { id: "reports", labelKey: "mgr.group.reports", open: false, items: [entry("v3-reports")] },
   { id: "config", labelKey: "mgr.group.config", open: false, items: [entry("v3-config")] },

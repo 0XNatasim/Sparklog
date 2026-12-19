@@ -50,9 +50,9 @@ export function downloadZipName(weekNumber, sections, t) {
 // The week summary as .xlsx (default) or .pdf bytes. Returns { bytes, name }. `title` heads the PDF.
 export async function weekSummaryWorkbook({ weekStart, holidayDates = [], t, format = "xlsx", title = "", locale = "fr-CA" }) {
   const days = weekDays(weekStart);
-  const [people, jobs, timeOff, rounding] = await loadWeekData(weekStart, days[6]);
+  const [people, jobs, timeOff, rounding, fixedPay] = await loadWeekData(weekStart, days[6]);
   if (people.error || jobs.error) throw new Error((people.error || jobs.error).message);
-  const rows = buildWeekRows({ people: people.data || [], jobs: jobs.data || [], timeOff: timeOff.data || [], days, holidays: new Set(holidayDates), rounding, weekStart });
+  const rows = buildWeekRows({ people: people.data || [], jobs: jobs.data || [], timeOff: timeOff.data || [], days, holidays: new Set(holidayDates), rounding, weekStart, fixedPay });
   const { headers, merges, rows: body } = weekTable(rows, days, t);
   const name = withExtension(weekFileName(weekStart, days[6]), format);
   if (format === "pdf") return { bytes: buildPdfTable({ title, headers, merges, rows: body, widths: WEEK_WIDTHS, formatNumber: pdfNumber(locale) }), name };

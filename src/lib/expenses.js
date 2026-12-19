@@ -1,7 +1,7 @@
-// Comptes de dépenses (migration 0181, V2.4.394). A person the manager allowed (profiles.expenses_enabled; managers and the
+// Comptes de dépenses (migration 0189, V2.4.453). A person the manager allowed (profiles.expenses_enabled; managers and the
 // owner always) enters an expense with 1 to 5 receipts (photo or PDF) in the private « expense-receipts » bucket
 // (<user id>/<claim id>/<uuid>.<ext>). A manager approves or refuses it; an approved claim is paid back on the employee's next
-// talon posted in « Paie de la semaine » (non-taxable line), which stamps it paid_period_end. Keep the limits in step with 0181.
+// talon posted in « Paie de la semaine » (non-taxable line), which stamps it paid_period_end. Keep the limits in step with 0189.
 import { prepareEvidenceImage } from "@/lib/evidence-file";
 import { companyDate, addCalendarDays } from "@/lib/company-time";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
@@ -63,7 +63,7 @@ export function addPickedExpenseFiles(current, picked) {
 
 export const expenseReceiptPath = (userId, claimId, objectId, ext) => `${userId}/${claimId}/${objectId}.${ext}`;
 
-// May the signed-in account enter expenses? (0181 expenses_allowed). A failure = no.
+// May the signed-in account enter expenses? (0189 expenses_allowed). A failure = no.
 export async function fetchExpensesAllowed(client) {
   const { data, error } = await withTimeout(client.rpc("expenses_allowed"), 12000).catch((failure) => ({ data: null, error: failure }));
   if (error) return false;
@@ -179,7 +179,7 @@ export function weekExpenseMap(rows, weekEnd) {
   return new Map([...byUser].map(([user, { ids, cents }]) => [user, { ids: ids.sort(), total: cents / 100 }]));
 }
 
-// Approved claims not paid yet, or paid on this week (a table missing before 0181 = none).
+// Approved claims not paid yet, or paid on this week (a table missing before 0189 = none).
 export async function fetchWeekExpenses(client, weekEnd) {
   const { data, error } = await withTimeout(
     client.from("expense_claims").select("id, user_id, amount, status, reviewed_at, paid_period_end").eq("status", "approved")

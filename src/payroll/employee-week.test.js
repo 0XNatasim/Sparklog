@@ -171,7 +171,7 @@ describe("computeEmployeeWeekTalon safety equipment (V2.4.347)", () => {
   });
 });
 
-describe("computeEmployeeWeekTalon expense claims (0181)", () => {
+describe("computeEmployeeWeekTalon expense claims (0189)", () => {
   const week = (expenses) => computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-09-27", expenses });
 
   it("pays approved expenses back on the talon, untaxed, and lists the claims it pays", () => {

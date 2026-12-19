@@ -1,8 +1,28 @@
 import dayjs from "dayjs";
 import { calculatePayrollEntriesFor, roundHours } from "./payroll-calculations";
+import { payrollBaseRate } from "../payroll/ccq-wages.js";
+import { sectorRateOn } from "../payroll/multi-sector.js";
+import { ccqRateSectorOf, sectorDefaultAnnex, sectorOf } from "./ccq-sectors.js";
 
-const COMMERCIAL_SECTOR_CODE = "C";
 const ELECTRICIAN_TRADE_CODE = "220";
+
+// Sector names as the CCQ guide lists them (« Guide pour remplir le rapport mensuel », PD5277, Secteur : « Si la
+// personne salariée a travaillé dans plus d'un secteur, déclarez séparément chaque secteur travaillé durant la période »).
+// The guide gives no letter code: `secteurActivite` keeps the letter Sparklog already used for the IC (« C ») and, for
+// the other sectors, the sectorId of the CCQ rate service (B, D, A). To confirm on the CCQ portal before relying on it.
+export const CCQ_REPORT_SECTOR_NAMES = Object.freeze({
+  IC: "Institutionnel et commercial",
+  IND: "Industriel",
+  RES: "Résidentiel",
+  GCV: "Génie civil et voirie",
+});
+
+// Annex and CCQ rate of a sector for the report: IC = the employee's annex and payrollBaseRate (unchanged); another
+// sector = the annex of its general rule (B3, R, D3) and the CCQ rate of that sector (null when unknown, never guessed).
+function sectorAnnexAndRate(profile, sector, date) {
+  if (sector === "IC") return { annexe: formatAppendixCode(profile.wage_schedule), tauxHoraire: payrollBaseRate(profile, date).rate || null };
+  return { annexe: formatAppendixCode(sectorDefaultAnnex(sector)), tauxHoraire: sectorRateOn(profile, sector, date).rate || null };
+}
 
 export function weekEndingSaturday(date) {
   const value = dayjs(date);
@@ -40,29 +60,34 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
     }
   }
 
+  // Regular minutes already counted in the employee's week, all sectors together (the 40 h are per week, not per sector).
+  const weekRegular = new Map();
   for (const job of sortedJobs) {
     const profile = profilesById.get(job.user_id) || {};
     const dateSFL = weekEndingSaturday(job.job_date);
-    const secteur = COMMERCIAL_SECTOR_CODE;
+    const sector = sectorOf(job.sector);
+    const secteur = ccqRateSectorOf(sector);
     const key = [job.user_id, dateSFL, ELECTRICIAN_TRADE_CODE, secteur, profile.work_region, profile.wage_schedule].join("|");
     if (!groups.has(key)) {
+      const { annexe, tauxHoraire } = sectorAnnexAndRate(profile, sector, job.job_date);
       groups.set(key, {
         nas: profile.nas_employee || null,
         nom: profile.full_name || null,
         semaineFinissantLe: dateSFL,
         codeMetier: ELECTRICIAN_TRADE_CODE,
         secteurActivite: secteur,
+        secteurNom: CCQ_REPORT_SECTOR_NAMES[sector],
         region: profile.work_region || null,
-        annexe: formatAppendixCode(profile.wage_schedule),
+        annexe,
         union: profile.union_association || null,
-        tauxHoraire: profile.hourly_rate == null ? null : Number(profile.hourly_rate),
+        // CCQ rate of the week and of the sector (« CCQ seulement », src/payroll/ccq-wages.js), like the talons.
+        tauxHoraire,
         heuresRegulieres: 0,
         heuresSup50: 0,
         heuresSup100: 0,
         heuresRetourSansAvantages: 0,
         heuresTotal: 0,
         _regularMinutes: 0,
-        _regularWorkMinutes: 0,
         _sup50Minutes: 0,
         _sup100Minutes: 0,
         _returnNbMinutes: 0,
@@ -77,15 +102,19 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
 
     // Weekly overtime: hours beyond 40 regular/week are overtime. Normally the first
     // hour of the week is 1.5x, but an employee whose policy pays the first hour at
-    // double time gets this weekly overflow at 2x as well.
-    const weeklyRegularRoom = Math.max(0, 40 * 60 - record._regularWorkMinutes);
+    // double time gets this weekly overflow at 2x as well. The overflow follows the sheet's
+    // sector like the engine (SECTOR_OVERTIME): génie civil all at 2x, résidentiel all at 1.5x.
+    const weekKey = `${job.user_id}|${dateSFL}`;
+    const counted = weekRegular.get(weekKey) || 0;
+    const weeklyRegularRoom = Math.max(0, 40 * 60 - counted);
     if (regularWork > weeklyRegularRoom) {
       const overflow = regularWork - weeklyRegularRoom;
-      if (profile.overtime_first_hour_double) sup100 += overflow;
+      const double = sector === "GCV" || (sector !== "RES" && profile.overtime_first_hour_double);
+      if (double) sup100 += overflow;
       else sup50 += overflow;
       regularWork = weeklyRegularRoom;
     }
-    record._regularWorkMinutes += regularWork;
+    weekRegular.set(weekKey, counted + regularWork);
     record._regularMinutes += regularWork + entry.returnRegularMinutes;
     record._sup50Minutes += sup50;
     record._sup100Minutes += sup100;
@@ -101,7 +130,6 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
     record.heuresRetourSansAvantages = roundHours(record._returnNbMinutes);
     record.heuresTotal = roundHours(record._regularMinutes + record._sup50Minutes + record._sup100Minutes + record._returnNbMinutes);
     delete record._regularMinutes;
-    delete record._regularWorkMinutes;
     delete record._sup50Minutes;
     delete record._sup100Minutes;
     delete record._returnNbMinutes;

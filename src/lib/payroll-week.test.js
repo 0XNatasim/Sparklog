@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastCompletedWeekEnd, ledgerRowFor, planPayrollWeek, postPayrollWeek, weekBounds, weekEndOf } from "./payroll-week";
+import { lastCompletedWeekEnd, ledgerRowFor, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds, weekEndOf } from "./payroll-week";
 import { computeEmployeeWeekTalon } from "@/payroll/employee-week";
 
 const compagnon = (id, full_name) => ({ id, full_name, role: "employee", hourly_rate: 50.79, km_rate: 0.65, apprentice_level: "compagnon", union_association: "FTQ" });
@@ -126,5 +126,51 @@ describe("week 42 and before are closed by the Dynacom cumulative", () => {
     expect(plan.rows[0].state).toBe("closed");
     expect(plan.ready).toEqual([]);
     expect(planPayrollWeek({ weekEnd: "2026-10-17", profiles: [compagnon("a", "Alice")], jobs: [job("a1", "a", "2026-10-13")], compute }).rows[0].state).toBe("ready");
+  });
+});
+
+describe("pay year (cumulatives restart in January)", () => {
+  it("follows the pay date, the Thursday after the week", () => {
+    expect(payYearOfWeek("2026-12-26")).toBe(2026); // paid Dec 31 2026
+    expect(payYearOfWeek("2027-01-02")).toBe(2027); // week of Dec 27 2026, paid Jan 7 2027
+    expect(payYearStart(2027)).toBe("2026-12-27");
+    expect(payYearStart(2028)).toBe("2027-12-26"); // week ending Jan 1 2028, paid Jan 6
+    expect(payYearOfWeek("2027-12-25")).toBe(2027); // paid Dec 30 2027
+  });
+
+  const alice = compagnon("a", "Alice");
+  const ledger2026 = [{ user_id: "a", tax_year: 2026, period_end: "2026-12-26", gross_income: 90000, talon_seq: 40 }];
+
+  it("opens the first 2027 week at zero, not on the 2026 cumulatives", () => {
+    const plan = planPayrollWeek({
+      weekEnd: "2027-01-02", profiles: [alice],
+      jobs: [job("d1", "a", "2026-12-21"), job("j1", "a", "2026-12-29")],
+      ledgerByUser: new Map([["a", ledger2026]]), compute,
+    });
+    const row = plan.rows[0];
+    expect(row.state).toBe("ready");
+    expect(row.opening.grossIncome || 0).toBe(0);
+    expect(row.noOpening).toBe(false); // a new pay year legitimately starts empty
+    expect(ledgerRowFor({ row, weekEnd: "2027-01-02", weekNo: 1, talonSeq: 41 }).tax_year).toBe(2027);
+  });
+
+  it("chains 2027 weeks to the 2027 ledger only", () => {
+    const plan = planPayrollWeek({
+      weekEnd: "2027-01-09", profiles: [alice],
+      jobs: [job("j1", "a", "2026-12-29"), job("j2", "a", "2027-01-05")],
+      ledgerByUser: new Map([["a", [...ledger2026, { user_id: "a", tax_year: 2027, period_end: "2027-01-02", gross_income: 1500 }]]]), compute,
+    });
+    expect(plan.rows[0].state).toBe("ready");
+    expect(plan.rows[0].opening.grossIncome).toBe(1500);
+  });
+
+  it("asks for the first 2027 week before the second", () => {
+    const plan = planPayrollWeek({
+      weekEnd: "2027-01-09", profiles: [alice],
+      jobs: [job("d1", "a", "2026-12-21"), job("j1", "a", "2026-12-29"), job("j2", "a", "2027-01-05")],
+      ledgerByUser: new Map([["a", ledger2026]]), compute,
+    });
+    expect(plan.rows[0].state).toBe("blockedEarlier");
+    expect(plan.rows[0].earlierUnposted).toEqual(["2027-01-02"]); // not the December 2026 week
   });
 });

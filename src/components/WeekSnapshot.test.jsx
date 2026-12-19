@@ -23,12 +23,13 @@ const job = (id, job_date, depart, fin, extra = {}) => ({
 
 const fr = (key) => dictionaries.fr[key];
 
-function setup(jobs, profileExtra = {}, props = {}) {
+function setup(jobs, profileExtra = {}, props = {}, fixed = []) {
   state.fake = createFakeSupabase({
     tables: {
       profiles: [{ id: "e1", full_name: "Employé Test", email: "e@test.invalid", role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", first_trip_unpaid: false, ...profileExtra }],
       jobs,
       employee_time_off: [],
+      employee_tax_profiles: fixed,
     },
   });
   return render(<WeekSnapshot {...props} />);
@@ -78,14 +79,15 @@ describe("WeekSnapshot columns", () => {
 });
 
 describe("WeekSnapshot week filter", () => {
-  it("offers this week and the 12 before it, the first two named", async () => {
+  it("offers 2 weeks ahead, this week and the 12 before it", async () => {
     setup([job("a", "2026-10-19", "07:00", "15:07")]);
     await screen.findByText("Employé Test");
     const select = screen.getByLabelText(fr("live.week.pick"));
     const options = [...select.querySelectorAll("option")];
-    expect(options).toHaveLength(13);
-    expect(options[0].textContent).toContain(fr("live.week.current"));
-    expect(options[1].textContent).toContain(fr("live.week.previous"));
+    expect(options).toHaveLength(15);
+    expect(options[1].textContent).toContain(fr("live.week.next"));
+    expect(options[2].textContent).toContain(fr("live.week.current"));
+    expect(options[3].textContent).toContain(fr("live.week.previous"));
     expect(select.value).toBe("0");
   });
 
@@ -99,10 +101,17 @@ describe("WeekSnapshot week filter", () => {
     await screen.findByText(/11 Oct → 17 Oct 2026/);
   });
 
-  it("cannot go past this week, and can step back with the arrow", async () => {
+  it("goes at most two weeks ahead, and can step back with the arrow", async () => {
     setup([job("a", "2026-10-19", "07:00", "15:07")]);
     await screen.findByText("Employé Test");
+    expect(screen.getByRole("button", { name: fr("live.week.later") }).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.later") }));
+    await screen.findByText(/25 Oct → 31 Oct 2026/);
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.later") }));
+    await screen.findByText(/01 Nov → 07 Nov 2026/);
     expect(screen.getByRole("button", { name: fr("live.week.later") }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(fr("live.week.pick")), { target: { value: "0" } });
+    await screen.findByText("Employé Test");
     fireEvent.click(screen.getByRole("button", { name: fr("live.week.earlier") }));
     await screen.findByText(/11 Oct → 17 Oct 2026/);
     expect(screen.getByRole("button", { name: fr("live.week.later") }).disabled).toBe(false);
@@ -170,6 +179,31 @@ describe("WeekSnapshot overtime proof with the unpaid first trip and 4 days of 1
   });
 });
 
+describe("WeekSnapshot paid hours with the unpaid first trip", () => {
+  // Départ 06:00, Arrivée 06:45, Fin 14:30: 8h30 entered, 45 min of first trip.
+  const day = (extra = {}) => [job("a", "2026-10-19", "06:00", "14:30", { arrivee: "06:45", ...extra })];
+
+  it("shows the paid hours in the square (first trip removed) with the entered total in the tooltip", async () => {
+    setup(day(), { first_trip_unpaid: true });
+    await screen.findByText("Employé Test");
+    const cell = await screen.findByTitle(dictionaries.fr["live.week.firstTripTitle"].replace("{gross}", "8h30").replace("{minutes}", "45"));
+    expect(cell.textContent).toBe("7h45");
+    expect(screen.queryByText("8h30")).toBeNull();
+  });
+
+  it("keeps the entered hours without the option", async () => {
+    setup(day(), { first_trip_unpaid: false });
+    await screen.findByText("Employé Test");
+    expect((await screen.findAllByText("8h30")).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps the entered hours when the first work order is 65 km or more (first trip paid)", async () => {
+    setup(day({ km_total: 70, km_aller: 70 }), { first_trip_unpaid: true });
+    await screen.findByText("Employé Test");
+    expect((await screen.findAllByText("8h30")).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe("WeekSnapshot employee card", () => {
   it("opens the employee's card when the name is clicked, and « Retour » brings the table back on the same week", async () => {
     setup([job("j1", "2026-10-20", "07:00", "15:00")]);
@@ -202,5 +236,97 @@ describe("WeekSnapshot loading", () => {
     const read = state.fake.calls.find((call) => call.table === "jobs" && call.op === "select");
     expect(read.filters.some(([name]) => name === "range")).toBe(true);
     expect(read.filters.some(([name]) => name === "order")).toBe(true);
+  });
+});
+
+describe("WeekSnapshot reopen a day", () => {
+  // Same profile as setup(); job_entry_unlocks added (the fake returns the whole table, without filters).
+  function setupDay(jobs, unlocks = [], props = {}) {
+    state.fake = createFakeSupabase({
+      tables: {
+        profiles: [{ id: "e1", full_name: "Employé Test", email: "e@test.invalid", role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", first_trip_unpaid: false }],
+        jobs,
+        employee_time_off: [],
+        job_entry_unlocks: unlocks,
+      },
+    });
+    return render(<WeekSnapshot {...props} />);
+  }
+  // Monday 19 October: nothing entered, before today (Wednesday 21) → red square « — ».
+  const mondaySquare = () => screen.getAllByRole("button").find((button) => button.textContent.endsWith("—"));
+
+  it("asks what to do on a red square, and « Voir les fiches » opens the timesheets", async () => {
+    const onSelectEmployee = vi.fn();
+    setupDay([], [], { onSelectEmployee });
+    await screen.findByText("Employé Test");
+    fireEvent.click(mondaySquare());
+    expect(await screen.findByText(fr("live.week.day.missing"))).toBeTruthy();
+    expect(onSelectEmployee).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.view") }));
+    expect(onSelectEmployee).toHaveBeenCalledWith("e1", "2026-10-19");
+  });
+
+  it("reopens the day for the employee (one job_entry_unlocks row, no end)", async () => {
+    setupDay([]);
+    await screen.findByText("Employé Test");
+    fireEvent.click(mondaySquare());
+    fireEvent.click(await screen.findByRole("button", { name: fr("live.week.day.open") }));
+    expect(await screen.findByText(fr("live.week.day.opened"))).toBeTruthy();
+    const [write] = state.fake.writes("job_entry_unlocks");
+    expect(write.op).toBe("upsert");
+    expect(write.payload).toEqual({ user_id: "e1", job_date: "2026-10-19", unlocked_until: null });
+    expect(screen.getByText(fr("live.week.day.alreadyOpen"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: fr("live.week.day.close") })).toBeTruthy();
+  });
+
+  it("asks on an orange square too and offers to return the jobs already submitted that day", async () => {
+    setupDay([
+      job("s", "2026-10-19", "07:00", "11:00", { status: "saved" }),
+      job("t", "2026-10-19", "11:30", "15:00", { status: "submitted", updated_at: "2026-10-19T20:00:00Z" }),
+    ]);
+    await screen.findByText("Employé Test");
+    fireEvent.click(screen.getAllByText("7h30")[0].closest("button"));
+    expect(await screen.findByText(fr("live.week.day.notSubmitted").replace("{count}", "2"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.open") }));
+    const returnButton = await screen.findByRole("button", { name: /Retourner les/ });
+    fireEvent.click(returnButton);
+    await waitFor(() => expect(state.fake.rpcCalls("return_job_for_correction").length).toBeGreaterThan(0));
+    expect(state.fake.rpcCalls("return_job_for_correction").some((call) => call.args.p_job_id === "t")).toBe(true);
+  });
+
+  it("marks a day already reopened and closes it again", async () => {
+    setupDay([], [{ id: "u1", user_id: "e1", job_date: "2026-10-19", unlocked_until: null }]);
+    await screen.findByText("Employé Test");
+    await waitFor(() => expect(screen.getAllByText(fr("live.week.day.openMark")).length).toBe(1));
+    fireEvent.click(mondaySquare());
+    expect(await screen.findByText(fr("live.week.day.alreadyOpen"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: fr("live.week.day.close") }));
+    expect(await screen.findByText(fr("live.week.day.closed"))).toBeTruthy();
+    expect(state.fake.writes("job_entry_unlocks")[0].op).toBe("delete");
+    expect(screen.queryByText(fr("live.week.day.openMark"))).toBeNull();
+  });
+
+  it("opens the timesheets straight away on a green square", async () => {
+    const onSelectEmployee = vi.fn();
+    setupDay([job("a", "2026-10-19", "07:00", "15:00")], [], { onSelectEmployee });
+    await screen.findByText("Employé Test");
+    fireEvent.click(screen.getAllByRole("button").find((button) => button.textContent.startsWith("8h00")));
+    expect(onSelectEmployee).toHaveBeenCalledWith("e1", "2026-10-19");
+    expect(screen.queryByText(fr("live.week.day.view"))).toBeNull();
+  });
+});
+
+describe("WeekSnapshot fixed pay (hors CCQ)", () => {
+  it("shows the fixed hours on Monday → Friday and under the total, even without a job", async () => {
+    setup([], { role: "foreman" }, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-10-18", fixed_pay_end: "2026-10-24" }]);
+    await screen.findByText("Employé Test");
+    expect(await screen.findAllByText("Admin 8h00")).toHaveLength(5);
+    expect(screen.getByText(fr("live.week.fixedPaid").replace("{time}", "40h00"))).toBeTruthy();
+  });
+
+  it("shows nothing outside the fixed-pay period", async () => {
+    setup([job("a", "2026-10-19", "07:00", "15:00")], {}, {}, [{ user_id: "e1", fixed_weekly_hours: 40, fixed_pay_start: "2026-12-20", fixed_pay_end: "2027-01-02" }]);
+    await screen.findByText("Employé Test");
+    expect(screen.queryByText("Admin 8h00")).toBeNull();
   });
 });

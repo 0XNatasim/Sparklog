@@ -1,6 +1,7 @@
 import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchNoteReads, isForemanOt, isNoteUnread, markNoteRead } from "@/lib/foreman-reports";
+import { fetchInstalledItems } from "@/lib/work-order-items";
 import { Check, ChevronDown, ChevronUp, Image, ImageOff, Radio, TriangleAlert } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
@@ -15,12 +16,12 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { statusBadgeVariant } from "@/lib/status";
+import { statusBadgeVariant, jobStatusKey } from "@/lib/status";
 import { useT } from "@/lib/use-t";
 import { cn, withRetry } from "@/lib/utils";
 import { dateBandMap, overtimeMarkerJobIds } from "@/lib/timesheet-layout";
 import { seenCount, unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
-import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
+import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isRedAnomaly, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
 import { loadOtReuse } from "@/lib/ot-reuse";
 import { monthlyReportPeriod } from "@/lib/monthly-report-period";
@@ -1110,6 +1111,16 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     })().catch(() => undefined);
     return () => { alive = false; };
   }, [jobs]);
+  // Products installed on each job (0181): one read for the jobs on screen, shown as a small count on the card.
+  // Table absent (before the migration) or a failed read = nothing shown.
+  const [installedByJob, setInstalledByJob] = useState(() => new Map());
+  useEffect(() => {
+    const ids = jobs.map((j) => j.id);
+    if (!ids.length) return undefined;
+    let alive = true;
+    fetchInstalledItems(supabase, ids).then((map) => { if (alive) setInstalledByJob(map); }, () => undefined);
+    return () => { alive = false; };
+  }, [jobs]);
   // Opening the icon records this manager's reading (turns it blue for him only).
   const noteReadStable = useCallback((note, jobId) => {
     if (!note?.unread) return;
@@ -1136,6 +1147,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       mealCaptured: mealJobIds.has(j.id),
       manualEntry: manualEntryIds.has(j.id),
       foremanNote: foremanNotes.get(j.id) || null,
+      installedItems: installedByJob.get(j.id) || null,
       onNoteRead: noteReadStable,
       focused: focusedJobId === j.id,
       focusedEvidence: focusedJobId === j.id ? focusedEvidence : null,
@@ -1167,7 +1179,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
             <div className="mt-1 text-sm text-muted-foreground"><span className="font-semibold text-foreground">{employeeName}</span>{employee?.phone ? <> · <a className="text-primary hover:underline" href={`tel:${String(employee.phone).replace(/[^+\d]/g, "")}`}>{employee.phone}</a></> : null}{employee?.email ? <> · <a className="text-primary hover:underline" href={`mailto:${employee.email}`}>{employee.email}</a></> : null}</div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={statusBadgeVariant(job.status)} className="uppercase tracking-wide">{t(`status.${job.status}`)}</Badge>
+            <Badge variant={statusBadgeVariant(jobStatusKey(job))} className="uppercase tracking-wide">{t(`status.${jobStatusKey(job)}`)}</Badge>
             <div className="flex flex-col gap-2">
               {evidence && <Button type="button" size="sm" variant="outline" onClick={() => toggleProof(job.id)}>{isProofVisible ? t("manager.notifications.hideOvertimeProof") : t("manager.notifications.showOvertimeProof")}</Button>}
               {receipt && <div className="flex flex-wrap gap-2">
@@ -1463,7 +1475,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
                         >
                           <b>{employeeLabel(anomaly.userId)}</b>
                           <span className="tabular-nums">{dayjs(anomaly.jobDate).format("DD MMM YYYY")}</span>
-                          <span>{describeAnomaly(anomaly)}</span>
+                          <span className={isRedAnomaly(anomaly) ? "rounded bg-destructive px-1.5 font-semibold text-destructive-foreground" : undefined}>{describeAnomaly(anomaly)}</span>
                         </button>
                         <Button
                           type="button"

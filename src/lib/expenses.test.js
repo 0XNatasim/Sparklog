@@ -123,9 +123,9 @@ describe("submitExpense / withdrawExpense", () => {
   });
 });
 
-describe("migration 0181", () => {
+describe("migration 0189", () => {
   const dir = "supabase/migrations";
-  const sql = readFileSync(`${dir}/${readdirSync(dir).find((name) => name.includes("_0181_"))}`, "utf8");
+  const sql = readFileSync(`${dir}/${readdirSync(dir).find((name) => name.includes("_0189_"))}`, "utf8");
   it("gives the browser only select on the table", () => {
     expect(sql).toMatch(/revoke all on public\.expense_claims from anon, public, authenticated;/);
     expect(sql).toMatch(/grant select on public\.expense_claims to authenticated;/);

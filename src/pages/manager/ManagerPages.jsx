@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import { MANAGER_NAV_ITEMS, firstAllowedPath, hasNestedTabs, legacySectionTarget, oldPathTarget, resolveTab, tabAlias, visibleTabs } from "@/lib/manager-nav";
 import { useSidebarTabs } from "@/components/manager/nav-context";
 import { lazyPanel } from "@/components/lazy-panel";
+import { Badge } from "@/components/ui/badge";
+import { isManagerRole } from "@/lib/roles";
+import { useConfigTabBadges } from "@/lib/payroll-rates";
 
 // Each page loads on first visit, so employees never download manager code and a
 // manager only fetches the pages they open (each shows its own fallback meanwhile).
@@ -45,10 +48,13 @@ const InfraHealthCard = lazyPanel(() => import("@/components/InfraHealthCard"));
 const InventoryMinimums = lazyPanel(() => import("@/components/InventoryMinimums"));
 const MonthEndInventory = lazyPanel(() => import("@/components/MonthEndInventory"));
 const InventoryScreenshotsPanel = lazyPanel(() => import("@/components/InventoryScreenshotsPanel"));
+const InstalledItemsReport = lazyPanel(() => import("@/components/manager/InstalledItemsReport"));
+const InstalledStockCompare = lazyPanel(() => import("@/components/manager/InstalledStockCompare"));
 const EmergencyTimesheet = lazyPanel(() => import("@/components/EmergencyTimesheet"));
 const PayRulesReference = lazyPanel(() => import("@/components/PayRulesReference"));
 const TravelRulesManager = lazyPanel(() => import("@/components/manager/TravelRulesManager"));
 const AccidentRegister = lazyPanel(() => import("@/components/manager/AccidentRegister"));
+const FieldStats = lazyPanel(() => import("@/components/manager/FieldStats"));
 const DownloadsHub = lazyPanel(() => import("@/components/manager/DownloadsHub"));
 const NotesPanel = lazyPanel(() => import("@/components/manager/NotesPanel"));
 const ForemanReportsPanel = lazyPanel(() => import("@/components/manager/ForemanReportsPanel"));
@@ -98,7 +104,9 @@ export function LivePage() {
 export const TodoPage = () => <TodoInbox />;
 export const PayrollWeekPage = () => <PayrollPage Component={PayrollWeek} writes />;
 
-export const InventoryPage = () => <InventoryScreenshotsPanel />;
+// Inventaire: two tabs on top, the lists (as before) and « Appareils installés ».
+const INVENTORY_TABS = { stock: () => <InventoryScreenshotsPanel />, installed: () => <InstalledItemsReport />, compare: () => <InstalledStockCompare /> };
+export const InventoryPage = () => <TabbedPage itemId="inventory" content={INVENTORY_TABS} />;
 export const InventoryMinimumsPage = () => <InventoryMinimums />;
 export const MonthEndInventoryPage = () => <MonthEndInventory />;
 export const AbsencesPage = () => <><CongesManager /><HolidayEntryManager /></>;
@@ -113,6 +121,7 @@ export const PayRulesPage = () => <PayRulesReference />;
 export const TravelRulesPage = () => <TravelRulesManager />;
 export const NotesPage = () => <NotesPanel />;
 export const AccidentsPage = () => <AccidentRegister />;
+export const StatsPage = () => <FieldStats />;
 export const DownloadsPage = () => <DownloadsHub />;
 
 // ── Paie: Méthode (Messier / Référence) is a page-level choice kept in the URL ──
@@ -268,6 +277,9 @@ function TabbedPage({ itemId, content }) {
   const active = resolveTab(item, role, adminSections, requested);
   const nested = hasNestedTabs(item);
   const menuShown = useSidebarTabs();
+  // Configuration: the tab that holds a rate reminder shows the same badge as the menu entry.
+  const configTabs = useConfigTabBadges();
+  const tabBadge = (key) => (itemId === "v3-config" && isManagerRole(role) ? configTabs[key] || 0 : 0);
 
   // Put the tab actually shown in the URL (replace: Back does not step through the correction).
   useEffect(() => {
@@ -305,6 +317,7 @@ function TabbedPage({ itemId, content }) {
                   onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) event.preventDefault(); }}
                 >
                   {t(tabItem.labelKey)}
+                  {tabBadge(tabItem.key) > 0 && <Badge variant="destructive" className="ms-1.5 px-1.5">{tabBadge(tabItem.key)}</Badge>}
                 </Link>
               </TabsTrigger>
             );

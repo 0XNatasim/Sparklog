@@ -6,6 +6,7 @@
 
 import { formatHM } from "./time";
 import { hourlyLinesVacation } from "./payroll-closing";
+import { fixedPremiumOf, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
 const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -68,6 +69,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const phoneReimb = n(reimb?.phone);
   const storageReimb = n(reimb?.storage);
   const otherReimb = n(reimb?.other);
+  const mealsReimb = n(reimb?.meals);
   const expenseReimb = n(reimb?.expense);
 
   // ── Gross-up presentation (matches the CCQ stub) ──
@@ -77,22 +79,39 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const withheld = statutory + pension + medicTotal + union + prel + caisse;
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues;
-  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + otherReimb + expenseReimb;
+  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + mealsReimb + otherReimb + expenseReimb;
 
   const gainsRRQ = pay.rrqExempt ? 0 : cash + vac + imposable; // not contributing to the RRQ
   const gainsRQAP = cash + vac;
   const gainsAE = pay.eiExempt ? 0 : gainsRQAP; // not insurable for EI (> 40 % of the voting shares)
 
+  // A week split by sector (pay.sectors): the base-rate lines once per sector, at the rate of that sector.
+  const bySector = pay.fixedPay ? [] : sectorBaseLines(pay.sectors);
+  const baseGains = bySector.length
+    ? bySector.flatMap((l) => {
+      const tag = ` — ${SECTOR_LINE_LABEL[l.sector] || l.sector}`;
+      return [
+        { label: `Salaire régulier fixe${tag}`, unit: l.regularHours, taux: l.rate, montant: l.regularBase },
+        l.ot150Hours ? { label: `Temps et demi${tag}`, unit: l.ot150Hours, taux: l.rate * 1.5, montant: l.ot150 } : null,
+        l.ot200Hours ? { label: `Temps double${tag}`, unit: l.ot200Hours, taux: l.rate * 2, montant: l.ot200 } : null,
+        l.returnNbHours ? { label: `Temps de retour (sans avantages)${tag}`, unit: l.returnNbHours, taux: l.rate, montant: l.returnNoBenefit } : null,
+      ];
+    })
+    : [
+      { label: "Salaire régulier fixe", unit: regHrs, taux: base, montant: regHrs * base },
+      { label: "Temps et demi", unit: n(pay.ot150Hours), taux: base * 1.5, montant: n(pay.ot150Hours) * base * 1.5 },
+      { label: "Temps double", unit: n(pay.ot200Hours), taux: base * 2, montant: n(pay.ot200Hours) * base * 2 },
+    ];
   const gains = [
-    { label: "Salaire régulier fixe", unit: regHrs, taux: base, montant: regHrs * base },
-    { label: "Temps et demi", unit: n(pay.ot150Hours), taux: base * 1.5, montant: n(pay.ot150Hours) * base * 1.5 },
-    { label: "Temps double", unit: n(pay.ot200Hours), taux: base * 2, montant: n(pay.ot200Hours) * base * 2 },
+    ...baseGains,
     prem ? { label: "Prime chef d'équipe", unit: regHrs, taux: prem, montant: regHrs * prem } : null,
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
+    fixedPremiumOf(pay) && n(pay.baseOnlyHours) ? { label: "Prime chef d'équipe (paie fixe)", unit: n(pay.baseOnlyHours), taux: fixedPremiumOf(pay), montant: n(pay.baseOnlyHours) * fixedPremiumOf(pay) } : null,
     safety ? { label: "Équipement de sécurité", unit: hours, taux: safety / (hours || 1), montant: safety } : null,
     kmReimb ? { label: "Indemnité KM (utilisation véhicule)", unit: pay.km, unitKind: "km", taux: pay.kmRate, montant: kmReimb } : null,
     phoneReimb ? { label: "Remboursement données cellulaire", unit: "", taux: "", montant: phoneReimb } : null,
     storageReimb ? { label: "Entreposage", unit: "", taux: "", montant: storageReimb } : null,
+    mealsReimb ? { label: "Repas (souper)", unit: mealsReimb / 30 === Math.round(mealsReimb / 30) ? mealsReimb / 30 : "", taux: mealsReimb / 30 === Math.round(mealsReimb / 30) ? 30 : "", montant: mealsReimb } : null,
     otherReimb ? { label: "Autre revenu non imposable", unit: "", taux: "", montant: otherReimb } : null,
     expenseReimb ? { label: "Remboursement de dépenses", unit: "", taux: "", montant: expenseReimb } : null,
     n(pay.taxableBenefit) ? { label: "Autre avantage imposable", unit: "", taux: "", montant: n(pay.taxableBenefit) } : null,
@@ -134,7 +153,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
 
   return {
     gains, sommaire, groupLabel, rulesTag,
-    grossUp, totalRetenues, net, netPlusReimb, kmReimb, phoneReimb, storageReimb, otherReimb,
+    grossUp, totalRetenues, net, netPlusReimb, kmReimb, phoneReimb, storageReimb, mealsReimb, otherReimb,
   };
 }
 
@@ -224,7 +243,7 @@ export function stubSheetHtml({ model, hdr, employee, frequency, official = fals
       <div><div class="lbl">Paie nette</div><div class="val">${money(model.net)}</div></div>
     </div>
     <div class="paid">
-      <span class="paid-detail">Paie nette ${money(model.net)}${model.kmReimb > 0 ? ` + Indemnité KM ${money(model.kmReimb)}` : ""}${model.phoneReimb > 0 ? ` + Données cellulaire ${money(model.phoneReimb)}` : ""}${model.storageReimb > 0 ? ` + Entreposage ${money(model.storageReimb)}` : ""}${model.otherReimb > 0 ? ` + Autre revenu ${money(model.otherReimb)}` : ""}</span>
+      <span class="paid-detail">Paie nette ${money(model.net)}${model.kmReimb > 0 ? ` + Indemnité KM ${money(model.kmReimb)}` : ""}${model.phoneReimb > 0 ? ` + Données cellulaire ${money(model.phoneReimb)}` : ""}${model.storageReimb > 0 ? ` + Entreposage ${money(model.storageReimb)}` : ""}${model.mealsReimb > 0 ? ` + Repas ${money(model.mealsReimb)}` : ""}${model.otherReimb > 0 ? ` + Autre revenu ${money(model.otherReimb)}` : ""}</span>
       <span class="paid-total">Paie nette + remboursements <b>${money(model.netPlusReimb)}</b></span>
     </div>
     <div class="cols">
