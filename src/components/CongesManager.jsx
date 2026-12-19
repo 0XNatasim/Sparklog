@@ -18,6 +18,7 @@ import { printOvertime } from "@/lib/overtime-export";
 import { buildXlsx } from "@/lib/xlsx-write";
 import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
 
+const ALL_EMPLOYEES = "__all__";
 const hm = (value) => (value ? String(value).slice(0, 5) : "");
 
 // Inline editor for one history row. Keeps the row's kind (days / hours / recurring) and
@@ -309,6 +310,8 @@ export default function CongesManager() {
 
   const nameById = useMemo(() => new Map(employees.map((e) => [e.id, displayName(e, e.id)])), [employees]);
   const selectedRows = useMemo(() => rows.filter((r) => r.user_id === selectedId), [rows, selectedId]);
+  // « Tous les employés » = every active (not paused) account of the list, e.g. a day nobody worked.
+  const activeIds = useMemo(() => employees.filter((e) => !e.is_paused).map((e) => e.id), [employees]);
 
   const history = useMemo(
     () => rows.filter((r) => (filterEmp === "all" || r.user_id === filterEmp) && (filterCat === "all" || r.category === filterCat)),
@@ -351,12 +354,15 @@ export default function CongesManager() {
               className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
             >
               <option value="">{t("conges.employeePlaceholder")}</option>
+              <option value={ALL_EMPLOYEES}>{t("conges.allActiveEmployees", { count: activeIds.length })}</option>
               {employees.map((e) => <option key={e.id} value={e.id}>{displayName(e, e.id)}{e.is_paused ? ` — ${t("employees.paused")}` : ""}</option>)}
             </select>
           </label>
           {selectedId ? (
             <div className="rounded-lg border p-3">
-              <TimeOffControls employeeId={selectedId} rows={selectedRows} onChanged={loadRows} />
+              {selectedId === ALL_EMPLOYEES
+                ? <TimeOffControls employeeIds={activeIds} onChanged={loadRows} />
+                : <TimeOffControls employeeId={selectedId} rows={selectedRows} onChanged={loadRows} />}
             </div>
           ) : (
             <p className="flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-4 w-4" />{t("conges.selectPrompt")}</p>

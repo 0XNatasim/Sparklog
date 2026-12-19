@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.444)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.446)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,10 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.446 (technique).** Libellé de la mise à pied (demande du 2026-12-19 : « je ne trouve pas manque de travail pour la mise à pied »). `employees.status.mise_a_pied` = « Manque de travail / mise à pied (code A) » (EN « Shortage of work / layoff (code A) ») ; valeur `mise_a_pied`, code A du RE et mise en pause inchangés. Aucune migration.
+
+**V2.4.445 (technique).** Absence pour tous les employés (demande du 2026-12-18 : « personne n'a travaillé jeudi vendredi, j'ai plein d'alertes »). `CongesManager.jsx` : option `__all__` (`conges.allActiveEmployees`, nombre d'actifs) dans le sélecteur d'ajout = tous les profils de la liste non en pause (`activeIds`, propriétaire déjà exclu) ; `TimeOffControls.jsx` : prop `employeeIds` (une seule insertion `employee_time_off` de N lignes avec le même contenu, après `timeOff.addAllConfirm` ; ni liste des entrées ni note de suivi dans ce mode, texte `timeOff.addAllHint`). Chaque ligne reste modifiable / supprimable une à une dans l'historique. Aucune migration (RLS de `employee_time_off` inchangée). Test : `CongesManager.test.jsx`.
 
 **V2.4.444 (technique).** OT de 0 minute chez le client (demande du 2026-12-18 : un appel de service avec Arrivée = Fin alors qu'un thermostat a été changé). `job-anomalies.js` : `routeChecks` ajoute l'anomalie `zero_on_site` (`ot`, `arrivee`) quand l'Arrivée égale la Fin (après le passage de minuit), pour tout OT ; `RED_ANOMALIES` / `isRedAnomaly` : ligne rouge (bordure + fond) dans `TodoInbox` (au lieu de l'orange) et pastille rouge dans l'encadré de `ManagerDashboard` ; texte `manager.anomalies.zero_on_site`. Reprise par la confirmation d'approbation et la cloche (`alert-feed.js`) comme les autres alertes. Aucune migration, aucune fonction Edge. Test : `job-anomalies.test.js`. **Même version (demande du 2026-12-18 « fais 1 2 4 5 et 3 à 15 min »)** : `routeChecks` ajoute `short_on_site` (OT de client, 0 < Fin − Arrivée < `minOnSiteMinutes` = 15), `return_km_no_time` (`km_retour` > 0, `return_time_minutes` = 0), `return_time_no_km` (l'inverse), `return_speed` (`km_retour` ÷ minutes de retour > `maxSpeedKmh`) ; `km_no_route` dès `kmNoRouteKm` = 5 km (avant 20). Tous orange. Comptes lus en base (11 oct. → 18 déc., 7 885 fiches) : 44 / 8 / 16 / ~70 de plus pour KM sans route ; moins de 15 min non compté au seuil final (25 fiches de 1 à 4 min, 38 de 5 à 9 min). Textes `manager.anomalies.*`.
 
