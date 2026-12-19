@@ -46,6 +46,7 @@ Roles are stored lowercase in `profiles.role`:
 - See manager announcements from a **bell icon** in the header: the dropdown lists the latest announcements (unread highlighted, with a count badge); tapping one simply re-opens that notification (no notifications page) and marks it as read. Announcements can carry several photos and PDFs, show « Modifié le … » when a manager edited them, and disappear when withdrawn before being read.
 - Complete first-login work-region and union-association onboarding.
 - View manager-enabled company forms from the Profile page.
+- Enter expense claims with 1–5 receipts (photo or PDF) from Profile › My expenses, when a manager enabled it for them; approved claims are paid back on the next pay stub (non-taxable « Remboursement de dépenses »).
 - New profiles default to `compagnon`, CCQ schedule `C3` (general daytime work), a
   `$0.65/km` mileage rate, and a `$7/week` cell-data reimbursement; managers can
   adjust these values per employee.
@@ -58,7 +59,7 @@ page has its own URL (`#/manager/…`, the active tab in `?tab=`) and only the p
 
 | Group | Entries [tabs] |
 |---|---|
-| **Today** (open) | To do [To approve · Receipts & proofs · OCR] · Live crew · Notes [My notes · Foreman] |
+| **Today** (open) | To do [To approve · Receipts & proofs · OCR · Expenses] · Live crew · Notes [My notes · Foreman] |
 | **Time** | Timesheets [Timesheets · Unlock a day · Days without entry] |
 | **Payroll** (open) | Weekly payroll · Payroll history [Pay stubs · DAS · Record of employment · Detailed calculation] |
 | **Team** | Employees [Employees · Absences · Warehouses · Zones · Groups] · Statistics · Inventory [Stock · Installed devices · Comparison] · Accident register · Communications |

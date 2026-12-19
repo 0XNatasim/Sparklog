@@ -147,7 +147,7 @@ export function congesOverWeeks({ profile, jobs, holidayDates = [], rounding = n
 // Non-negative amount in whole cents (a bad value = 0).
 const roundCents = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 
-export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null, mealsAmount = 0 }) {
+export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null, mealsAmount = 0, expenses = null }) {
   // Pay-week date used to pick the dated union-dues rule. Explicit wins; else the
   // earliest job_date in the set (any day of a CCQ week resolves the same rule window).
   const payWeekDate = weekDate || (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null) || undefined;
@@ -183,7 +183,10 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   }
   // A bounded fixed pay (fixedPayEnd) only replaces the weeks of its period; the other weeks are paid from the jobs.
   const fixedHours = !payWeekDate || isFixedPayWeek(taxProfile, fixedPayWeekEndOf(payWeekDate)) ? fixedWeeklyHours(taxProfile) : 0;
-  if (fixedHours) return computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount });
+  // Approved expense claims paid back on this talon (comptes de dépenses): non-taxable, added to what is deposited.
+  const expense = roundCents(expenses?.total);
+  const expenseIds = expense > 0 ? [...(expenses?.ids || [])] : [];
+  if (fixedHours) return { ...computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount, expense }), expenseIds };
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60, returnNbHours = retNb / 60;
 
   const pay = {
@@ -259,11 +262,11 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   // Approved supper claims of the week (meal_claims, convention 20.07): non-taxable, paid on the talon's « Autre revenu »
   // like the employer's payroll software (owner request 2026-12-18). Never in the gross, the insurable earnings or the taxes.
   const meals = roundCents(mealsAmount);
-  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, safety, total: kmReimb + phoneReimb + storageReimb + meals + safety };
+  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, expense, safety, total: kmReimb + phoneReimb + storageReimb + meals + expense + safety };
 
   const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo), split);
 
-  return { result, ccqAmounts, reimb, pay, hours: { regularHours, ot150Hours, ot200Hours, returnNbHours, totalKm, totalHours } };
+  return { result, ccqAmounts, reimb, pay, expenseIds, hours: { regularHours, ot150Hours, ot200Hours, returnNbHours, totalKm, totalHours } };
 }
 
 // A week split by sector is always « à réviser » (draft rules, ADR 0001), with the open points of the spec.
@@ -315,7 +318,7 @@ function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDu
 // A team leader's premium (profile.team_leader_premium, the one outside the CCQ) is paid on the fixed hours too,
 // on a second « Régulier à taux horaire » line: the real stubs of the fixed weeks of December 2026 and January 2027
 // print 40,00 × 50,79 = 2 031,60 and 40,00 × 4,06 = 162,40, taxable 2 194,00.
-function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount = 0 }) {
+function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount = 0, expense = 0 }) {
   const base = Number(profile?.hourly_rate) || 0;
   const fixedPremium = Number(profile?.team_leader_premium) || 0;
   const pay = {
@@ -330,7 +333,7 @@ function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includeP
   const phoneReimb = includePhone ? weeklyPhoneAmount(profile) : 0;
   const storageReimb = includeStorage ? weeklyStorageAmount(profile) : 0;
   const meals = roundCents(mealsAmount);
-  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, safety: 0, total: kmReimb + phoneReimb + storageReimb + meals };
+  const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, expense, safety: 0, total: kmReimb + phoneReimb + storageReimb + meals + expense };
   const result = runEngine({ frequency, employer, taxProfile, earnings, opening, payWeekDate });
   return {
     result, ccqAmounts: null, reimb, pay, fixedPay: true,
