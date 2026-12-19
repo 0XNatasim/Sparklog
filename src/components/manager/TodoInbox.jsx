@@ -349,6 +349,31 @@ export default function TodoInbox() {
     });
   }
 
+  // Accept every pending receipt and supper of the « Reçus en attente » card at once (one confirmation, one RPC per claim,
+  // in order; stops at the first refusal and keeps what was already accepted).
+  async function acceptAllOrphans() {
+    const claims = inbox?.orphanClaims || [];
+    if (claims.length === 0) return;
+    const total = claims.reduce((sum, claim) => sum + (Number(claim.amount) || 0), 0);
+    const ok = await confirm(t("todo.confirm.acceptAllClaims", { count: claims.length, amount: money(total) }));
+    if (!ok) return;
+    await run("orphans:all", async () => {
+      let done = 0;
+      for (const claim of claims) {
+        const { error } = claim.kind === "meal"
+          ? await withRetry(() => supabase.rpc("review_meal_claim", { p_claim_id: claim.id, p_decision: "approved", p_payroll_treatment: "expense_reimbursement" }), 12000)
+          : await withRetry(() => supabase.rpc("review_parking_claim", { p_job_id: claim.job_id, p_decision: "approved" }), 12000);
+        if (error) {
+          setInfo(t("todo.toast.claimsAccepted", { count: done }));
+          throw error;
+        }
+        done += 1;
+        setBusy(`orphans:all:${done}`);
+      }
+      setInfo(t("todo.toast.claimsAccepted", { count: done }));
+    });
+  }
+
   const parkingLabel = (receipt) => {
     const count = parkingReceiptPaths(receipt).length;
     return count > 1
@@ -609,7 +634,14 @@ export default function TodoInbox() {
 
           {inbox && inbox.orphanClaims.length > 0 && (
             <Card><CardContent className="space-y-2 p-4">
-              <h3 className="text-sm font-semibold">{t("todo.orphanTitle")}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t("todo.orphanTitle")}</h3>
+                <Button type="button" size="sm" disabled={Boolean(busy)} onClick={acceptAllOrphans}>
+                  {String(busy).startsWith("orphans:all")
+                    ? t("todo.acceptingAllClaims", { done: Number(String(busy).split(":")[2] || 0), total: inbox.orphanClaims.length })
+                    : t("todo.acceptAllClaims", { count: inbox.orphanClaims.length })}
+                </Button>
+              </div>
               {inbox.orphanClaims.map((claim) => (
                 <div key={`${claim.kind}:${claim.id || claim.job_id}`} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm first:border-t-0 first:pt-0">
                   <span><b>{nameOf(claim.user_id)}</b> · {dayjs(claim.job_date).format("ddd D MMM")}</span>

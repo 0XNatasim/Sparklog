@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.446)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.447)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.447 (technique).** Tout accepter les reçus en attente (demande du 2026-12-18 : « un bouton pour tout approuver les reçus stationnement, souper »). `TodoInbox.jsx` : `acceptAllOrphans` (bouton `todo.acceptAllClaims` dans l'en-tête de la carte `todo.orphanTitle`, confirmation `todo.confirm.acceptAllClaims` avec nombre et total) appelle, dans l'ordre de la liste, `review_meal_claim` (`approved`, `expense_reimbursement`, comme `reviewMeal`) ou `review_parking_claim` (`approved`) ; progression `todo.acceptingAllClaims` ; arrêt au premier refus (ce qui est accepté le reste), message `todo.toast.claimsAccepted`. Les reçus joints à une journée de la liste ne sont pas touchés. Aucune migration, aucune fonction Edge.
 
 **V2.4.446 (technique).** Libellé de la mise à pied (demande du 2026-12-19 : « je ne trouve pas manque de travail pour la mise à pied »). `employees.status.mise_a_pied` = « Manque de travail / mise à pied (code A) » (EN « Shortage of work / layoff (code A) ») ; valeur `mise_a_pied`, code A du RE et mise en pause inchangés. Aucune migration.
 
