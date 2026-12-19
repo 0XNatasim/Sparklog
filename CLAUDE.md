@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.447)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.448)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.448 (technique).** Pastille sur l'onglet du rappel (question du 2026-12-19 : « pourquoi l'onglet Configuration a 2 notifications ? je ne vois pas dans quel sous-menu »). `payroll-rates.js` : `configTabBadges(changements, barème manquant)` = `{ "payroll-rates": n, "statutory-rates": 0 | 1 }` et `useConfigTabBadges` ; `ManagerLayout` : la pastille de `v3-config` = somme de ces deux, et `SidebarNav` reçoit `tabBadges` (pastille sur l'onglet enfant, menu latéral et tiroir du téléphone) ; `TabbedPage` (`ManagerPages.jsx`) : même pastille dans la rangée d'onglets de Configuration. Gestionnaires / propriétaire seulement (`isManagerRole`). Aucune migration. Test : `statutory-fields.test.js`.
 
 **V2.4.447 (technique).** Tout accepter les reçus en attente (demande du 2026-12-18 : « un bouton pour tout approuver les reçus stationnement, souper »). `TodoInbox.jsx` : `acceptAllOrphans` (bouton `todo.acceptAllClaims` dans l'en-tête de la carte `todo.orphanTitle`, confirmation `todo.confirm.acceptAllClaims` avec nombre et total) appelle, dans l'ordre de la liste, `review_meal_claim` (`approved`, `expense_reimbursement`, comme `reviewMeal`) ou `review_parking_claim` (`approved`) ; progression `todo.acceptingAllClaims` ; arrêt au premier refus (ce qui est accepté le reste), message `todo.toast.claimsAccepted`. Les reçus joints à une journée de la liste ne sont pas touchés. Aucune migration, aucune fonction Edge.
 

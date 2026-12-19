@@ -2,7 +2,7 @@
 
 SparkLog is a bilingual, mobile-first time-tracking application for Québec electrical contractors. Employees record daily jobs and supporting evidence; managers review work, manage employee settings, approve time sheets, and prepare CCQ-oriented weekly exports.
 
-> **Documentation current as of V2.4.447 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
+> **Documentation current as of V2.4.448 (2026-12-18).** `README.md`, `NOOB.md` (plain-language to-do list) and
 > `CLAUDE.md` (detailed tracker) are updated together in every version; `src/lib/docs-sync.test.js` fails when one
 > of them does not name the current `APP_VERSION`. NOOB.md and CLAUDE.md list **open items only** (V2.4.195 removed
 > every finished entry; the history is in Git); this README describes what the app does.
@@ -53,6 +53,7 @@ Roles are stored lowercase in `profiles.role`:
 
 ### Managers
 
+- **V2.4.448 — Badge on the Configuration tab.** The red number on Configuration is also shown on the tab that holds the reminder (« Taux et barèmes » for a rate that changes within 4 weeks, « Barèmes annuels » for a missing yearly scale), in the side menu and in the tab row.
 - **V2.4.447 — Accept all pending receipts.** In À traiter, the « Reçus en attente » card has « Tout accepter (n) »: after one confirmation (count and total), every pending parking receipt and supper of the card is accepted, one after the other.
 - **V2.4.446 — Layoff reason easier to find.** In the employee card, « Embauche / départ » now reads « Manque de travail / mise à pied (code A) » (it was « Mis à pied (code A) »), the same ROE code A as before.
 - **V2.4.445 — Absence for all employees at once.** In Équipe › Absences, « Ajouter une absence » now offers « Tous les employés » in the employee list: the same absence (days, hours or weekly rule) is added to every active employee in one step (paused accounts left out), e.g. days nobody worked, so the missing-day alerts stop.

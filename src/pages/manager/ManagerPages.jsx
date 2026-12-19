@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 import { MANAGER_NAV_ITEMS, firstAllowedPath, hasNestedTabs, legacySectionTarget, oldPathTarget, resolveTab, tabAlias, visibleTabs } from "@/lib/manager-nav";
 import { useSidebarTabs } from "@/components/manager/nav-context";
 import { lazyPanel } from "@/components/lazy-panel";
+import { Badge } from "@/components/ui/badge";
+import { isManagerRole } from "@/lib/roles";
+import { useConfigTabBadges } from "@/lib/payroll-rates";
 
 // Each page loads on first visit, so employees never download manager code and a
 // manager only fetches the pages they open (each shows its own fallback meanwhile).
@@ -273,6 +276,9 @@ function TabbedPage({ itemId, content }) {
   const active = resolveTab(item, role, adminSections, requested);
   const nested = hasNestedTabs(item);
   const menuShown = useSidebarTabs();
+  // Configuration: the tab that holds a rate reminder shows the same badge as the menu entry.
+  const configTabs = useConfigTabBadges();
+  const tabBadge = (key) => (itemId === "v3-config" && isManagerRole(role) ? configTabs[key] || 0 : 0);
 
   // Put the tab actually shown in the URL (replace: Back does not step through the correction).
   useEffect(() => {
@@ -310,6 +316,7 @@ function TabbedPage({ itemId, content }) {
                   onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) event.preventDefault(); }}
                 >
                   {t(tabItem.labelKey)}
+                  {tabBadge(tabItem.key) > 0 && <Badge variant="destructive" className="ms-1.5 px-1.5">{tabBadge(tabItem.key)}</Badge>}
                 </Link>
               </TabsTrigger>
             );

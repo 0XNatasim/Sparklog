@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/supabaseClient";
 import { withTimeout } from "@/lib/utils";
 import { companyDate } from "@/lib/company-time";
@@ -187,4 +187,16 @@ export function useMissingScaleAlert() {
     return () => window.removeEventListener(PAYROLL_RATES_EVENT, refresh);
   }, []);
   return alert;
+}
+
+// Badge of each Configuration tab: « Taux et barèmes » counts the rate changes, « Barèmes annuels » the
+// missing scale. Their sum is the Configuration badge, so the tab that holds the notice is easy to find.
+export function configTabBadges(rateChanges, missingScale) {
+  return { "payroll-rates": rateChanges?.length || 0, "statutory-rates": missingScale ? 1 : 0 };
+}
+
+export function useConfigTabBadges() {
+  const changes = usePayrollRateAlerts();
+  const missing = useMissingScaleAlert();
+  return useMemo(() => configTabBadges(changes, missing), [changes, missing]);
 }

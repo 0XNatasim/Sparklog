@@ -32,7 +32,7 @@ import UpdateBanner from "@/components/UpdateBanner";
 import MinuteEditBanner from "@/components/manager/MinuteEditBanner";
 import PushPrompt from "@/components/PushPrompt";
 import { PanelLoading } from "@/components/LazyLoading";
-import { useMissingScaleAlert, usePayrollRateAlerts, usePayrollRatesReady } from "@/lib/payroll-rates";
+import { useConfigTabBadges, usePayrollRatesReady } from "@/lib/payroll-rates";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const COMPANY_NAME = "Messier Connexion";
@@ -82,7 +82,7 @@ function storeFlag(key, on) {
 
 // Red count on a menu entry: jobs to approve on À traiter, open negative-stock notices on Inventaire,
 // new sign-ups waiting for activation on Équipe › Employés, due reminders on Notes.
-function SidebarNav({ groups, collapsed, activePath, onNavigate, badges }) {
+function SidebarNav({ groups, collapsed, activePath, onNavigate, badges, tabBadges }) {
   const t = useT();
   const { role, adminSections } = useAuth();
   const [searchParams] = useSearchParams();
@@ -189,6 +189,9 @@ function SidebarNav({ groups, collapsed, activePath, onNavigate, badges }) {
                             >
                               <ChildIcon className="h-3.5 w-3.5 shrink-0" />
                               {!collapsed && <span className="break-words">{childLabel}</span>}
+                              {tabBadges?.[item.id]?.[child.key] > 0 && (
+                                <Badge variant="destructive" className={cn("ms-auto", collapsed && "ms-0 px-1.5")}>{tabBadges[item.id][child.key]}</Badge>
+                              )}
                             </Link>
                           </li>
                         );
@@ -281,8 +284,8 @@ export default function ManagerLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Owner-edited payroll rates (0130) are installed before the first page computes anything.
   const payrollRatesReady = usePayrollRatesReady();
-  const missingScale = useMissingScaleAlert();
-  const rateChangeCount = usePayrollRateAlerts().length + (missingScale ? 1 : 0);
+  const configTabs = useConfigTabBadges();
+  const rateChangeCount = Object.values(configTabs).reduce((sum, n) => sum + n, 0);
   const [inventoryNegatives, setInventoryNegatives] = useState(0);
   const [pendingSignups, setPendingSignups] = useState(0);
   const [dueNotes, setDueNotes] = useState(0);
@@ -296,6 +299,8 @@ export default function ManagerLayout() {
     // A known payroll-rate change starts within 4 weeks (Configuration › Taux).
     "v3-config": isManagerRole(role) ? rateChangeCount : 0,
   }), [rateChangeCount, inventoryNegatives, pendingSignups, dueNotes, repliedNotes, todoCount, role]);
+  // The same counts on the tab that holds the notice (sidebar children of Configuration).
+  const tabBadges = useMemo(() => ({ "v3-config": isManagerRole(role) ? configTabs : {} }), [configTabs, role]);
 
   const activePath = location.pathname.replace(/^\/manager\/?/, "").replace(/\/+$/, "");
   const current = findNavItem(activePath);
@@ -468,7 +473,7 @@ export default function ManagerLayout() {
               {collapsed ? "S" : <>SparkLog<span className="font-mono text-xs font-normal text-muted-foreground">V{APP_VERSION}</span></>}
             </Link>
           </div>
-          <SidebarNav groups={groups} collapsed={collapsed} activePath={activePath} badges={badges} />
+          <SidebarNav groups={groups} collapsed={collapsed} activePath={activePath} badges={badges} tabBadges={tabBadges} />
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -495,6 +500,7 @@ export default function ManagerLayout() {
                 collapsed={false}
                 activePath={activePath}
                 badges={badges}
+                tabBadges={tabBadges}
                 onNavigate={() => setDrawerOpen(false)}
               />
             </div>
