@@ -126,7 +126,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 ---
 
-## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.447)
+## 6. À faire / à préciser (mis à jour 2026-12-18, V2.4.449)
 
 > Version vulgarisée, point par point : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
@@ -138,6 +138,8 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 Liste unique des points ouverts. Ce qui est fait est retiré (historique Git) ; ici, ce qu'il reste à **fournir**,
 à **trancher** ou à **coder**, par priorité.
+
+**V2.4.449 (technique).** Soupers sur le talon (demande du 2026-12-18, comparaison avec les cumuls de l'employeur : son logiciel met 30 $ par souper dans « Autres revenus », non imposable, gains assurables inchangés ; stationnement exclu pour l'instant). `src/lib/week-meals.js` : `PAID_MEAL_STATUSES` = `approved` seulement, `mealsByUser`, `mealsByUserAndWeek` (clé `user|samedi`), `loadWeekMeals` (échec = erreur, jamais un souper oublié en silence). `computeEmployeeWeekTalon({ mealsAmount })` (paie fixe aussi) → `reimb.meals` (dans `reimb.total`) ; `payTotals` (`extraReimb`), `buildClosing` (`otherIncome` += repas), `paystub.js` (ligne « Repas (souper) », `mealsReimb`), `calcul-talon.js` (ligne « Repas (souper) »). Lu par `PayrollWeek.jsx` (soupers de la semaine) et `TalonTab.jsx` (aperçus et impression de groupe) ; pas par Coûts (`employer-cost.js` compte déjà les soupers à part), DAS (non imposable) ni Calcul. Une semaine déjà comptabilisée garde son talon figé. Aucune migration, aucune fonction Edge. Test : `week-meals.test.js`.
 
 **V2.4.447 (technique).** Tout accepter les reçus en attente (demande du 2026-12-18 : « un bouton pour tout approuver les reçus stationnement, souper »). `TodoInbox.jsx` : `acceptAllOrphans` (bouton `todo.acceptAllClaims` dans l'en-tête de la carte `todo.orphanTitle`, confirmation `todo.confirm.acceptAllClaims` avec nombre et total) appelle, dans l'ordre de la liste, `review_meal_claim` (`approved`, `expense_reimbursement`, comme `reviewMeal`) ou `review_parking_claim` (`approved`) ; progression `todo.acceptingAllClaims` ; arrêt au premier refus (ce qui est accepté le reste), message `todo.toast.claimsAccepted`. Les reçus joints à une journée de la liste ne sont pas touchés. Aucune migration, aucune fonction Edge.
 
