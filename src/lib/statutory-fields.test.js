@@ -50,3 +50,12 @@ describe("statutory scale fields", () => {
     expect(missingScaleAlert("2027-01-05", [2026])).toEqual({ year: 2027, daysLeft: 0, stage: 1 });
   });
 });
+
+import { configTabBadges } from "./payroll-rates.js";
+
+describe("configTabBadges", () => {
+  it("puts each reminder on the tab that shows it", () => {
+    expect(configTabBadges([{ key: "a" }, { key: "b" }], null)).toEqual({ "payroll-rates": 2, "statutory-rates": 0 });
+    expect(configTabBadges([], { year: 2028 })).toEqual({ "payroll-rates": 0, "statutory-rates": 1 });
+  });
+});
