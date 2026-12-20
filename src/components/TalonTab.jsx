@@ -172,7 +172,7 @@ export default function TalonTab({ messier = false }) {
       const talon = computeEmployeeWeekTalon({ profile, jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
       // Reference is assigned at comptabilisation only; blank for an aperçu.
       const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);
-      const reference = formatTalonRef(ledgerRow?.talon_seq);
+      const reference = formatTalonRef(ledgerRow?.talon_seq, week.key);
       // An aperçu prints in the employer's layout, like a kept talon (nothing to approve yet).
       if (!ledgerRow) {
         const data = liveCalculTalon({ talon, opening, employee: profile, week, reference });
@@ -225,7 +225,7 @@ export default function TalonTab({ messier = false }) {
         const opening = openingFor(profile.id, week.start);
         const talon = computeEmployeeWeekTalon({ profile, jobs: st.jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
         const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);
-        const data = liveCalculTalon({ talon, opening, employee: profile, week, reference: formatTalonRef(ledgerRow?.talon_seq) });
+        const data = liveCalculTalon({ talon, opening, employee: profile, week, reference: formatTalonRef(ledgerRow?.talon_seq, week.key) });
         if (!data) continue;
         // A comptabilisé week without a kept talon (before V2.4.3xx) is no aperçu: no « Aperçu » note.
         items.push({ kind: "kept", data: ledgerRow ? { ...data, header: { ...data.header, preview: false } } : data });

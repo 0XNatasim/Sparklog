@@ -178,7 +178,7 @@ export default function PayrollWeek({ messier = false }) {
       const kept = data.keptByUser.get(row.profile.id);
       if (row.state === "posted" && kept) { items.push({ kind: "kept", data: kept }); continue; }
       if (!row.talon || (row.state !== "posted" && row.state !== "ready")) continue;
-      const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq) });
+      const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq, weekEnd) });
       if (!live) continue;
       items.push({ kind: "kept", data: row.state === "posted" ? { ...live, header: { ...live.header, preview: false } } : live });
     }
@@ -415,7 +415,7 @@ export default function PayrollWeek({ messier = false }) {
                         <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_STYLE[row.state])}>
                           {t(`payWeek.state.${row.state}`, { week: row.earlierUnposted[0] ? ccqWeekNumber(dayjs(row.earlierUnposted[0])) : "" })}
                         </span>
-                        {row.posted?.talon_seq && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{formatTalonRef(row.posted.talon_seq)}</span>}
+                        {row.posted?.talon_seq && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{formatTalonRef(row.posted.talon_seq, weekEnd)}</span>}
                         {(row.noOpening || row.noTaxProfile) && (row.state === "ready" || row.state === "posted") && (
                           <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                             <AlertTriangle className="h-3 w-3 text-warning" />

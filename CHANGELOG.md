@@ -18,8 +18,12 @@ talon en haut, l'avis de dépôt **NON-NÉGOCIABLE** au milieu (adresse de l'emp
 l'employé), puis le même talon en bas. L'en-tête est sur quatre lignes comme chez Dynacom, avec les **gains imposables
 fédéral et provincial** et la **licence RBQ**, et le Sommaire est sur deux paires de colonnes. Ça vaut pour les talons
 comptabilisés, les aperçus et « tous les talons » de la semaine. Les heures restent en h:mm (ton choix de V2.4.453).
+**Semaines :** la semaine 1 est maintenant celle de la première paie de l'année (le premier jeudi), comme les
+périodes de paie du fédéral. La semaine du 20 au 26 décembre (payée le 31 décembre) est la semaine 53 de 2026, et celle
+du 27 décembre au 2 janvier (payée le 7 janvier) est la semaine 1 de 2027. Rien ne change pour les autres semaines
+de 2026. **Numéros de talon :** à partir de la semaine 1 de 2027, ils repartent à **D0001-0001**. Le D0001 augmente de 1
+chaque semaine, et le -0001 donne le rang du talon dans la semaine, par numéro d'employé. Les talons de 2026 gardent leur numéro.
 **À faire : appliquer la migration 0191, puis remplir l'adresse, le téléphone et la licence RBQ dans Paramètres › Paie.**
-La numérotation des semaines et des numéros D viendra dans une prochaine version.
 
 **Technique.** `legacy-talon-render.js` : nouvelle mise en page (talon, avis de dépôt, talon ; `chequeDate`), Sommaire
 lu en travers sur 6 colonnes, sans « $ ». `calculatePayroll` expose `taxable { federal, quebec }` (bases de la période) ;
@@ -28,7 +32,11 @@ provincial = base Québec, vérifié sur un vrai talon d'une semaine CCQ. `liveC
 forme qu'un talon gardé ; TalonTab et Paie de la semaine l'impriment au lieu de l'ancien modèle `paystub.js`. Migration
 0191 : `payroll_employer_settings.stub_address`, `stub_phone`, `rbq_number` (jamais dans le dépôt) ;
 `stubEmployerFromSettings` (paystub.js) ; champs dans Paramètres › Paie (affichés une fois la migration appliquée).
-Tests : `dynacom-layout.test.js`.
+Semaines : `ccqWeekInfo` (ccq-week.js) numérote par la date de paie (samedi + 5 jours, rang parmi les jeudis de
+l'année) ; `ccqYear` = année de paie. Référence : `formatTalonRef(seq, periodEnd)` et `talonRun` (employee-week.js,
+`TALON_RUN_START` = 2027-01-02) ; `nextTalonSeq` (payroll-week.js, PayrollEngineTester) numérote dans la semaine dès
+2027 ; `postPayrollWeek` comptabilise par numéro d'employé (`byEmployeeNumber`). Tests : `dynacom-layout.test.js`,
+`talon-ref.test.js`, `ccq-week.test.js`.
 
 ## V2.4.456 — 2026-12-20
 

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
+import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -499,8 +499,10 @@ export default function PayrollEngineTester({ messier = false }) {
     const { data: mine } = await supabase.from("payroll_period_ledger")
       .select("talon_seq").eq("user_id", selectedId).eq("period_end", periodEnd).maybeSingle();
     if (mine?.talon_seq) return mine.talon_seq;
-    const { data: top } = await supabase.from("payroll_period_ledger")
-      .select("talon_seq").not("talon_seq", "is", null).order("talon_seq", { ascending: false }).limit(1).maybeSingle();
+    // From week 1 of 2027 the number is the rank in the week (formatTalonRef), before it is global.
+    let query = supabase.from("payroll_period_ledger").select("talon_seq").not("talon_seq", "is", null);
+    if (talonRun(periodEnd)) query = query.eq("period_end", periodEnd);
+    const { data: top } = await query.order("talon_seq", { ascending: false }).limit(1).maybeSingle();
     return (top?.talon_seq || 0) + 1;
   }
 
@@ -546,7 +548,7 @@ export default function PayrollEngineTester({ messier = false }) {
       opening: calcCtx.ytdSnapshot, closing, result, ccq: ccqAmounts, reimb, pay: payOut,
       employee: employees.find((e) => e.id === selectedId) || {},
       week: { periodStart, periodEnd, weekNo: ccqWeekNumber(w.end) },
-      reference: formatTalonRef(talonSeq), payDate: payDateFor(w.end),
+      reference: formatTalonRef(talonSeq, periodEnd), payDate: payDateFor(w.end),
     });
     const error = await saveLedgerRow(closing, periodEnd, periodStart, talonSeq, importedTalon);
     if (error) { setSaveState({ status: "error", message: error.message }); return false; }
@@ -556,11 +558,11 @@ export default function PayrollEngineTester({ messier = false }) {
       return [...others, { periodEnd, periodStart, taxYear: payYearOfWeek(periodEnd), snapshot: closing }].sort((x, y) => (x.periodEnd < y.periodEnd ? -1 : 1));
     });
     setSeqByEnd((m) => ({ ...m, [periodEnd]: talonSeq }));
-    setTalonRef(formatTalonRef(talonSeq));
+    setTalonRef(formatTalonRef(talonSeq, periodEnd));
     setYtd(closing);
     setAsOfDate(periodEnd);
     setCalcCtx((s) => (s ? { ...s, posted: true } : s));
-    setSaveState({ status: "saved", message: t("payroll.postedRef", { date: periodEnd, ref: formatTalonRef(talonSeq) }) });
+    setSaveState({ status: "saved", message: t("payroll.postedRef", { date: periodEnd, ref: formatTalonRef(talonSeq, periodEnd) }) });
     return true;
   }
 
@@ -571,7 +573,7 @@ export default function PayrollEngineTester({ messier = false }) {
     setSelectedWeek(key);
     setResult(null); setCalcCtx(null); setPayEditable(false); // re-lock Paie on the new week
     setStartFromEnd(""); setWeekEndOverride("");
-    setTalonRef(formatTalonRef(seqByEnd[key])); // existing ref if this week is comptabilisé
+    setTalonRef(formatTalonRef(seqByEnd[key], key)); // existing ref if this week is comptabilisé
     if (!key) { setPay((s) => ({ ...s, sectors: null })); setYtd(seed); setAsOfDate(seedDate); return; }
     const w = weekOptions.find((o) => o.key === key);
     if (!w) return;
@@ -955,7 +957,7 @@ export default function PayrollEngineTester({ messier = false }) {
                   {[...ledger].sort((a, b) => (a.periodEnd < b.periodEnd ? 1 : -1)).map((r) => (
                     <option key={r.periodEnd} value={r.periodEnd}>
                       {r.periodStart ? `${dayjs(r.periodStart).format("DD MMM")} – ` : ""}{dayjs(r.periodEnd).format("DD MMM YYYY")}
-                      {seqByEnd[r.periodEnd] ? ` · ${formatTalonRef(seqByEnd[r.periodEnd])}` : ""}
+                      {seqByEnd[r.periodEnd] ? ` · ${formatTalonRef(seqByEnd[r.periodEnd], r.periodEnd)}` : ""}
                       {r.virtual ? ` · ${t("payroll.chain.virtual")}` : ""}
                     </option>
                   ))}

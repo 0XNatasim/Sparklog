@@ -2,7 +2,7 @@
 // The figures come from computeEmployeeWeekTalon — the same calculation as Talons, DAS and the
 // printable summary — and « Comptabiliser » writes exactly what Calcul's button writes
 // (closing snapshot, talon number, kept talon) to payroll_period_ledger.
-import { YTD_COLUMN_TO_KEY, YTD_CCQ_COLUMN_TO_KEY, formatTalonRef, snapshotFromRow } from "@/payroll/employee-week";
+import { YTD_COLUMN_TO_KEY, YTD_CCQ_COLUMN_TO_KEY, formatTalonRef, snapshotFromRow, talonRun } from "@/payroll/employee-week";
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { buildCalculTalon } from "@/lib/calcul-talon";
 import { isFixedPayWeek, isPayrollEmployee } from "@/lib/fixed-pay";
@@ -191,7 +191,7 @@ export function ledgerRowFor({ row, weekEnd, weekNo, talonSeq, keepsRealStub = f
     opening: row.opening, closing, result, ccq, reimb, pay,
     employee: row.profile,
     week: { periodStart: start, periodEnd: end, weekNo },
-    reference: formatTalonRef(talonSeq),
+    reference: formatTalonRef(talonSeq, end),
     payDate,
   });
   return {
@@ -208,14 +208,26 @@ export function ledgerRowFor({ row, weekEnd, weekNo, talonSeq, keepsRealStub = f
   };
 }
 
-// Same numbering as Calcul: keep the number already given to this week, else the next one.
+// Same numbering as Calcul: keep the number already given to this week, else the next one — the next rank in
+// the week from week 1 of 2027 (D0001-0001, D0001-0002, …), the next global number before.
 export async function nextTalonSeq(supabase, userId, periodEnd) {
   const { data: mine } = await supabase.from("payroll_period_ledger")
     .select("talon_seq").eq("user_id", userId).eq("period_end", periodEnd).maybeSingle();
   if (mine?.talon_seq) return mine.talon_seq;
-  const { data: top } = await supabase.from("payroll_period_ledger")
-    .select("talon_seq").not("talon_seq", "is", null).order("talon_seq", { ascending: false }).limit(1).maybeSingle();
+  let query = supabase.from("payroll_period_ledger").select("talon_seq").not("talon_seq", "is", null);
+  if (talonRun(periodEnd)) query = query.eq("period_end", periodEnd);
+  const { data: top } = await query.order("talon_seq", { ascending: false }).limit(1).maybeSingle();
   return (top?.talon_seq || 0) + 1;
+}
+
+// Talons get their rank in employee-number order, like the employer's run (then by name).
+export function byEmployeeNumber(a, b) {
+  const na = Number(a.profile?.employee_number);
+  const nb = Number(b.profile?.employee_number);
+  const ka = Number.isFinite(na) && a.profile?.employee_number !== "" && a.profile?.employee_number != null ? na : Infinity;
+  const kb = Number.isFinite(nb) && b.profile?.employee_number !== "" && b.profile?.employee_number != null ? nb : Infinity;
+  if (ka !== kb) return ka - kb;
+  return String(a.profile?.full_name || "").localeCompare(String(b.profile?.full_name || ""), "fr");
 }
 
 // Post planned rows one after another (talon numbers follow the posting order, like Calcul).
@@ -223,7 +235,7 @@ export async function nextTalonSeq(supabase, userId, periodEnd) {
 export async function postPayrollWeek(supabase, rows, { weekEnd, weekNo }) {
   const posted = [];
   const failed = [];
-  for (const row of rows) {
+  for (const row of [...rows].sort(byEmployeeNumber)) {
     try {
       const talonSeq = await nextTalonSeq(supabase, row.profile.id, weekEnd);
       const { data: existing } = await supabase.from("payroll_period_ledger")
