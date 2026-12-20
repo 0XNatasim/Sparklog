@@ -11,6 +11,24 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.453 — 2026-12-20
+
+**En clair.** Téléchargements : les heures s'affichent en heures et minutes (3h45 dans le PDF, 3:45 dans l'Excel)
+au lieu de 3,75. Le sommaire de la semaine a une nouvelle colonne « Compteur (min) » à côté de « Payé (arrondi) » : le
+compteur d'arrondi de chaque employé à la fin de la semaine. Il n'y a plus de choix entre Excel et PDF : chaque
+tableau est toujours donné dans les deux formats, dans le ZIP (même quand une seule section est demandée).
+
+**Technique.** `xlsx-write.js` : style de cellule `duration` (la cellule porte des **minutes**, écrites en valeur de
+temps `minutes / 1440` avec le format `[h]:mm`, numFmt 164, style 10 : l'Excel peut encore additionner).
+`pdf-table.js` : `formatHm(minutes)` (« 3h45 », « -0h15 ») pour les cellules `duration`. `week-export.js` : heures,
+total et payé arrondi en cellules `duration`, colonne `week.export.counter` (= `round.counter`, minutes signées, vide
+sans jour compté), `WEEK_WIDTHS` à 19 colonnes. `overtime-export.js` : 1,5x / 2x / retour / total en `duration`.
+`downloads-hub.js` : `downloadKind` rend toujours « zip » (ou null) ; `DownloadsHub.jsx` : plus de choix de format,
+chaque tableau est produit pour chaque `TABLE_FORMATS` (xlsx + pdf) ; textes `downloads.format.*` retirés,
+`downloads.desc.*` réécrits. Les boutons « Télécharger » du snapshot et du temps supp. restent en Excel (avec les
+heures en h:mm). Aucune migration, aucune fonction Edge. Tests : `pdf-table.test.js`, `week-export.test.js`,
+`overtime-export.test.js`, `downloads-hub.test.js`, `DownloadsHub.test.jsx`.
+
 ## V2.4.452 — 2026-12-19
 
 **En clair.** La documentation est allégée : l'historique de chaque version est maintenant ici, dans `CHANGELOG.md`.

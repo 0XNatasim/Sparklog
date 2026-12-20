@@ -1,7 +1,7 @@
 // The PDF of the Téléchargements page: read back by pdf.js (the library the app already uses to read pay stubs).
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { buildPdfTable, pdfText } from "./pdf-table";
+import { buildPdfTable, formatHm, pdfText } from "./pdf-table";
 
 async function readPdf(bytes) {
   const doc = await pdfjs.getDocument({ data: bytes.slice(), useWorkerFetch: false, isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
@@ -26,6 +26,17 @@ describe("buildPdfTable", () => {
     expect(new TextDecoder("latin1").decode(bytes.slice(0, 8))).toBe("%PDF-1.4");
     const [page] = await readPdf(bytes);
     for (const text of ["Sommaire de la semaine", "Employé", "lun. 30 nov.", "Heures", "Personne Exemple", "Autre Personne Élevée", "7,5", "42"]) expect(page).toContain(text);
+  });
+
+  it("prints duration cells (minutes) as hours and minutes, 3h45 and not 3,75", async () => {
+    expect(formatHm(225)).toBe("3h45");
+    expect(formatHm(15)).toBe("0h15");
+    expect(formatHm(-15)).toBe("-0h15");
+    const bytes = buildPdfTable({ headers: [["Employé", "Payé", "Compteur (min)"]], rows: [["Personne Exemple", { v: 225, style: "duration" }, -7]], widths: [26, 9, 9] });
+    const [page] = await readPdf(bytes);
+    expect(page).toContain("3h45");
+    expect(page).not.toContain("3,75");
+    expect(page).toContain("-7");
   });
 
   it("repeats the headers on every page and numbers the pages", async () => {
