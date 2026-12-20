@@ -287,9 +287,11 @@ function withRateReview(result, rateInfo) {
 function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual = 0, baseAdjustments, payWeekDate }) {
   // Scale of the year the week is paid in (« Barèmes annuels »); a year without a scale yet uses the latest
   // earlier one and says so in the result (`taxYearAssumedFrom`).
-  const { taxYear, assumedFrom } = resolveTaxYear(payYearForWeek(payWeekDate));
+  const payYear = payYearForWeek(payWeekDate);
+  const { taxYear, assumedFrom } = resolveTaxYear(payYear);
   const result = calculatePayroll({
     taxYear,
+    payYear,
     provinceOfEmployment: "QC",
     payPeriod: { frequency },
     employee: {

@@ -3,6 +3,7 @@ import { calculatePayroll } from "./engine/calculatePayroll.js";
 import { calculateRrq } from "./statutory/rrq.js";
 import { calculateEi } from "./statutory/ei.js";
 import { calculateRqap } from "./statutory/rqap.js";
+import { calculateCnesst } from "./employer/cnesst.js";
 import { QUEBEC_2026 } from "./rules/index.js";
 import { toCents } from "./money.js";
 import { computeCcqBenefits, computeCcqLevies } from "./ccq-benefits.js";
@@ -255,5 +256,57 @@ describe("S39 (D0035-0001): 0,25 h at the base rate only, outside every CCQ base
     expect(e.rqap).toBe(11.49);
     expect(b.safetyEquipment).toBe(33.4);
     expect(Math.abs(e.quebecTax - 402.24)).toBeLessThanOrEqual(0.0100001);
+  });
+});
+
+// sources/cnesst-base-hebdomadaire.md: construction weekly base, weekly maximum 1 975,45 $ (2026), 2 032,99 $ (2027).
+describe("CNESST — salaire assurable plafonné par semaine", () => {
+  const employer = { annualPayrollEstimate: 750000, fssCategory: "general", cnesstRate: 0.0317 };
+  const run = (earnings, extra = {}) => calculatePayroll({
+    taxYear: 2026, provinceOfEmployment: "QC", payPeriod: { frequency: "weekly" }, employer, earnings, ...extra,
+  });
+
+  it("assesses a week under the maximum in full (no excess)", () => {
+    const pay = run([{ type: "regular", amount: 1950 }]);
+    expect(pay.employer.cnesst).toBe(61.82); // 1 950 × 3,17 %
+    expect(pay.explanation.cnesst.excess).toBe(0);
+  });
+
+  it("caps a week above the maximum; the rest is the excess (CNESST example: 2 100 $ → 124,55 $)", () => {
+    const pay = run([{ type: "regular", amount: 2100 }]);
+    expect(pay.explanation.cnesst.base).toBe(1975.45);
+    expect(pay.explanation.cnesst.excess).toBe(124.55);
+    expect(pay.employer.cnesst).toBe(62.62); // 1 975,45 × 3,17 %
+  });
+
+  it("takes the 13 % indemnity and the CCQ taxable benefit into the base (= Gains RRQ of the stub)", () => {
+    const pay = run([{ type: "regular", amount: 1500 }], { baseAdjustments: { pensionable: 195 + 80 } });
+    expect(pay.explanation.cnesst.gross).toBe(1775);
+    expect(pay.employer.cnesst).toBe(56.27); // 1 775 × 3,17 %
+  });
+
+  it("still assesses a worker exempt from the RRQ", () => {
+    const pay = run([{ type: "regular", amount: 1000 }], { employee: { rrqExempt: true } });
+    expect(pay.employer.rrq).toBe(0);
+    expect(pay.employer.cnesst).toBe(31.7);
+  });
+
+  it("year without a published maximum: not capped, review", () => {
+    const c = calculateCnesst({ assessableThisPeriod: toCents(2500), employer, rules: QUEBEC_2026, taxYear: 2028 });
+    expect(c.excessCents).toBe(0);
+    expect(c.requiresReview).toBe(true);
+  });
+
+  it("uses the 2027 weekly maximum for a week paid in 2027", () => {
+    // The engine has no coded 2027 set (the owner enters it in Barèmes annuels; CNESST comes from the coded set).
+    const c = calculateCnesst({ assessableThisPeriod: toCents(2500), employer, rules: QUEBEC_2026, taxYear: 2027 });
+    expect(c.insurableCents).toBe(203299);
+    expect(c.excessCents).toBe(46701);
+  });
+
+  it("does not cap a non-weekly pay and asks for review instead of guessing", () => {
+    const pay = run([{ type: "regular", amount: 4000 }], { payPeriod: { frequency: "biweekly" } });
+    expect(pay.explanation.cnesst.excess).toBe(0);
+    expect(pay.reviewReasons.join(" ")).toMatch(/CNESST weekly maximum/);
   });
 });

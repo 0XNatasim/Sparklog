@@ -179,8 +179,16 @@ export const WORKFORCE_FUND = {
 
 // ── Employer: CNESST ────────────────────────────────────────────────────────────
 // Rate is employer-file specific (classification-based); no default. Spec step 15.
+// Base (« salaire assurable ») and ceiling, sources/cnesst-base-hebdomadaire.md:
+//   - a construction employer (≥ 40 % of the unit's gross pay to Loi R-20 workers) caps EACH WEEK of each
+//     worker at the weekly maximum (annual maximum ÷ 52,14), no annual carry-over; the rest is « excédent »;
+//   - the weekly maximum is read in « Salaire maximum annuel assurable » (sources/cnesst-salaire-maximum-
+//     annuel-assurable.md), keyed by tarification year (= the year the week is paid, like the other scales);
+//   - the base is the pensionable (RRQ) base: salary + overtime + 13 % CCQ indemnity + CCQ taxable benefit,
+//     checked to the cent against the employer's « Rapport de déclaration des salaires CNESST ».
 export const CNESST = {
-  // No statutory default — must come from the employer's CNESST file.
+  // No statutory default rate — must come from the employer's CNESST file.
+  weeklyMaximumInsurable: { 2026: 1975.45, 2027: 2032.99 },
   unvalidated: true,
 };
 

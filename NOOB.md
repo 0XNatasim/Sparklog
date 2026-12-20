@@ -1,6 +1,6 @@
 # NOOB.md — Ce qu'il reste à faire, en clair
 
-> Ta liste « à faire », en clair. Mise à jour : 2026-12-20 (V2.4.455).
+> Ta liste « à faire », en clair. Mise à jour : 2026-12-20 (V2.4.456).
 > Ce qui a changé à chaque version (en clair et en technique) : [`CHANGELOG.md`](CHANGELOG.md).
 > Points ouverts côté paie, code et conformité : les [issues GitHub](https://github.com/0XNatasim/Sparklog/issues) (étiquette « à fournir » = ça attend une info de toi).
 
@@ -12,8 +12,8 @@ Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 so
 
 - [ ] **Colonne « Secteur » du Google Sheet (V2.4.440)** : après la fusion, je redéploie `push_approved_batch` (dis « Redéploie »), puis tu recolles le `doPost` dans Google (nouvelle version de déploiement). Sans ça, rien ne casse : le Sheet n'a juste pas la colonne.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.
-- [ ] **Migration 0189 — comptes de dépenses** (V2.4.454) : à appliquer dans le SQL Editor **avant de publier le code** (sinon « Comptabiliser » échoue). Ensuite, coche « Compte de dépenses » dans la fiche des employés qui en ont besoin.
-- [ ] **Migration 0190 — boni sur la paie** (V2.4.455) : à appliquer dans le SQL Editor juste après la 0189, avant de publier.
+- [ ] **Migration 0189 — comptes de dépenses** (V2.4.455) : à appliquer dans le SQL Editor **avant de publier le code** (sinon « Comptabiliser » échoue). Ensuite, coche « Compte de dépenses » dans la fiche des employés qui en ont besoin.
+- [ ] **Migration 0190 — boni sur la paie** (V2.4.456) : à appliquer dans le SQL Editor juste après la 0189, avant de publier.
 - [ ] **Barèmes 2027 avant le 1er janvier** : **Configuration › Barèmes annuels**, choisis **2027**, « Remplir avec les chiffres publiés », relis, puis « Enregistrer le barème 2027 » (détail plus bas, étape 1).
 - [ ] **Paie de vacances hors CCQ** (V2.4.430) : faire confirmer par le comptable ou l'AECQ qu'on peut verser une paie fixe à un salarié de la construction pendant le congé (l'indemnité de vacances CCQ est déjà versée).
 - [ ] **Première semaine comptabilisée par Sparklog** : À traiter › Paie de la semaine › « Calculer et comptabiliser » › imprimer les talons, une semaine à la fois ([#709](https://github.com/0XNatasim/Sparklog/issues/709)).
@@ -63,13 +63,6 @@ d'avril.
   Bonne nouvelle lue dans la loi (D-8.3, art. 12, dans ton Drive) : les cotisations que Messier verse déjà au
   **fonds de formation de la CCQ** (0,20 $ par heure) **comptent comme dépenses de formation**. Même au-dessus de
   2 M$, on ne paie que la différence entre 1 % de la masse et ces dépenses (Sommaire 1, lignes 71 à 75).
-- [ ] **CNESST : quel salaire est cotisé.** Le relevé du 3e trimestre montre que la CNESST (3,17 $ par 100 $)
-  ne porte que sur un « salaire admissible » ; le reste (« excédent ») n'est pas cotisé. L'app, elle, cotise
-  sur tout le salaire, donc le coût CNESST affiché est trop élevé. Il manque la règle exacte qui fixe cet
-  excédent. Indice : la grille ACQ dit que le maximum assurable CNESST est de **103 000 $ par année** par
-  employé (peut-être appliqué par paie : 1 980,77 $ par semaine, à vérifier). *Où la trouver :* ton comptable, ou donner à Claude quelques talons d'une même semaine (voir étape 5).
-  Demander aussi au comptable si la **paie de Karine** (propriétaire, plus de 40 % des actions) est cotisable à la
-  CNESST : aujourd'hui l'app la cotise comme les autres.
 
 ## Étape 2 — Infos de chaque employé 👤
 
@@ -127,9 +120,6 @@ Aujourd'hui, un seul talon a été vérifié (un compagnon).
 
 Claude peut les faire quand tu veux. Ça ne bloque pas la paie.
 
-- [ ] **CNESST sur le salaire admissible (trou du calcul)** : l'app calcule la CNESST (3,17 %) sur tout le
-  salaire, alors que le vrai relevé ne la calcule que sur un « salaire admissible ». Le coût CNESST est donc
-  **trop élevé** dans DAS, Calcul et Coûts. À corriger dès que la règle de l'excédent est connue (étape 1).
 - [ ] **Heures payées la nuit d'un changement d'heure** : la paie compte l'heure affichée. Quelqu'un qui travaille
   pendant l'heure répétée de l'automne est payé 1 h de moins (au printemps, 1 h de trop). À corriger seulement si ça
   arrive, avec l'accord du comptable.
