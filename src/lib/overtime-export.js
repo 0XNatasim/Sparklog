@@ -10,8 +10,6 @@ export const OVERTIME_JOB_STATUSES = ["submitted", "updated", "approved"];
 export const OVERTIME_PROFILE_COLUMNS = "id, full_name, email, role, is_paused, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from";
 
 const n = (value) => Number(value) || 0;
-const round2 = (value) => Math.round(value * 100) / 100;
-const hours = (minutes) => round2(n(minutes) / 60);
 
 // `people` = profiles, `jobs` = the week's jobs (OVERTIME_JOB_STATUSES), `days` = the 7 dates. Returns the lines, sorted by employee name, then day (Monday → Friday, then Saturday and Sunday),
 // then OT: { name, date, ot, ot50, ot100, ret, total } in minutes (`total` = 1,5x + 2x; the return is not overtime). A job without overtime gives no
@@ -58,9 +56,9 @@ export function overtimeTotals(lines) {
 const dayLabel = (date) => dayjs(date).format("ddd D MMM");
 
 // The rows of the spreadsheet: one header line (Employé · Jour · OT · 1,5x · 2x · Retour · Total temps supp.), one line per employee / day / OT
-// (decimal hours, an empty cell when nothing) and a last line with the totals.
+// (« duration » cells in minutes, shown 3:45 in Excel and 3h45 in the PDF; an empty cell when nothing) and a last line with the totals.
 export function overtimeTable(lines, t) {
-  const cell = (minutes) => (minutes > 0 ? hours(minutes) : "");
+  const cell = (minutes) => (minutes > 0 ? { v: Math.round(n(minutes)), style: "duration" } : "");
   const header = [t("live.week.employee"), t("overtimeExport.day"), t("overtimeExport.ot"), t("overtimeExport.x15"), t("overtimeExport.x20"), t("overtimeExport.return"), t("overtimeExport.all")];
   const body = lines.map((line) => [line.name, dayLabel(line.date), line.ot || t("overtimeExport.noOt"), cell(line.ot50), cell(line.ot100), cell(line.ret), cell(line.total)]);
   if (lines.length) {

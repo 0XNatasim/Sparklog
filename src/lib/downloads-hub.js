@@ -34,11 +34,9 @@ export function downloadWeeks(thisWeekStart, count = DOWNLOAD_WEEKS) {
   });
 }
 
-// What one click gives: a single spreadsheet when only one spreadsheet is asked, else one ZIP.
+// What one click gives: always one ZIP (each table comes as Excel AND PDF since V2.4.453), null when nothing is picked.
 export function downloadKind(sections) {
-  const picked = DOWNLOAD_SECTIONS.filter((key) => sections.includes(key));
-  if (picked.length === 1 && picked[0] !== "evidence") return picked[0];
-  return picked.length ? "zip" : null;
+  return DOWNLOAD_SECTIONS.some((key) => sections.includes(key)) ? "zip" : null;
 }
 
 // « téléchargements Sem43.zip » for a mix; « justificatifs Sem43.zip » for the pictures alone.

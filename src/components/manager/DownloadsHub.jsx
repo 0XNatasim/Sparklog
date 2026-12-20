@@ -9,11 +9,11 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { companyDate } from "@/lib/company-time";
 import { weekStartSundayD } from "@/lib/ccq-week";
 import { useLanguage } from "@/components/language-provider";
-import { DOWNLOAD_SECTIONS, PDF_TYPE, TABLE_FORMATS, downloadKind, downloadWeeks, downloadZipName, loadOvertimeLines, overtimeWorkbook, weekSummaryWorkbook } from "@/lib/downloads-hub";
+import { DOWNLOAD_SECTIONS, TABLE_FORMATS, downloadKind, downloadWeeks, downloadZipName, loadOvertimeLines, overtimeWorkbook, weekSummaryWorkbook } from "@/lib/downloads-hub";
 import { fetchEvidenceEntries, loadWeekEvidence, markEvidenceDownloaded, selectEvidence } from "@/lib/evidence-download";
 import { EVIDENCE_ALERT_EVENT } from "@/lib/evidence-alert";
 import { buildZip } from "@/lib/zip-store";
-import { downloadFile, XLSX_TYPE } from "@/lib/download-file";
+import { downloadFile } from "@/lib/download-file";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { supabase } from "@/supabaseClient";
 
@@ -30,8 +30,6 @@ export default function DownloadsHub() {
   const [onlyNew, setOnlyNew] = useState(false);
   const { language } = useLanguage();
   const locale = language === "en" ? "en-CA" : "fr-CA";
-  // Excel or PDF for the two tables (the pictures stay pictures).
-  const [format, setFormat] = useState("xlsx");
   // { week, files, done } or { week, error }: what was read for a week; another week shows « Chargement… » until read.
   const [evidenceState, setEvidenceState] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -72,17 +70,13 @@ export default function DownloadsHub() {
       const notes = [];
       if (sections.includes("summary")) {
         setProgress(t("downloads.progress.summary"));
-        files.push(await weekSummaryWorkbook({ weekStart: week.start, holidayDates, t, format, locale, title: `${t("downloads.section.summary")} · ${weekLabel(week)}` }));
+        // Both models, always (demande du 2026-12-20): the Excel and the PDF of each table.
+        for (const format of TABLE_FORMATS) files.push(await weekSummaryWorkbook({ weekStart: week.start, holidayDates, t, format, locale, title: `${t("downloads.section.summary")} · ${weekLabel(week)}` }));
       }
       if (sections.includes("overtime")) {
         setProgress(t("downloads.progress.overtime"));
         const { lines, weekStart, weekEnd } = await loadOvertimeLines(supabase, { weekStart: week.start, holidayDates });
-        files.push(overtimeWorkbook({ lines, weekStart, weekEnd, t, format, locale, title: `${t("downloads.section.overtime")} · ${weekLabel(week)}` }));
-      }
-      if (kind !== "zip") {
-        downloadFile(files[0].bytes, files[0].name, format === "pdf" ? PDF_TYPE : XLSX_TYPE);
-        setResult(t("downloads.done"));
-        return;
+        for (const format of TABLE_FORMATS) files.push(overtimeWorkbook({ lines, weekStart, weekEnd, t, format, locale, title: `${t("downloads.section.overtime")} · ${weekLabel(week)}` }));
       }
       let saved = [];
       if (sections.includes("evidence")) {
@@ -139,18 +133,6 @@ export default function DownloadsHub() {
           </Select>
         </label>
 
-        <fieldset className="grid gap-1 text-sm">
-          <legend className="font-medium">{t("downloads.format.label")}</legend>
-          <div className="flex flex-wrap gap-4">
-            {TABLE_FORMATS.map((value) => (
-              <label key={value} className="flex items-center gap-2">
-                <input type="radio" name="downloads-format" value={value} checked={format === value} onChange={() => setFormat(value)} disabled={busy} className="h-4 w-4 accent-primary" />
-                {t(`downloads.format.${value}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         <ul className="grid gap-2">
           {DOWNLOAD_SECTIONS.map((key) => (
             <li key={key} className="rounded-md border p-3">
@@ -163,7 +145,7 @@ export default function DownloadsHub() {
                   <Download className="mr-1 h-4 w-4" />{t("downloads.onlyThisShort")}
                 </Button>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">{key === "evidence" ? pictureCount : t(`downloads.desc.${key}`, { format: t(`downloads.format.${format}`) })}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{key === "evidence" ? pictureCount : t(`downloads.desc.${key}`)}</p>
               {key === "evidence" && (
                 <div className="mt-2 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="checkbox" checked={kinds.overtime} onChange={() => setKinds((c) => ({ ...c, overtime: !c.overtime }))} disabled={busy} className="h-4 w-4 accent-primary" />{t("evidence.download.kindOvertime")}</label>

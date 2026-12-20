@@ -107,10 +107,11 @@ describe("spreadsheet table", () => {
     expect(headers).toEqual([["Employé", "Jour", "overtimeExport.ot", "1,5x", "2x", "overtimeExport.return", "Total"]]);
   });
 
-  it("writes the day, the OT, decimal hours (empty cell instead of 0) and a totals line", () => {
-    expect([rows[0][0], rows[0][2], ...rows[0].slice(3)]).toEqual(["Employé Test", "111111", 1, 0.5, 0.5, 1.5]);
+  it("writes the day, the OT, hours as durations in minutes (empty cell instead of 0) and a totals line", () => {
+    const hm = (v) => ({ v, style: "duration" });
+    expect([rows[0][0], rows[0][2], ...rows[0].slice(3)]).toEqual(["Employé Test", "111111", hm(60), hm(30), hm(30), hm(90)]);
     expect(rows[0][1]).toMatch(/23/);
-    expect(rows[1]).toEqual(["Total", "", "", 1, 0.5, 0.5, 1.5]);
+    expect(rows[1]).toEqual(["Total", "", "", hm(60), hm(30), hm(30), hm(90)]);
   });
 
   it("has no totals line without a line", () => {

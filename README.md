@@ -62,7 +62,7 @@ page has its own URL (`#/manager/…`, the active tab in `?tab=`) and only the p
 | **Time** | Timesheets [Timesheets · Unlock a day · Days without entry] |
 | **Payroll** (open) | Weekly payroll · Payroll history [Pay stubs · DAS · Record of employment · Detailed calculation] |
 | **Team** | Employees [Employees · Absences · Warehouses · Zones · Groups] · Statistics · Inventory [Stock · Installed devices · Comparison] · Accident register · Communications |
-| **Downloads** | One week, every section or one at a time (Excel / PDF tables, proof ZIP) |
+| **Downloads** | One week, every section or one at a time in one ZIP (each table as Excel and PDF, hours as h:mm; proof pictures) |
 | **Reports** | Reports [Costs · Week / Month · Summary · CCQ export] |
 | **Configuration** | Configuration [Settings · CCQ rates · Pay rules · Forms · References · Contacts · Preset OTs · Rates · Pay conditions · Yearly scales · Re-send to Sheet] |
 | **Admin** | Travel and expenses (per-employee rules, not yet read by payroll) · Activity log · Service status · Emergency timesheet (owner only) |

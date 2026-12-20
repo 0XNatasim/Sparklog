@@ -1,7 +1,7 @@
 // Minimal PDF writer for a table (no dependency, like xlsx-write.js): one title, header rows repeated on every page,
 // body rows, page numbers. Text uses the standard Helvetica fonts with WinAnsiEncoding, so French accents print; a
 // character outside Windows-1252 becomes « ? ». Merges use the spreadsheet notation of xlsx-write.js ("B1:C1", "A1:A2"),
-// counted on the header rows. A cell is a value or { v, style } (style "red" prints the text in red).
+// counted on the header rows. A cell is a value or { v, style } (style "red" prints the text in red; style "duration" = MINUTES printed « 3h45 »).
 
 const PAGE = { portrait: [595.28, 841.89], landscape: [841.89, 595.28] };
 const MARGIN = 28;
@@ -60,6 +60,12 @@ function parseRange(range) {
 
 const cellValue = (cell) => (cell && typeof cell === "object" && "v" in cell ? cell.v : cell);
 const cellStyle = (cell) => (cell && typeof cell === "object" ? cell.style : null);
+// Minutes → « 3h45 » (« -0h15 » below zero).
+export function formatHm(minutes) {
+  const m = Math.round(Number(minutes) || 0);
+  const a = Math.abs(m);
+  return `${m < 0 ? "-" : ""}${Math.floor(a / 60)}h${String(a % 60).padStart(2, "0")}`;
+}
 const num = (n) => (Math.round(n * 100) / 100).toString();
 
 // Header boxes: one per merge range, one per remaining non-covered cell.
@@ -115,7 +121,7 @@ export function buildPdfTable({ title = "", subtitle = "", headers = [], merges 
         const cell = row[c];
         const v = cellValue(cell);
         s += `${colX[c].toFixed(2)} ${(rowTop - ROW_HEIGHT).toFixed(2)} ${colW[c].toFixed(2)} ${ROW_HEIGHT} re S\n`;
-        const label = fit(show(v), colW[c] - 4, FONT_SIZE, false);
+        const label = fit(cellStyle(cell) === "duration" && numeric(v) ? formatHm(v) : show(v), colW[c] - 4, FONT_SIZE, false);
         if (!label) continue;
         const x = numeric(v) ? colX[c] + colW[c] - 2 - textWidth(label) : colX[c] + 2;
         s += text(x, rowTop - ROW_HEIGHT + 4, label, { color: cellStyle(cell) === "red" ? "0.75 0 0" : null });
