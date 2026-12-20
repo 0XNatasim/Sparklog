@@ -1,4 +1,4 @@
--- 0190: boni sur la paie de la semaine (V2.4.454).
+-- 0190: boni sur la paie de la semaine (V2.4.455).
 --
 -- Why: the owner wants to add a dollar amount (a bonus) to one employee's pay of one week (2026-12-19). It is TAXABLE
 -- (gross, federal / Québec tax, RRQ, EI, RQAP) and stays outside the CCQ layer: no 13 % vacation pay on it (owner decision

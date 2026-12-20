@@ -11,7 +11,7 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
-## V2.4.454 — 2026-12-20
+## V2.4.455 — 2026-12-20
 
 **En clair.** Boni sur la paie (demande du 2026-12-19). Dans **Paie de la semaine**, chaque ligne pas encore
 comptabilisée a un bouton **« Ajouter un boni »** (toi seulement) : tu tapes un montant en dollars et une raison. Le boni
@@ -34,7 +34,7 @@ des primes de la T4127 / TP-1015.F, qui étale le boni sur l'année : la retenue
 seule « Paie de la semaine » le voit (Talons, DAS, Coûts non, avant comptabilisation). Après application : régénérer
 `src/types/database.ts`. Tests : `payroll-bonuses.test.js` (dont verrous du SQL), `employee-week.test.js`.
 
-## V2.4.453 — 2026-12-19
+## V2.4.454 — 2026-12-20
 
 **En clair.** Comptes de dépenses (repris le 2026-12-19, choix du 2026-12-11 : remboursés sur le talon). Un gestionnaire
 coche « Compte de dépenses » dans la fiche d'un employé ; les gestionnaires et la propriétaire l'ont toujours. La
@@ -59,6 +59,23 @@ traiter, règle de Justificatifs), case dans `CcqOptionsFields`. Paie : `compute
 `buildStubModel`, `buildCalculTalon`, `ledgerRowFor` (liste vide si un vrai talon importé est gardé) ; seule « Paie de la
 semaine » les voit. Après application : régénérer `src/types/database.ts`. Tests : `expenses.test.js` (verrous du SQL),
 `employee-week.test.js`.
+## V2.4.453 — 2026-12-20
+
+**En clair.** Téléchargements : les heures s'affichent en heures et minutes (3h45 dans le PDF, 3:45 dans l'Excel)
+au lieu de 3,75. Le sommaire de la semaine a une nouvelle colonne « Compteur (min) » à côté de « Payé (arrondi) » : le
+compteur d'arrondi de chaque employé à la fin de la semaine. Il n'y a plus de choix entre Excel et PDF : chaque
+tableau est toujours donné dans les deux formats, dans le ZIP (même quand une seule section est demandée).
+
+**Technique.** `xlsx-write.js` : style de cellule `duration` (la cellule porte des **minutes**, écrites en valeur de
+temps `minutes / 1440` avec le format `[h]:mm`, numFmt 164, style 10 : l'Excel peut encore additionner).
+`pdf-table.js` : `formatHm(minutes)` (« 3h45 », « -0h15 ») pour les cellules `duration`. `week-export.js` : heures,
+total et payé arrondi en cellules `duration`, colonne `week.export.counter` (= `round.counter`, minutes signées, vide
+sans jour compté), `WEEK_WIDTHS` à 19 colonnes. `overtime-export.js` : 1,5x / 2x / retour / total en `duration`.
+`downloads-hub.js` : `downloadKind` rend toujours « zip » (ou null) ; `DownloadsHub.jsx` : plus de choix de format,
+chaque tableau est produit pour chaque `TABLE_FORMATS` (xlsx + pdf) ; textes `downloads.format.*` retirés,
+`downloads.desc.*` réécrits. Les boutons « Télécharger » du snapshot et du temps supp. restent en Excel (avec les
+heures en h:mm). Aucune migration, aucune fonction Edge. Tests : `pdf-table.test.js`, `week-export.test.js`,
+`overtime-export.test.js`, `downloads-hub.test.js`, `DownloadsHub.test.jsx`.
 
 ## V2.4.452 — 2026-12-19
 

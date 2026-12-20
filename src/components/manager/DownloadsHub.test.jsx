@@ -42,7 +42,7 @@ describe("DownloadsHub", () => {
     expect(name).toMatch(/^téléchargements Sem\d+\.zip$/);
     expect(type).toBe("application/zip");
     const text = new TextDecoder().decode(bytes);
-    for (const entry of ["semaine.xlsx", "temps supp.xlsx", "Justificatifs/a.jpg", "Justificatifs/b.jpg"]) expect(text).toContain(entry);
+    for (const entry of ["semaine.xlsx", "semaine.pdf", "temps supp.xlsx", "temps supp.pdf", "Justificatifs/a.jpg", "Justificatifs/b.jpg"]) expect(text).toContain(entry);
     await waitFor(() => expect(h.marked).toEqual([["a.jpg", "b.jpg"]]));
   });
 
@@ -55,13 +55,19 @@ describe("DownloadsHub", () => {
     const text = new TextDecoder().decode(h.downloads[0][0]);
     expect(text).toContain("semaine.xlsx");
     expect(text).not.toContain("temps supp.xlsx");
+    expect(text).not.toContain("temps supp.pdf");
   });
 
-  it("gives one spreadsheet alone as the .xlsx itself", async () => {
+  it("gives one table alone as a ZIP with its Excel and its PDF, with no format to choose", async () => {
     render(<DownloadsHub />);
+    expect(screen.queryByRole("radio")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Télécharger seulement : Temps supp." }));
     await waitFor(() => expect(h.downloads).toHaveLength(1));
-    expect(h.downloads[0][1]).toBe("temps supp.xlsx");
+    expect(h.downloads[0][1]).toMatch(/^téléchargements Sem\d+\.zip$/);
+    const text = new TextDecoder().decode(h.downloads[0][0]);
+    expect(text).toContain("temps supp.xlsx");
+    expect(text).toContain("temps supp.pdf");
+    expect(text).not.toContain("semaine.");
     expect(h.marked).toEqual([]);
   });
 
@@ -75,17 +81,4 @@ describe("DownloadsHub", () => {
     expect(new TextDecoder().decode(h.downloads[0][0])).not.toContain("Justificatifs/");
   });
 
-  it("gives the tables as PDF when PDF is chosen", async () => {
-    render(<DownloadsHub />);
-    await screen.findByText(/2 photo\(s\)/);
-    fireEvent.click(screen.getByRole("radio", { name: "PDF" }));
-    fireEvent.click(screen.getByRole("button", { name: "Télécharger seulement : Temps supp." }));
-    await waitFor(() => expect(h.downloads).toHaveLength(1));
-    expect(h.downloads[0][1]).toBe("temps supp.pdf");
-    fireEvent.click(screen.getByRole("button", { name: /Télécharger \(3 section/ }));
-    await waitFor(() => expect(h.downloads).toHaveLength(2));
-    const text = new TextDecoder().decode(h.downloads[1][0]);
-    expect(text).toContain("semaine.pdf");
-    expect(text).toContain("temps supp.pdf");
-  });
 });

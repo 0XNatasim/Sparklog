@@ -18,9 +18,9 @@ describe("downloads hub", () => {
     expect(weeks.every((w) => Number.isInteger(w.number))).toBe(true);
   });
 
-  it("gives a spreadsheet alone as itself, everything else as one ZIP", () => {
-    expect(downloadKind(["summary"])).toBe("summary");
-    expect(downloadKind(["overtime"])).toBe("overtime");
+  it("always gives one ZIP (each table comes as Excel and PDF)", () => {
+    expect(downloadKind(["summary"])).toBe("zip");
+    expect(downloadKind(["overtime"])).toBe("zip");
     expect(downloadKind(["evidence"])).toBe("zip");
     expect(downloadKind(["summary", "overtime"])).toBe("zip");
     expect(downloadKind([...DOWNLOAD_SECTIONS])).toBe("zip");

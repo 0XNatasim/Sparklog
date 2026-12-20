@@ -1,4 +1,4 @@
-// Boni ajouté à la paie d'une semaine (migration 0190, V2.4.454). One row per employee and week (keyed by its Saturday):
+// Boni ajouté à la paie d'une semaine (migration 0190, V2.4.455). One row per employee and week (keyed by its Saturday):
 // a dollar amount + a reason, written only by the owner through set_payroll_bonus, refused once the week is posted.
 // The bonus is taxable (gross, taxes, RRQ, EI, RQAP) and outside the CCQ layer (no 13 %, no levy, no pension).
 import { fetchAllRows } from "@/lib/fetch-all";
