@@ -11,7 +11,7 @@ import { DEFAULT_STORAGE_AMOUNT } from "./weekly-allowances";
 import {
   CCQ_ELECTRICIAN_IC_C3, CCQ_PRELEVEMENT_RATE, CCQ_CAISSE_EDUCATION_PER_HOUR, MEDIC_RATES, medicRatesOn, medicTaxRateOn,
 } from "../payroll/ccq-benefits.js";
-import { RULE_VERSION, RRQ, EI, RQAP, FSS, LABOUR_STANDARDS, WORKFORCE_FUND } from "../payroll/rules/2026.js";
+import { RULE_VERSION, RRQ, EI, RQAP, FSS, LABOUR_STANDARDS, WORKFORCE_FUND, CNESST } from "../payroll/rules/2026.js";
 
 const REPO = "https://github.com/0XNatasim/Sparklog/blob/main/";
 export const PAY_RULE_DOCS = {
@@ -28,6 +28,7 @@ export const PAY_RULE_DOCS = {
   rules: { label: "docs/rules/compensation-rules.md", url: `${REPO}docs/rules/compensation-rules.md` },
   lntCnt: { label: "Loi sur les normes du travail (N-1.1), art. 39.0.1", url: `${REPO}sources/N-1.1.pdf` },
   cnesstMax: { label: "CNESST — Salaire maximum annuel assurable", url: `${REPO}sources/cnesst-salaire-maximum-annuel-assurable.md` },
+  cnesstWeekly: { label: "CNESST — Base hebdomadaire (construction)", url: `${REPO}sources/cnesst-base-hebdomadaire.md` },
   eiAct: { label: "Loi sur l'assurance-emploi (L.C. 1996, ch. 23)", url: "https://laws-lois.justice.gc.ca/fra/lois/e-5.6/" },
 };
 
@@ -57,6 +58,9 @@ export function payRulesReference(lang = "fr", context = {}) {
   const settings = context.employerSettings || null;
   const payroll = settings?.annual_payroll_estimate == null ? null : Number(settings.annual_payroll_estimate);
   const cnesstPer100 = settings?.cnesst_rate_per_100 == null ? null : Number(settings.cnesst_rate_per_100);
+  const cnesstMaxFr = Object.entries(CNESST.weeklyMaximumInsurable).map(([y, v]) => `${money(v, 2)} (${y})`).join(", ");
+  const cnesstBaseFr = `Cotisé chaque semaine sur le salaire + temps supplémentaire + 13 % + avantage imposable CCQ, plafonné au maximum hebdomadaire : ${cnesstMaxFr}. Le reste est l'excédent, non cotisé.`;
+  const cnesstBaseEn = `Assessed each week on wages + overtime + 13 % + CCQ taxable benefit, capped at the weekly maximum: ${cnesstMaxFr}. The rest is the excess, not assessed.`;
   const taxForms = context.taxForms || { filled: 0, total: 0 };
   const where = L("À saisir dans Configuration › Paramètres › Paie.", "Enter it in Configuration › Settings › Payroll.");
 
@@ -171,8 +175,8 @@ export function payRulesReference(lang = "fr", context = {}) {
             : L(`${money(cnesstPer100, 2)} par 100 $ de masse salariale${settings?.cnesst_year ? ` (avis ${settings.cnesst_year})` : ""}`, `${money(cnesstPer100, 2)} per $100 of payroll${settings?.cnesst_year ? ` (${settings.cnesst_year} notice)` : ""}`),
           detail: cnesstPer100 == null
             ? L(`Aucun taux par défaut : le calcul reste « à réviser » sans l'avis. ${where}`, `No default rate: the calculation stays “requires review” without the notice. ${where}`)
-            : L("Taux de l'avis de cotisation saisi dans Paramètres › Paie.", "Rate from the notice of assessment entered in Settings › Payroll."),
-          status: cnesstPer100 == null ? "missing" : "source", sources: [] },
+            : L(`Taux de l'avis de cotisation saisi dans Paramètres › Paie. ${cnesstBaseFr}`, `Rate from the notice of assessment entered in Settings › Payroll. ${cnesstBaseEn}`),
+          status: cnesstPer100 == null ? "missing" : "source", sources: [["cnesstWeekly", "base hebdomadaire"], ["cnesstMax", "maximum hebdomadaire"]] },
       ],
     },
     {

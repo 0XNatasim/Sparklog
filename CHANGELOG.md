@@ -11,6 +11,24 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.454 — 2026-12-20
+
+**En clair.** CNESST : le coût employeur est maintenant calculé comme sur le relevé de Dynacom. Chaque semaine, la
+CNESST se calcule sur le salaire, le temps supplémentaire, l'indemnité de 13 % et l'avantage imposable CCQ, jusqu'à
+1 975,45 $ par employé (2 032,99 $ pour les semaines payées en 2027). Le reste est l'« excédent », sans cotisation.
+Avant, l'app oubliait le 13 % et l'avantage imposable et ne plafonnait rien : le coût affiché était trop haut. Les
+paies des employés ne changent pas (la CNESST est payée par l'employeur seulement). La paie de la propriétaire
+reste cotisée comme avant. Rien à faire.
+
+**Technique.** `src/payroll/employer/cnesst.js` : base plafonnée au maximum hebdomadaire (`CNESST.weeklyMaximumInsurable`
+dans `src/payroll/rules/2026.js`, indexé par l'année de paie ; nouvelle entrée `payYear` de `calculatePayroll`, passée
+par `employee-week.js`), `insurableCents` / `excessCents` et l'explication (brut, base, excédent). `calculatePayroll`
+cotise la base RRQ (13 % et avantage imposable compris) prise avant l'exemption RRQ. Une année sans maximum ou une paie
+non hebdomadaire : pas de plafond, « à réviser ». Fiche des règles de paie (`pay-rules-reference.js`), tableau de
+`docs/rules/compensation-rules.md`, nouvelle source `sources/cnesst-base-hebdomadaire.md` (et `sources/README.md`).
+Tests : `payroll.test.js` (plafond, 13 % / avantage, exemption RRQ, 2027, année inconnue, paie aux deux semaines),
+`fixed-pay.test.js`. Aucune migration, aucune fonction Edge. Paie de la propriétaire : toujours cotisée (décision du 2026-12-20). Fixes #706, fixes #744
+
 ## V2.4.453 — 2026-12-20
 
 **En clair.** Téléchargements : les heures s'affichent en heures et minutes (3h45 dans le PDF, 3:45 dans l'Excel)

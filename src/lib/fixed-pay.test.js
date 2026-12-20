@@ -48,8 +48,15 @@ describe("fixed weekly pay helpers", () => {
     const [cost] = weeklyCosts({ start: "2026-10-04", end: "2026-10-10", profiles: [{ id: "k", role: "owner", hourly_rate: 51 }], taxProfiles: new Map([["k", taxProfile]]), employer });
     expect(cost.minutes.worked).toBe(40 * 60);
     expect(cost.labor).toBe(2040);
-    expect(Object.fromEntries(cost.contribLines.map((l) => [l.code, l.amount]))).toEqual({ rrq: 124.28, rqap: 12.28, fss: 33.66, cnt: 1.22, cnesst: 64.67 });
-    expect(cost.contribTotal).toBeCloseTo(236.11, 2);
+    expect(Object.fromEntries(cost.contribLines.map((l) => [l.code, l.amount]))).toEqual({ rrq: 124.28, rqap: 12.28, fss: 33.66, cnt: 1.22, cnesst: 62.62 }); // CNESST on 1 975,45 $ (2026 weekly maximum), not 2 040 $
+    expect(cost.contribTotal).toBeCloseTo(234.06, 2);
+  });
+
+  it("a week paid in 2027 uses the 2027 CNESST weekly maximum (2 032,99 $)", () => {
+    const employer = { annualPayrollEstimate: 0, fssCategory: "general", cnesstRate: 0.0317, workforceSkillsFundApplicable: false };
+    const [cost] = weeklyCosts({ start: "2026-12-27", end: "2027-01-02", profiles: [{ id: "k", role: "owner", hourly_rate: 51 }], taxProfiles: new Map([["k", taxProfile]]), employer });
+    expect(cost.labor).toBe(2040);
+    expect(cost.contribLines.find((l) => l.code === "cnesst").amount).toBe(64.45); // 2 032,99 × 3,17 %
   });
 });
 

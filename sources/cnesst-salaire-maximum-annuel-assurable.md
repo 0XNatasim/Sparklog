@@ -23,4 +23,4 @@ Copie texte de la page publique de la CNESST (le PDF n'a pas pu être imprimé :
 
 Sert à justifier :
 - le plafond CNT (Loi sur les normes du travail, art. 39.0.1, 7° → maximum annuel assurable de la LATMP, art. 66) : 106 000 $ en 2027 ;
-- le maximum hebdomadaire de 2026, 1 975,45 $, est le même chiffre que le « Salaire admissible CNESST » plafonné par semaine sur le relevé de paie de l'employeur (§6.1 A de `CLAUDE.md`) : la règle de l'excédent CNESST n'est pas encore codée.
+- le maximum hebdomadaire (1 975,45 $ en 2026, 2 032,99 $ en 2027) est le plafond de la CNESST par semaine pour la construction, codé depuis V2.4.454 (`cnesst-base-hebdomadaire.md`).

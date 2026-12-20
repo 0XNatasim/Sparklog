@@ -32,6 +32,9 @@ export function calculatePayroll(input) {
     earnings = [],
     ytd = {},
     baseAdjustments = {},
+    // Year the week is paid in, for the CNESST weekly maximum (tarification year). Defaults to taxYear; it differs
+    // when the caller runs last year's scale because this year's is not entered yet.
+    payYear = taxYear,
   } = input || {};
 
   const reviewReasons = [];
@@ -73,6 +76,10 @@ export function calculatePayroll(input) {
     add("fss", baseAdjustments.fss);
     add("labourStandards", baseAdjustments.labourStandards);
   }
+
+  // CNESST « salaire assurable » = the pensionable base (13 % and CCQ taxable benefit included), taken
+  // before an RRQ exemption: a worker who stops contributing to the RRQ is still insured at the CNESST.
+  const cnesstBase = bases.rrq;
 
   // Not insurable for EI (Employment Insurance Act 5(2)(b): controls more than 40 % of the voting
   // shares): no EI premium, employee or employer. A per-employee flag set by a manager, never inferred.
@@ -120,8 +127,8 @@ export function calculatePayroll(input) {
   const fss = calculateFss({ fssBaseThisPeriod: bases.fss, rules, employer });
   const labour = calculateLabourStandards({ eligibleThisPeriod: bases.labourStandards, ytd, rules });
   const workforce = calculateWorkforceFund({ eligibleThisPeriod: bases.total, rules, employer });
-  const cnesst = calculateCnesst({ assessableThisPeriod: bases.total, employer });
-  if (cnesst.requiresReview) reviewReasons.push("CNESST rate not provided.");
+  const cnesst = calculateCnesst({ assessableThisPeriod: cnesstBase, employer, rules, taxYear: payYear, frequency: payPeriod.frequency });
+  if (cnesst.requiresReview) reviewReasons.push(employer?.cnesstRate == null ? "CNESST rate not provided." : cnesst.explanation.note);
 
   const employerContributionsCents =
     rrq.employerCents + ei.employerCents + rqap.employerCents +
