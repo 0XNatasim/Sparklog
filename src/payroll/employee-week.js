@@ -147,7 +147,7 @@ export function congesOverWeeks({ profile, jobs, holidayDates = [], rounding = n
 // Non-negative amount in whole cents (a bad value = 0).
 const roundCents = (v) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 
-export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null, mealsAmount = 0, expenses = null }) {
+export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequency = "weekly", includePhone = false, includeStorage = false, employer = DEFAULT_EMPLOYER, weekDate, messierMethod = false, holidayDates = [], taxProfile = null, rounding = null, hourAdjustment = null, mealsAmount = 0, expenses = null, bonus = 0 }) {
   // Pay-week date used to pick the dated union-dues rule. Explicit wins; else the
   // earliest job_date in the set (any day of a CCQ week resolves the same rule window).
   const payWeekDate = weekDate || (jobs || []).reduce((min, j) => (j?.job_date && (!min || j.job_date < min) ? j.job_date : min), null) || undefined;
@@ -186,13 +186,15 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   // Approved expense claims paid back on this talon (comptes de dépenses): non-taxable, added to what is deposited.
   const expense = roundCents(expenses?.total);
   const expenseIds = expense > 0 ? [...(expenses?.ids || [])] : [];
-  if (fixedHours) return { ...computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount, expense }), expenseIds };
+  // Boni of the week (payroll_bonuses, 0190): a taxable « bonus » earning, outside the CCQ layer (no 13 %, no levy, no pension).
+  const bonusAmount = roundCents(bonus);
+  if (fixedHours) return { ...computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount, expense, bonusAmount }), expenseIds };
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60, returnNbHours = retNb / 60;
 
   const pay = {
     regularHours, baseRate: base, rateSource: rateInfo.source, rateAsOf: rateInfo.asOf, premium: prem, ccqPremium, premiumOnOvertime, ot150Hours, ot200Hours, returnNbHours,
     km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0, eiExempt: Boolean(taxProfile?.eiExempt),
-    rrqExempt: Boolean(taxProfile?.rrqExempt),
+    rrqExempt: Boolean(taxProfile?.rrqExempt), bonus: bonusAmount,
     ...(split ? { sectors: split.sectors } : {}),
   };
 
@@ -219,6 +221,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   if (regular) earnings.push({ type: "regular", amount: regular });
   if (overtime) earnings.push({ type: "overtime", amount: overtime });
   if (returnNoBenefit) earnings.push({ type: "regular", amount: returnNoBenefit });
+  if (bonusAmount) earnings.push({ type: "bonus", amount: bonusAmount });
 
   const totalHours = regularHours + ot150Hours + ot200Hours;
   const levies = computeCcqLevies({
@@ -318,17 +321,18 @@ function runEngine({ frequency, employer, taxProfile, earnings, opening, unionDu
 // A team leader's premium (profile.team_leader_premium, the one outside the CCQ) is paid on the fixed hours too,
 // on a second « Régulier à taux horaire » line: the real stubs of the fixed weeks of December 2026 and January 2027
 // print 40,00 × 50,79 = 2 031,60 and 40,00 × 4,06 = 162,40, taxable 2 194,00.
-function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount = 0, expense = 0 }) {
+function computeFixedPayWeek({ profile, fixedHours, totalKm, frequency, includePhone, includeStorage, employer, taxProfile, opening, payWeekDate, mealsAmount = 0, expense = 0, bonusAmount = 0 }) {
   const base = Number(profile?.hourly_rate) || 0;
   const fixedPremium = Number(profile?.team_leader_premium) || 0;
   const pay = {
     regularHours: 0, baseOnlyHours: fixedHours, baseRate: base, rateSource: "profile", rateAsOf: null, premium: 0, ccqPremium: 0, premiumOnOvertime: false,
     ot150Hours: 0, ot200Hours: 0, returnNbHours: 0, km: totalKm, kmRate: Number(profile?.km_rate) || 0, taxableBenefit: 0,
-    fixedPay: true, fixedPremium, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
+    fixedPay: true, fixedPremium, bonus: bonusAmount, eiExempt: Boolean(taxProfile?.eiExempt), rrqExempt: Boolean(taxProfile?.rrqExempt),
   };
   const lines = printedPayLines({ baseOnlyHours: fixedHours, baseRate: base, fixedPremium });
   const amount = Math.round((lines.baseOnly + lines.fixedPremiumLine) * 100) / 100;
   const earnings = amount ? [{ type: "regular", amount }] : [];
+  if (bonusAmount) earnings.push({ type: "bonus", amount: bonusAmount });
   const kmReimb = pay.km * pay.kmRate;
   const phoneReimb = includePhone ? weeklyPhoneAmount(profile) : 0;
   const storageReimb = includeStorage ? weeklyStorageAmount(profile) : 0;

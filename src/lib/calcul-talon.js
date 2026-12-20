@@ -118,6 +118,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     ];
   const transactions = [
     ...baseLines,
+    n(pay.bonus) ? tx("Boni", 1, n(pay.bonus), pay.bonus) : null,
     ccq && n(ccq.safetyEquipment) ? tx("Équipement de sécurité", null, 0.8, ccq.safetyEquipment) : null,
     n(reimb.km) ? tx("Indemnité utilisation véhicule", n(pay.km), n(pay.kmRate), reimb.km) : null,
     n(reimb.meals) ? tx("Repas (souper)", Number.isInteger(n(reimb.meals) / 30) ? n(reimb.meals) / 30 : 1, Number.isInteger(n(reimb.meals) / 30) ? 30 : n(reimb.meals), reimb.meals) : null,

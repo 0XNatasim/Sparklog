@@ -78,7 +78,7 @@ What managers do, by area (the version-by-version detail is in [`CHANGELOG.md`](
   day from a tile, fixed pay and absences shown) and « Download the week ».
 - **Overtime proofs and OCR.** Two captures per OT beyond the daily line, read by OCR.space through a one-per-minute
   queue; the OCR tab compares proof, timesheet and the imported Britton table, and can re-read, correct or send back.
-- **Payroll.** Weekly payroll (calculate, adjust hours with a reason, post to the ledger), pay stubs, DAS, record of
+- **Payroll.** Weekly payroll (calculate, adjust hours with a reason, add a taxable bonus (no CCQ 13 %), post to the ledger), pay stubs, DAS, record of
   employment, detailed calculation; CCQ wages read from the daily CCQ rate snapshots; dated rates and yearly scales
   edited by the owner (two-factor). Amounts stay `requires_review` until the rules are signed (ADR 0001).
 - **Team.** Employee card with tabs (identity, CCQ, pay options, taxes, access), display name, zone and warehouse dated

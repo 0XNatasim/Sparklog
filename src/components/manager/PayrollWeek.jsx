@@ -22,6 +22,8 @@ import { buildStubModel, defaultHeader } from "@/lib/paystub";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
+import PayrollBonusDialog from "@/components/manager/PayrollBonusDialog";
+import { fetchWeekBonuses } from "@/lib/payroll-bonuses";
 import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
 import { fetchWeekExpenses } from "@/lib/expenses";
 import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
@@ -68,6 +70,7 @@ export default function PayrollWeek({ messier = false }) {
   }, [lastEnd, weekEnd]);
   const [data, setData] = useState(null);
   const [adjusting, setAdjusting] = useState(null); // profile whose hours are being adjusted
+  const [bonusFor, setBonusFor] = useState(null); // profile whose bonus is being edited
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -81,7 +84,7 @@ export default function PayrollWeek({ messier = false }) {
     try {
       const { end } = weekBounds(weekEnd);
       const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
-      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, meals, expenses] = await Promise.all([
+      const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, meals, expenses, bonuses] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
         fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
@@ -94,6 +97,7 @@ export default function PayrollWeek({ messier = false }) {
         fetchWeekAdjustments(supabase, end),
         loadWeekMeals(supabase, { from: weekBounds(weekEnd).start, to: end }),
         fetchWeekExpenses(supabase, end),
+        fetchWeekBonuses(supabase, end),
       ]);
       const ledgerByUser = new Map();
       for (const row of ledger) {
@@ -102,7 +106,7 @@ export default function PayrollWeek({ messier = false }) {
       }
       setErr("");
       setData({
-        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, meals, expenses,
+        weekEnd: end, profiles, jobs, ledgerByUser, taxProfiles, holidayDates, rounding, adjustments, meals, expenses, bonuses,
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
@@ -134,6 +138,7 @@ export default function PayrollWeek({ messier = false }) {
         hourAdjustment: data.adjustments?.get(profile.id) || null,
         mealsAmount: data.meals?.get(profile.id) || 0,
         expenses: data.expenses?.get(profile.id) || null,
+        bonus: data.bonuses?.get(profile.id)?.amount || 0,
       }),
     });
   }, [data, weekEnd, messier]);
@@ -247,6 +252,18 @@ export default function PayrollWeek({ messier = false }) {
             return Math.round(row.hours * 60) - (adj ? adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes + (adj.returnMinutes || 0) : 0);
           })()}
           onSaved={() => { setInfo(t("payAdjust.saved")); load(); }}
+        />
+      )}
+
+      {bonusFor && (
+        <PayrollBonusDialog
+          key={`bonus-${bonusFor.id}-${weekEnd}`}
+          open
+          onOpenChange={(next) => { if (!next) setBonusFor(null); }}
+          person={bonusFor}
+          weekEnd={weekEnd}
+          current={data?.bonuses?.get(bonusFor.id)}
+          onSaved={() => { setInfo(t("payBonus.saved")); load(); }}
         />
       )}
 
@@ -373,7 +390,24 @@ export default function PayrollWeek({ messier = false }) {
                           );
                         })()}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono">{row.talon ? money(row.gross) : "—"}</td>
+                      <td className="px-2 py-2 text-right font-mono">
+                        {row.talon ? money(row.gross) : "—"}
+                        {(() => {
+                          const bonus = data.bonuses?.get(row.profile.id);
+                          const canEdit = row.talon && isOwnerRole(role) && row.state !== "posted" && row.state !== "closed";
+                          if (!bonus && !canEdit) return null;
+                          return (
+                            <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
+                              {bonus && <span className="font-semibold text-warning" title={bonus.reason}>{t("payBonus.applied", { amount: money(bonus.amount) })}</span>}
+                              {canEdit && (
+                                <button type="button" className="rounded border px-1.5 py-0.5 font-semibold text-primary hover:bg-muted" onClick={() => setBonusFor(row.profile)}>
+                                  {bonus ? t("payBonus.edit") : t("payBonus.button")}
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })()}
+                      </td>
                       <td className="px-2 py-2 text-right font-mono">{row.talon ? money(row.deductions) : "—"}</td>
                       <td className="px-2 py-2 text-right font-mono">{row.talon ? money(row.net) : "—"}</td>
                       <td className="px-2 py-2 text-right font-mono">{row.talon ? money(row.das) : "—"}</td>

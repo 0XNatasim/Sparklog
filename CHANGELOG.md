@@ -11,6 +11,29 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.454 — 2026-12-20
+
+**En clair.** Boni sur la paie (demande du 2026-12-19). Dans **Paie de la semaine**, chaque ligne pas encore
+comptabilisée a un bouton **« Ajouter un boni »** (toi seulement) : tu tapes un montant en dollars et une raison. Le boni
+est **imposable** (impôts, RRQ, AE, RQAP) et **ne reçoit pas le 13 % de vacances CCQ** (ton choix du 2026-12-19). Il paraît
+sur le talon sur la ligne « Boni ». Montant vide ou 0 = boni retiré. Une semaine déjà comptabilisée ne peut plus changer.
+**À faire : appliquer la migration 0190 (après la 0189) avant de publier.**
+
+**Technique.** Migration 0190 : table `payroll_bonuses` (`user_id` × `week_end` samedi, `amount` 0,01–50 000 $ à
+2 décimales, `reason` 3–500, `updated_by`) ; RLS lecture `get_my_role() = 'manager'`, `revoke all` puis `grant select`
+seulement ; seule écriture `set_payroll_bonus(p_user_id, p_week_end, p_amount, p_reason)` (`security definer`,
+`is_privileged()` sinon `owner_role_required`, `invalid_week`, `invalid_bonus_amount`, `employee_not_found`,
+`week_already_posted`, `reason_required`, 0 = supprimé ; audit `payroll_bonus_set` / `payroll_bonus_cleared`).
+`src/lib/payroll-bonuses.js` (`parseBonusAmount`, `fetchWeekBonuses` : table absente = aucun boni, `saveBonus`),
+`manager/PayrollBonusDialog.jsx`, `PayrollWeek.jsx` (bouton et pastille dans la colonne du brut, propriétaire seulement).
+`computeEmployeeWeekTalon({ bonus })` (paie fixe aussi) : gain de type `bonus` du moteur (`EARNING_TREATMENT.bonus` :
+imposable partout) et `pay.bonus` ; hors couche CCQ (ni 13 %, ni prélèvement, ni retraite : à confirmer avec le
+comptable) ; ligne « Boni » dans `buildStubModel` et `buildCalculTalon` ; le cumul « Salaire régulier » du registre
+l'inclut (il suit le brut en argent). Limites : l'impôt est retenu comme une paie normale de la semaine (pas la méthode
+des primes de la T4127 / TP-1015.F, qui étale le boni sur l'année : la retenue de la semaine est donc plus haute) ;
+seule « Paie de la semaine » le voit (Talons, DAS, Coûts non, avant comptabilisation). Après application : régénérer
+`src/types/database.ts`. Tests : `payroll-bonuses.test.js` (dont verrous du SQL), `employee-week.test.js`.
+
 ## V2.4.453 — 2026-12-19
 
 **En clair.** Comptes de dépenses (repris le 2026-12-19, choix du 2026-12-11 : remboursés sur le talon). Un gestionnaire
