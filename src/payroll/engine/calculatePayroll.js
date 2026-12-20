@@ -145,6 +145,11 @@ export function calculatePayroll(input) {
 
     gross: grossBreakdown(earnings, bases),
 
+    // Period income the tax tables are applied to (after the CCQ base adjustments), as printed
+    // « Gains imposables » on the employer's stub. The federal one is before the union-dues deduction
+    // (T4127 U1, passed annualized in annualDeductions): the talon subtracts it.
+    taxable: { federal: money(bases.federalTax), quebec: money(bases.quebecTax) },
+
     employee: {
       federalTax: money(federal.taxCents),
       quebecTax: money(quebec.taxCents),

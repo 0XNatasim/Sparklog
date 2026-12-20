@@ -27,7 +27,7 @@ describe("Dynacom cumulative shown as a kept talon", () => {
     const html = legacyTalonSheet(dynacomCumulativeTalon(seed, { profile: { full_name: "Test" }, week }));
     expect(html).toContain("Cumulatifs Dynacom — ce n'est pas un talon");
     expect(html).toContain("ce n'est pas un talon : seule la colonne Cumulatif est connue");
-    expect(html).toContain("$41,234.50");
+    expect(html).toContain("41,234.50");
     expect(html).not.toContain("Talon importé (ancien système)");
   });
 });

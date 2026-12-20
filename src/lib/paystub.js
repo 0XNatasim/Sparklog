@@ -17,6 +17,13 @@ export const EMPLOYER = "Messier Connexion inc.";
 // The employer's CCQ number, printed as « CCQ # » on every stub like Dynacom's (not an employee's number: those
 // are no longer collected since V2.4.192, the CCQ report goes by the SIN).
 export const EMPLOYER_CCQ_NUMBER = "9477";
+
+// payroll_employer_settings row → the employer block printed on the talon (deposit advice + « RBQ # »), migration
+// 0191. Kept in the database, not here: the repository is public.
+export function stubEmployerFromSettings(row) {
+  const lines = String(row?.stub_address || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return { name: EMPLOYER, addressLines: lines, phone: (row?.stub_phone || "").trim(), rbq: (row?.rbq_number || "").trim() };
+}
 // Pay date = the Thursday FOLLOWING the pay week (which ends on a Saturday): +5 days.
 export const payDateFor = (weekEnd) => (weekEnd ? weekEnd.add(5, "day").format("YYYY-MM-DD") : "");
 

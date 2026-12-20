@@ -2428,6 +2428,9 @@ export type Database = {
           cnesst_year: number | null
           fss_category: string
           id: boolean
+          rbq_number: string | null
+          stub_address: string | null
+          stub_phone: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -2438,6 +2441,9 @@ export type Database = {
           cnesst_year?: number | null
           fss_category?: string
           id?: boolean
+          rbq_number?: string | null
+          stub_address?: string | null
+          stub_phone?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -2447,6 +2453,9 @@ export type Database = {
           cnesst_year?: number | null
           fss_category?: string
           id?: boolean
+          rbq_number?: string | null
+          stub_address?: string | null
+          stub_phone?: string | null
           updated_at?: string
           updated_by?: string | null
         }

@@ -5,8 +5,8 @@ import { fixedPremiumOf, printedPayLines, sectorBaseLines, SECTOR_LINE_LABEL } f
 import { printedBaseGains } from "../payroll/base-gains";
 import { getRules } from "../payroll/rules/index";
 import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
-import { payTotals } from "./payroll-closing";
-import { EMPLOYER_CCQ_NUMBER } from "./paystub";
+import { buildClosing, payTotals } from "./payroll-closing";
+import { EMPLOYER_CCQ_NUMBER, payDateFor } from "./paystub";
 
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const fmt = (v) => round2(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -167,6 +167,33 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     gains: totals ? fmt(totals.gains) : "",
     retenues: totals ? fmt(totals.totalRetenues) : "",
     paieNette: totals ? fmt(totals.netPlusReimb) : "",
+    ...printedTaxable(result, ccq),
   };
   return { header, transactions, sommaire: printed };
+}
+
+// « Gains imposables - Fédéral / Provincial » of the employer's stub. Read on stub D0046 (a CCQ week): the federal
+// figure is the federal tax base less the union dues, CCQ levy and education fund (T4127 U1); the provincial one is
+// the Québec tax base (Québec gives a credit for them instead). Empty when the engine gave no bases.
+export function printedTaxable(result, ccq) {
+  const taxable = result?.taxable;
+  if (!taxable) return {};
+  return {
+    imposableFederal: fmt(n2(taxable.federal) - n2(ccq?.federalDeduction)),
+    imposableProvincial: fmt(taxable.quebec),
+  };
+}
+
+// A talon computed live (aperçu, not comptabilisé yet) in the same employer layout as a kept one. `talon` =
+// computeEmployeeWeekTalon's result; `week` = { start, end, weekNo } (dayjs dates).
+export function liveCalculTalon({ talon, opening = {}, employee = {}, week = {}, reference = "" }) {
+  if (!talon?.result?.employee) return null;
+  const { result, ccqAmounts: ccq, reimb, pay } = talon;
+  const closing = buildClosing({ opening, result, ccq, reimb, pay });
+  const data = buildCalculTalon({
+    opening, closing, result, ccq, reimb, pay, employee, reference,
+    week: { periodStart: week.start ? week.start.format("YYYY-MM-DD") : "", periodEnd: week.end ? week.end.format("YYYY-MM-DD") : "", weekNo: week.weekNo },
+    payDate: payDateFor(week.end),
+  });
+  return { ...data, header: { ...data.header, preview: true } };
 }

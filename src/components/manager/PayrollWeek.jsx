@@ -16,9 +16,9 @@ import { companyDate } from "@/lib/company-time";
 import { ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole } from "@/lib/roles";
 import { loadHolidayDates } from "@/lib/company-holidays";
-import { employerFromSettings, loadEmployerSettings, loadTaxProfiles } from "@/lib/payroll-settings";
+import { employerFromSettings, loadEmployerSettings, loadTaxProfiles, stubEmployerFromSettings } from "@/lib/payroll-settings";
 import { computeEmployeeWeekTalon, formatTalonRef, YTD_COLUMN_TO_KEY, YTD_CCQ_COLUMN_TO_KEY } from "@/payroll/employee-week";
-import { buildStubModel, defaultHeader } from "@/lib/paystub";
+import { liveCalculTalon } from "@/lib/calcul-talon";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
@@ -110,6 +110,7 @@ export default function PayrollWeek({ messier = false }) {
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
+        stubEmployer: stubEmployerFromSettings(settingsRow),
       });
     } catch (e) {
       setErr(e?.message || t("payWeek.failedLoad"));
@@ -177,13 +178,12 @@ export default function PayrollWeek({ messier = false }) {
       const kept = data.keptByUser.get(row.profile.id);
       if (row.state === "posted" && kept) { items.push({ kind: "kept", data: kept }); continue; }
       if (!row.talon || (row.state !== "posted" && row.state !== "ready")) continue;
-      const model = buildStubModel({ result: row.talon.result, ytd: row.opening, pay: row.talon.pay, reimb: row.talon.reimb, ccq: row.talon.ccqAmounts });
-      if (!model) continue;
-      const hdr = defaultHeader({ week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq) });
-      items.push({ kind: "stub", model, hdr, employee: row.profile, frequency: "weekly", official: Boolean(row.posted?.boss_approved) });
+      const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq) });
+      if (!live) continue;
+      items.push({ kind: "kept", data: row.state === "posted" ? { ...live, header: { ...live.header, preview: false } } : live });
     }
     if (!items.length) { setInfo(t("payWeek.noTalons")); return; }
-    const ok = openTalonsPrint(items, `${t("mgr.nav.stubs")} — S${weekNo}`);
+    const ok = openTalonsPrint(items, `${t("mgr.nav.stubs")} — S${weekNo}`, data.stubEmployer);
     setInfo(ok ? t("payWeek.talonsOpened", { count: items.length }) : t("weeklyReport.popupBlocked"));
   }
 

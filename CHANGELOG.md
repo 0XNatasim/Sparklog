@@ -11,6 +11,25 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.457 — 2026-12-20
+
+**En clair.** Les talons de Sparklog s'impriment maintenant comme ceux de Dynacom (« chèque avec deux talons ») : le
+talon en haut, l'avis de dépôt **NON-NÉGOCIABLE** au milieu (adresse de l'employeur, date « 7-janv-2027 », nom de
+l'employé), puis le même talon en bas. L'en-tête est sur quatre lignes comme chez Dynacom, avec les **gains imposables
+fédéral et provincial** et la **licence RBQ**, et le Sommaire est sur deux paires de colonnes. Ça vaut pour les talons
+comptabilisés, les aperçus et « tous les talons » de la semaine. Les heures restent en h:mm (ton choix de V2.4.453).
+**À faire : appliquer la migration 0191, puis remplir l'adresse, le téléphone et la licence RBQ dans Paramètres › Paie.**
+La numérotation des semaines et des numéros D viendra dans une prochaine version.
+
+**Technique.** `legacy-talon-render.js` : nouvelle mise en page (talon, avis de dépôt, talon ; `chequeDate`), Sommaire
+lu en travers sur 6 colonnes, sans « $ ». `calculatePayroll` expose `taxable { federal, quebec }` (bases de la période) ;
+`printedTaxable` (calcul-talon) imprime fédéral = base fédérale − cotisation syndicale, prélèvement et caisse (T4127 U1),
+provincial = base Québec, vérifié sur un vrai talon d'une semaine CCQ. `liveCalculTalon` construit un aperçu dans la même
+forme qu'un talon gardé ; TalonTab et Paie de la semaine l'impriment au lieu de l'ancien modèle `paystub.js`. Migration
+0191 : `payroll_employer_settings.stub_address`, `stub_phone`, `rbq_number` (jamais dans le dépôt) ;
+`stubEmployerFromSettings` (paystub.js) ; champs dans Paramètres › Paie (affichés une fois la migration appliquée).
+Tests : `dynacom-layout.test.js`.
+
 ## V2.4.456 — 2026-12-20
 
 **En clair.** Boni sur la paie (demande du 2026-12-19). Dans **Paie de la semaine**, chaque ligne pas encore

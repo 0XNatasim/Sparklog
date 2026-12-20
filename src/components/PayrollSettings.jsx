@@ -32,7 +32,9 @@ export default function PayrollSettings({ taxForms = true }) {
 
 function EmployerSection({ t }) {
   const { language } = useLanguage();
-  const [form, setForm] = useState({ payroll: "", fss: "general", cnesst: "", cnesstYear: "" });
+  const [form, setForm] = useState({ payroll: "", fss: "general", cnesst: "", cnesstYear: "", stubAddress: "", stubPhone: "", rbq: "" });
+  // The talon's employer block (0191): saved only once the migration has added its columns.
+  const [hasStubColumns, setHasStubColumns] = useState(false);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -46,7 +48,11 @@ function EmployerSection({ t }) {
           fss: data.fss_category || "general",
           cnesst: asText(data.cnesst_rate_per_100),
           cnesstYear: asText(data.cnesst_year),
+          stubAddress: data.stub_address || "",
+          stubPhone: data.stub_phone || "",
+          rbq: data.rbq_number || "",
         });
+        setHasStubColumns("stub_address" in data);
       }
     })();
   }, []);
@@ -72,6 +78,11 @@ function EmployerSection({ t }) {
       fss_category: form.fss,
       cnesst_rate_per_100: cnesst,
       cnesst_year: year,
+      ...(hasStubColumns ? {
+        stub_address: form.stubAddress.trim() || null,
+        stub_phone: form.stubPhone.trim() || null,
+        rbq_number: form.rbq.trim() || null,
+      } : {}),
       updated_at: new Date().toISOString(),
       updated_by: auth?.user?.id || null,
     }).eq("id", true);
@@ -106,6 +117,25 @@ function EmployerSection({ t }) {
             <Input inputMode="numeric" value={form.cnesstYear} onChange={set("cnesstYear")} placeholder="2026" className="h-11 font-mono sm:h-10" />
           </label>
         </div>
+        {hasStubColumns && (
+          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">{t("payrollSettings.stub.help")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 sm:row-span-2">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.stub.address")}</span>
+                <textarea rows={4} value={form.stubAddress} onChange={set("stubAddress")} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.stub.phone")}</span>
+                <Input value={form.stubPhone} onChange={set("stubPhone")} className="h-11 sm:h-10" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.stub.rbq")}</span>
+                <Input value={form.rbq} onChange={set("rbq")} className="h-11 font-mono sm:h-10" />
+              </label>
+            </div>
+          </div>
+        )}
         <ul className="space-y-0.5 text-xs text-muted-foreground">
           <li>{t("payrollSettings.fssPreview", { rate: (fssPreview * 100).toLocaleString(language === "fr" ? "fr-CA" : "en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</li>
           <li>{Number.isFinite(payroll) && payroll > WORKFORCE_FUND.payrollThreshold ? t("payrollSettings.fdrcmoYes") : t("payrollSettings.fdrcmoNo")}</li>
