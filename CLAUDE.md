@@ -147,7 +147,6 @@ d'essai `requires_review` (`RULE_VERSION.status = "draft"`, `src/payroll/rules/`
 
 **Paie**
 - [#705](https://github.com/0XNatasim/Sparklog/issues/705) FDRCMO : masse salariale 2026 et première année partielle
-- [#744](https://github.com/0XNatasim/Sparklog/issues/744) CNESST : la paie de la propriétaire est-elle cotisable ?
 - [#707](https://github.com/0XNatasim/Sparklog/issues/707) Cotisations syndicales : association et local de chaque employé
 - [#708](https://github.com/0XNatasim/Sparklog/issues/708) Saisir TD1 / TP-1015.3 et NAS de chaque employé
 - [#709](https://github.com/0XNatasim/Sparklog/issues/709) Comptabiliser la première semaine calculée par Sparklog

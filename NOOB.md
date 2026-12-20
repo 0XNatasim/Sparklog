@@ -61,9 +61,6 @@ d'avril.
   Bonne nouvelle lue dans la loi (D-8.3, art. 12, dans ton Drive) : les cotisations que Messier verse déjà au
   **fonds de formation de la CCQ** (0,20 $ par heure) **comptent comme dépenses de formation**. Même au-dessus de
   2 M$, on ne paie que la différence entre 1 % de la masse et ces dépenses (Sommaire 1, lignes 71 à 75).
-- [ ] **CNESST : la paie de la propriétaire est-elle cotisable ?** (plus de 40 % des actions). Aujourd'hui l'app
-  la cotise comme les autres. *Où trouver la réponse :* ton comptable
-  ([#744](https://github.com/0XNatasim/Sparklog/issues/744)).
 
 ## Étape 2 — Infos de chaque employé 👤
 
