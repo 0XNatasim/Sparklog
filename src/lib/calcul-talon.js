@@ -118,6 +118,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     ];
   const transactions = [
     ...baseLines,
+    n(pay.bonus) ? tx("Boni", 1, n(pay.bonus), pay.bonus) : null,
     ccq && n(ccq.safetyEquipment) ? tx("Équipement de sécurité", null, 0.8, ccq.safetyEquipment) : null,
     n(reimb.km) ? tx("Indemnité utilisation véhicule", n(pay.km), n(pay.kmRate), reimb.km) : null,
     n(reimb.meals) ? tx("Repas (souper)", Number.isInteger(n(reimb.meals) / 30) ? n(reimb.meals) / 30 : 1, Number.isInteger(n(reimb.meals) / 30) ? 30 : n(reimb.meals), reimb.meals) : null,
@@ -130,6 +131,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     lines.ot200CcqPremium ? tx("Prime chef d'équipe CCQ — temps double", n(pay.ot200Hours), round2(n(pay.ccqPremium) * 2), lines.ot200CcqPremium) : null,
     phone ? tx("Remboursement données cellulaire", phoneUnits, phoneUnits === 1 ? phone : 7, phone) : null,
     n(reimb.storage) ? tx("Entreposage", 1, n(reimb.storage), reimb.storage) : null,
+    n(reimb.expense) ? tx("Remboursement de dépenses", 1, n(reimb.expense), reimb.expense) : null,
     n(pay.baseOnlyHours) ? tx("Régulier à taux horaire", n(pay.baseOnlyHours), base, lines.baseOnly) : null,
     // Fixed weekly pay of a team leader: the premium on the fixed hours (40,00 × 4,06 = 162,40).
     lines.fixedPremiumLine ? tx("Régulier à taux horaire", n(pay.baseOnlyHours), fixedPremiumOf(pay), lines.fixedPremiumLine) : null,

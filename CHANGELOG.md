@@ -11,6 +11,54 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.456 — 2026-12-20
+
+**En clair.** Boni sur la paie (demande du 2026-12-19). Dans **Paie de la semaine**, chaque ligne pas encore
+comptabilisée a un bouton **« Ajouter un boni »** (toi seulement) : tu tapes un montant en dollars et une raison. Le boni
+est **imposable** (impôts, RRQ, AE, RQAP) et **ne reçoit pas le 13 % de vacances CCQ** (ton choix du 2026-12-19). Il paraît
+sur le talon sur la ligne « Boni ». Montant vide ou 0 = boni retiré. Une semaine déjà comptabilisée ne peut plus changer.
+**À faire : appliquer la migration 0190 (après la 0189) avant de publier.**
+
+**Technique.** Migration 0190 : table `payroll_bonuses` (`user_id` × `week_end` samedi, `amount` 0,01–50 000 $ à
+2 décimales, `reason` 3–500, `updated_by`) ; RLS lecture `get_my_role() = 'manager'`, `revoke all` puis `grant select`
+seulement ; seule écriture `set_payroll_bonus(p_user_id, p_week_end, p_amount, p_reason)` (`security definer`,
+`is_privileged()` sinon `owner_role_required`, `invalid_week`, `invalid_bonus_amount`, `employee_not_found`,
+`week_already_posted`, `reason_required`, 0 = supprimé ; audit `payroll_bonus_set` / `payroll_bonus_cleared`).
+`src/lib/payroll-bonuses.js` (`parseBonusAmount`, `fetchWeekBonuses` : table absente = aucun boni, `saveBonus`),
+`manager/PayrollBonusDialog.jsx`, `PayrollWeek.jsx` (bouton et pastille dans la colonne du brut, propriétaire seulement).
+`computeEmployeeWeekTalon({ bonus })` (paie fixe aussi) : gain de type `bonus` du moteur (`EARNING_TREATMENT.bonus` :
+imposable partout) et `pay.bonus` ; hors couche CCQ (ni 13 %, ni prélèvement, ni retraite : à confirmer avec le
+comptable) ; ligne « Boni » dans `buildStubModel` et `buildCalculTalon` ; le cumul « Salaire régulier » du registre
+l'inclut (il suit le brut en argent). Limites : l'impôt est retenu comme une paie normale de la semaine (pas la méthode
+des primes de la T4127 / TP-1015.F, qui étale le boni sur l'année : la retenue de la semaine est donc plus haute) ;
+seule « Paie de la semaine » le voit (Talons, DAS, Coûts non, avant comptabilisation). Après application : régénérer
+`src/types/database.ts`. Tests : `payroll-bonuses.test.js` (dont verrous du SQL), `employee-week.test.js`.
+
+## V2.4.455 — 2026-12-20
+
+**En clair.** Comptes de dépenses (repris le 2026-12-19, choix du 2026-12-11 : remboursés sur le talon). Un gestionnaire
+coche « Compte de dépenses » dans la fiche d'un employé ; les gestionnaires et la propriétaire l'ont toujours. La
+personne va dans **Profil › Mes dépenses**, entre la date, le montant (taxes incluses), une description (ex. : clés
+faites, 35 $) et ajoute 1 à 5 photos ou PDF du reçu. Le gestionnaire voit tout dans **À traiter › Dépenses** : il ouvre
+les reçus, approuve ou refuse (note facultative). **Une dépense approuvée s'ajoute au prochain talon** de l'employé dans
+Paie de la semaine (ligne « Remboursement de dépenses », non imposable) ; quand la semaine est comptabilisée, elle passe
+à « Payée sur le talon ». Une semaine sans heures approuvées n'a pas de talon : la dépense attend la suivante. **À faire :
+appliquer la migration 0189 avant de publier.**
+
+**Technique.** Migration 0189 (ancienne 0181 de la PR #659, renumérotée) : `profiles.expenses_enabled` (défaut faux, hors
+liste blanche de l'employé) ; bucket privé `expense-receipts` (JPEG / PNG / WebP / PDF, 10 Mo, `<user>/<claim>/<uuid>.<ext>`) ;
+table `expense_claims` (montant 0–10 000 $ à 2 décimales, description 3–500, 1–5 reçus, `pending` / `approved` / `refused`,
+`paid_period_end` seulement si approuvée ; RLS lecture auteur ou gestionnaire, `grant select` seulement) ; RPC `security
+definer` `expenses_allowed`, `submit_expense_claim` (idempotente, date ≤ aujourd'hui et ≥ −365 j, reçus dans le dossier
+de l'appelant et présents), `delete_own_expense_claim` (en attente seulement), `review_expense_claim` (gestionnaire,
+`expense_already_paid`) ; audit `expense_*`. `payroll_period_ledger.expense_claim_ids` + trigger
+`payroll_period_ledger_mark_expenses` (pose / retire `paid_period_end`). App : `src/lib/expenses.js`,
+`ExpensesPanel.jsx` (Profil, jamais en « Vue en tant que »), `manager/ExpenseClaims.jsx` (onglet `expenses` de À
+traiter, règle de Justificatifs), case dans `CcqOptionsFields`. Paie : `computeEmployeeWeekTalon({ expenses })` →
+`reimb.expense` (à côté de `reimb.meals` de V2.4.449 ; ni brut, ni impôt) et `expenseIds` ; lus par `payTotals`,
+`buildStubModel`, `buildCalculTalon`, `ledgerRowFor` (liste vide si un vrai talon importé est gardé) ; seule « Paie de la
+semaine » les voit. Après application : régénérer `src/types/database.ts`. Tests : `expenses.test.js` (verrous du SQL),
+`employee-week.test.js`.
 ## V2.4.454 — 2026-12-20
 
 **En clair.** CNESST : le coût employeur est maintenant calculé comme sur le relevé de Dynacom. Chaque semaine, la

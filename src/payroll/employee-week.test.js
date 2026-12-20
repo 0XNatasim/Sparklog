@@ -170,3 +170,49 @@ describe("computeEmployeeWeekTalon safety equipment (V2.4.347)", () => {
     expect(talon.reimb.safety).toBeLessThan(Math.round((talon.hours.totalHours + talon.hours.returnNbHours) * 0.8 * 100) / 100);
   });
 });
+
+describe("computeEmployeeWeekTalon expense claims (0189)", () => {
+  const week = (expenses) => computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-09-27", expenses });
+
+  it("pays approved expenses back on the talon, untaxed, and lists the claims it pays", () => {
+    const withExpense = week({ ids: ["c1", "c2"], total: 45.1 });
+    const without = week(null);
+    expect(withExpense.reimb.expense).toBe(45.1);
+    expect(withExpense.expenseIds).toEqual(["c1", "c2"]);
+    expect(without.expenseIds).toEqual([]);
+    expect(withExpense.result.employee.federalTax).toBe(without.result.employee.federalTax);
+    expect(withExpense.result.gross.total).toBe(without.result.gross.total);
+    const paid = (talon) => payTotals(talon.result, talon.ccqAmounts, talon.reimb).netPlusReimb;
+    expect(paid(withExpense) - paid(without)).toBeCloseTo(45.1, 6);
+    const model = buildStubModel({ result: withExpense.result, ytd: {}, pay: withExpense.pay, reimb: withExpense.reimb, ccq: withExpense.ccqAmounts });
+    expect(model.gains.some((g) => g.label === "Remboursement de dépenses" && g.montant === 45.1)).toBe(true);
+    const closing = buildClosing({ opening: {}, result: withExpense.result, ccq: withExpense.ccqAmounts, reimb: withExpense.reimb, pay: withExpense.pay });
+    expect(closing.otherIncome).toBe(0); // a reimbursement is not income
+  });
+});
+
+describe("computeEmployeeWeekTalon bonus (0190)", () => {
+  const week = (bonus) => computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-09-27", bonus });
+
+  it("adds a taxable bonus to the gross, without the CCQ 13 % or levies, and prints a « Boni » line", () => {
+    const withBonus = week(250);
+    const without = week(0);
+    expect(withBonus.pay.bonus).toBe(250);
+    expect(withBonus.result.gross.bonus).toBe(250);
+    expect(withBonus.result.gross.total).toBeCloseTo(without.result.gross.total + 250, 6);
+    expect(withBonus.result.employee.federalTax).toBeGreaterThan(without.result.employee.federalTax);
+    expect(withBonus.result.employee.quebecTax).toBeGreaterThan(without.result.employee.quebecTax);
+    expect(withBonus.result.employee.rrq.total).toBeGreaterThan(without.result.employee.rrq.total);
+    expect(withBonus.ccqAmounts.vacation).toBe(without.ccqAmounts.vacation);
+    expect(withBonus.ccqAmounts.prelevementCcq).toBe(without.ccqAmounts.prelevementCcq);
+    const model = buildStubModel({ result: withBonus.result, ytd: {}, pay: withBonus.pay, reimb: withBonus.reimb, ccq: withBonus.ccqAmounts });
+    expect(model.gains.some((g) => g.label === "Boni" && g.montant === 250)).toBe(true);
+    const closing = buildClosing({ opening: {}, result: withBonus.result, ccq: withBonus.ccqAmounts, reimb: withBonus.reimb, pay: withBonus.pay });
+    expect(closing.grossIncome).toBeCloseTo(withBonus.result.gross.total, 2);
+  });
+
+  it("ignores a negative or missing bonus", () => {
+    expect(week(-10).pay.bonus).toBe(0);
+    expect(week(undefined).result.gross.bonus).toBe(0);
+  });
+});

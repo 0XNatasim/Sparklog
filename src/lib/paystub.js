@@ -70,6 +70,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const storageReimb = n(reimb?.storage);
   const otherReimb = n(reimb?.other);
   const mealsReimb = n(reimb?.meals);
+  const expenseReimb = n(reimb?.expense);
 
   // ── Gross-up presentation (matches the CCQ stub) ──
   const statutory = n(emp.federalTax) + n(emp.quebecTax) + n(emp.rrq.total) + n(emp.ei) + n(emp.rqap);
@@ -78,7 +79,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
   const withheld = statutory + pension + medicTotal + union + prel + caisse;
   const totalRetenues = reversals + withheld;
   const net = grossUp - totalRetenues;
-  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + mealsReimb + otherReimb;
+  const netPlusReimb = net + kmReimb + phoneReimb + storageReimb + mealsReimb + otherReimb + expenseReimb;
 
   const gainsRRQ = pay.rrqExempt ? 0 : cash + vac + imposable; // not contributing to the RRQ
   const gainsRQAP = cash + vac;
@@ -103,6 +104,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     ];
   const gains = [
     ...baseGains,
+    n(pay.bonus) ? { label: "Boni", unit: "", taux: "", montant: n(pay.bonus) } : null,
     prem ? { label: "Prime chef d'équipe", unit: regHrs, taux: prem, montant: regHrs * prem } : null,
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
     fixedPremiumOf(pay) && n(pay.baseOnlyHours) ? { label: "Prime chef d'équipe (paie fixe)", unit: n(pay.baseOnlyHours), taux: fixedPremiumOf(pay), montant: n(pay.baseOnlyHours) * fixedPremiumOf(pay) } : null,
@@ -112,6 +114,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     storageReimb ? { label: "Entreposage", unit: "", taux: "", montant: storageReimb } : null,
     mealsReimb ? { label: "Repas (souper)", unit: mealsReimb / 30 === Math.round(mealsReimb / 30) ? mealsReimb / 30 : "", taux: mealsReimb / 30 === Math.round(mealsReimb / 30) ? 30 : "", montant: mealsReimb } : null,
     otherReimb ? { label: "Autre revenu non imposable", unit: "", taux: "", montant: otherReimb } : null,
+    expenseReimb ? { label: "Remboursement de dépenses", unit: "", taux: "", montant: expenseReimb } : null,
     n(pay.taxableBenefit) ? { label: "Autre avantage imposable", unit: "", taux: "", montant: n(pay.taxableBenefit) } : null,
   ].filter((r) => r && (r.montant || r.label) && !(pay.fixedPay && !r.montant));
 
