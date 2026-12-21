@@ -11,6 +11,7 @@ import { isSubcontractorRole } from "@/lib/roles";
 import { WORKFORCE_FUND, FSS } from "@/payroll/rules/2026.js";
 import { fssRate } from "@/payroll/employer/fss.js";
 import { parseAmount, taxFormRow, taxProfileUpsert } from "@/lib/tax-profile";
+import { DEPOSIT_BANKS } from "@/lib/direct-deposit";
 import { FixedPayFields, TaxAmountFields } from "@/components/employees/TaxProfileFields";
 
 // Paramètres › Paie: employer parameters (payroll_employer_settings) and each employee's
@@ -32,7 +33,10 @@ export default function PayrollSettings({ taxForms = true }) {
 
 function EmployerSection({ t }) {
   const { language } = useLanguage();
-  const [form, setForm] = useState({ payroll: "", fss: "general", cnesst: "", cnesstYear: "", stubAddress: "", stubPhone: "", rbq: "" });
+  const [form, setForm] = useState({ payroll: "", fss: "general", cnesst: "", cnesstYear: "", stubAddress: "", stubPhone: "", rbq: "",
+    depBank: "", depOriginator: "", depCentre: "", depShort: "", depRetInst: "", depRetTransit: "", depRetAccount: "" });
+  // Direct deposit (0192): saved only once the migration has added its columns.
+  const [hasDepositColumns, setHasDepositColumns] = useState(false);
   // The talon's employer block (0191): saved only once the migration has added its columns.
   const [hasStubColumns, setHasStubColumns] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,8 +55,16 @@ function EmployerSection({ t }) {
           stubAddress: data.stub_address || "",
           stubPhone: data.stub_phone || "",
           rbq: data.rbq_number || "",
+          depBank: data.deposit_bank || "",
+          depOriginator: data.deposit_originator_id || "",
+          depCentre: data.deposit_data_centre || "",
+          depShort: data.deposit_short_name || "",
+          depRetInst: data.deposit_return_institution || "",
+          depRetTransit: data.deposit_return_transit || "",
+          depRetAccount: data.deposit_return_account || "",
         });
         setHasStubColumns("stub_address" in data);
+        setHasDepositColumns("deposit_bank" in data);
       }
     })();
   }, []);
@@ -82,6 +94,15 @@ function EmployerSection({ t }) {
         stub_address: form.stubAddress.trim() || null,
         stub_phone: form.stubPhone.trim() || null,
         rbq_number: form.rbq.trim() || null,
+      } : {}),
+      ...(hasDepositColumns ? {
+        deposit_bank: form.depBank || null,
+        deposit_originator_id: form.depOriginator.trim() || null,
+        deposit_data_centre: form.depCentre.replace(/\D/g, "") || null,
+        deposit_short_name: form.depShort.trim().slice(0, 15) || null,
+        deposit_return_institution: form.depRetInst.replace(/\D/g, "") || null,
+        deposit_return_transit: form.depRetTransit.replace(/\D/g, "") || null,
+        deposit_return_account: form.depRetAccount.replace(/\D/g, "") || null,
       } : {}),
       updated_at: new Date().toISOString(),
       updated_by: auth?.user?.id || null,
@@ -132,6 +153,49 @@ function EmployerSection({ t }) {
               <label className="space-y-1">
                 <span className="text-xs text-muted-foreground">{t("payrollSettings.stub.rbq")}</span>
                 <Input value={form.rbq} onChange={set("rbq")} className="h-11 font-mono sm:h-10" />
+              </label>
+            </div>
+          </div>
+        )}
+        {hasDepositColumns && (
+          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">{t("payrollSettings.deposit.help")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.bank")}</span>
+                <select
+                  value={form.depBank}
+                  onChange={(e) => { const bank = e.target.value; setForm((f) => ({ ...f, depBank: bank, depCentre: DEPOSIT_BANKS[bank]?.dataCentre || f.depCentre })); }}
+                  className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm sm:h-10"
+                >
+                  <option value="">{t("payrollSettings.deposit.bankNone")}</option>
+                  {Object.values(DEPOSIT_BANKS).map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.originator")}</span>
+                <Input value={form.depOriginator} maxLength={10} onChange={set("depOriginator")} className="h-11 font-mono sm:h-10" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.dataCentre")}</span>
+                <Input value={form.depCentre} maxLength={5} inputMode="numeric" onChange={set("depCentre")} className="h-11 font-mono sm:h-10" />
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.dataCentreHint")}</span>
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.shortName")}</span>
+                <Input value={form.depShort} maxLength={15} onChange={set("depShort")} className="h-11 sm:h-10" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.returnInstitution")}</span>
+                <Input value={form.depRetInst} maxLength={3} inputMode="numeric" onChange={set("depRetInst")} className="h-11 font-mono sm:h-10" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.returnTransit")}</span>
+                <Input value={form.depRetTransit} maxLength={5} inputMode="numeric" onChange={set("depRetTransit")} className="h-11 font-mono sm:h-10" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs text-muted-foreground">{t("payrollSettings.deposit.returnAccount")}</span>
+                <Input value={form.depRetAccount} maxLength={12} inputMode="numeric" onChange={set("depRetAccount")} className="h-11 font-mono sm:h-10" />
               </label>
             </div>
           </div>

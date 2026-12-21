@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { isSubcontractorRole } from "@/lib/roles";
 import { MAX_DISPLAY_NAME, cleanDisplayName } from "@/lib/display-name";
 import NasField from "@/components/NasField";
+import BankAccountField from "@/components/BankAccountField";
 import Field from "./EmployeeField";
 
 // Phone · e-mail · CCQ card (with the picture on demand), then birth date · NAS · hiring date · last
@@ -82,6 +83,11 @@ export default function EmployeeContactSection({ profile: p, panel }) {
         {!isSubcontractorRole(p.role) && (
           <Field label={t("employees.nasEmployee")}>
             <NasField employeeId={p.id} initialHasNas={nasSet.has(p.id)} privileged={privileged} />
+          </Field>
+        )}
+        {!isSubcontractorRole(p.role) && (
+          <Field label={t("employees.bank.label")}>
+            <BankAccountField employeeId={p.id} privileged={privileged} />
           </Field>
         )}
         <Field label={t("employees.dates.hire")}>

@@ -17,6 +17,7 @@ const privilegeMigration = migration("20260910220157_0032_owner_role_replaces_ha
 const snapshotMigration = migration("20261013220000_0085_rate_snapshot_only_at_submission.sql");
 const vaultMigration = migration("20261013200000_0084_nas_server_export_and_atomic_overtime_evidence.sql");
 const encryptedNasMigration = migration("20261019120000_0102_nas_encrypted_in_vault.sql");
+const depositMigration = migration("20261221010000_0192_direct_deposit.sql");
 
 describe("application authorization matrix", () => {
   it("covers every persisted application role", () => {
@@ -194,6 +195,25 @@ describe("database authorization contract", () => {
     // A deleted row (employee deleted) takes its secret with it; the trigger function is not callable.
     expect(m).toContain("after delete on public.employee_sensitive");
     expect(m).toContain("revoke all on function public.employee_sensitive_drop_secret() from public, anon, authenticated;");
+  });
+
+  it("keeps employee bank accounts in Vault behind owner-only, audited RPCs (0192)", () => {
+    const m = depositMigration;
+    expect(m).not.toMatch(/create policy/i);
+    expect(m).not.toMatch(/grant [^;]* on (table )?public\.employee_sensitive/i);
+    for (const fn of ["set_bank_account", "bank_account_masked", "export_deposit_accounts", "next_deposit_file_number"]) {
+      const body = m.slice(m.indexOf(`function public.${fn}(`));
+      expect(body.slice(0, body.indexOf("$function$;")), fn).toContain("if not public.is_privileged() then");
+      expect(m, fn).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon;`));
+    }
+    expect(m).toContain("vault.create_secret(payload,");
+    expect(m).toContain("'bank_account_update'");
+    expect(m).toContain("jsonb_build_object('cleared', payload is null)");
+    expect(m).toContain("'bank_bulk_export'");
+    expect(m).toContain("'export_reason_required'");
+    expect(m).toContain("'bank_export_rate_limited'");
+    expect(m).toContain("if old.bank_secret_id is not null then delete from vault.secrets where id = old.bank_secret_id; end if;");
+    expect(m).toContain("if old.nas_secret_id is not null then delete from vault.secrets where id = old.nas_secret_id; end if;");
   });
 
   it("records an overtime proof only with its job, inside one function (0084)", () => {
