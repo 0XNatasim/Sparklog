@@ -11,6 +11,25 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.458 — 2026-12-21
+
+**En clair.** Fiche employé plus simple (demande du 2026-12-21). Dans **Équipe › Employés**, chaque fiche a maintenant
+**3 onglets au lieu de 5** : **Fiche**, **Impôts (TD1)** et **Accès**. L'onglet **Fiche** regroupe le numéro
+d'employé, l'embauche ou le départ, l'**entrepôt et la zone** (déplacés depuis Accès), les coordonnées et les données
+CCQ (ancien onglet CCQ). L'onglet **Paie et options** disparaît de la fiche : tout ce qu'il contenait (règles de
+temps, primes de chef d'équipe, taux km, cellulaire, entreposage, reçus de stationnement, km à part, compte de
+dépenses) se règle à **un seul endroit pour tout le monde : Configuration › Conditions de paie**. Le bouton
+**« Ouvrir pour cet employé »** de la fiche y mène directement, filtré sur cette personne (« Voir tous les employés »
+pour revenir au tableau complet). Le compte de dépenses est une nouvelle colonne de ce tableau. Rien à faire de ton côté.
+
+**Technique.** `EMPLOYEE_CARD_TABS` = `identity`, `tax`, `access` (`src/lib/employees-panel.js`, + `canOpenPayConditions`,
+`payConditionsPath`) ; `EmployeeTabs.jsx` : CCQ et entrepôt / zone dans l'onglet Fiche, `PayLink` remplace `PayTab`, un
+champ requis `km_rate` manquant ouvre Conditions de paie. `employee-fields.js` : les champs CCQ requis pointent vers
+`identity`. `pay-conditions.js` / `PayConditionsManager.jsx` : colonne `expenses_enabled`, paramètre `?emp=<id>`
+(`payConditionRows({ onlyId })`). `PayOptionsFields.jsx` supprimé (plus utilisé). i18n : `employees.tab.identity` =
+« Fiche ». Aucune migration ni fonction Edge. Tests : `employee-card`, `employee-fields`, `EmployeesPanel`,
+`PayConditionsManager`.
+
 ## V2.4.456 — 2026-12-20
 
 **En clair.** Boni sur la paie (demande du 2026-12-19). Dans **Paie de la semaine**, chaque ligne pas encore

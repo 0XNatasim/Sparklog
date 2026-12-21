@@ -1,6 +1,7 @@
 import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Table2 } from "lucide-react";
+import { RefreshCw, Table2, X } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +37,10 @@ export default function PayConditionsManager() {
   const [drafts, setDrafts] = useState({});
   const [info, setInfo] = useState(null); // the column whose explanation is open
   const [reloadKey, setReloadKey] = useState(0);
+  // ?emp=<id>: opened from an employee card (« Paie et options »), only that person until « Voir tous ».
+  const [params, setParams] = useSearchParams();
+  const onlyId = params.get("emp") || "";
+  const showAll = () => setParams((prev) => { const next = new URLSearchParams(prev); next.delete("emp"); return next; }, { replace: true });
   const today = companyDate();
 
   const say = (text, error = false) => setMessage({ text, error });
@@ -66,7 +71,8 @@ export default function PayConditionsManager() {
     const group = groups.find((g) => g.id === groupId);
     return group ? new Set((group.employee_group_members || []).map((m) => m.user_id)) : null;
   }, [groups, groupId]);
-  const rows = useMemo(() => payConditionRows(profiles, { search, groupId, memberIds, showPaused }), [profiles, search, groupId, memberIds, showPaused]);
+  const rows = useMemo(() => payConditionRows(profiles, { search, groupId, memberIds, showPaused, onlyId }), [profiles, search, groupId, memberIds, showPaused, onlyId]);
+  const onlyPerson = onlyId ? profiles.find((p) => p.id === onlyId) : null;
   const current = useMemo(() => currentTravelRules(travel, today), [travel, today]);
   const visibleGroups = PAY_CONDITION_GROUPS.filter((g) => !hidden.has(g.id));
   const label = (column) => t(column.labelKey);
@@ -243,6 +249,12 @@ export default function PayConditionsManager() {
           <p className="rounded-md bg-warning/15 p-2 text-xs text-warning">{t("payConditions.travelNotUsed")}</p>
           {message.text && <p className={`text-sm font-medium ${message.error ? "text-destructive" : ""}`} role="status">{message.text}</p>}
 
+          {onlyPerson && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-sm">
+              <span>{t("payConditions.onlyOne", { name: displayName(onlyPerson) })}</span>
+              <Button type="button" variant="outline" size="sm" onClick={showAll}><X className="mr-1 h-4 w-4" />{t("payConditions.showAll")}</Button>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("payConditions.search")} aria-label={t("payConditions.search")} className="h-9 w-56" />
             <select value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label={t("payConditions.group")} className="h-9 rounded-md border bg-background px-2 text-sm">
