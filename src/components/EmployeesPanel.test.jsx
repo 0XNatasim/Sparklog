@@ -211,11 +211,11 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it("shows the tabs each person needs: CCQ for a tradesperson, Impôts only to a manager", async () => {
+  it("shows three tabs at most (Fiche, Impôts only to a manager, Accès)", async () => {
     setup({ tabbed: true });
     await screen.findByText("Zélie Exemple");
-    expect(tabNames(await openCard("Zélie Exemple"))).toEqual(["identity", "ccq", "pay", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
-    expect(tabNames(await openCard("Annie Bureau"))).toEqual(["identity", "pay", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
+    expect(tabNames(await openCard("Zélie Exemple"))).toEqual(["identity", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
+    expect(tabNames(await openCard("Annie Bureau"))).toEqual(["identity", "tax", "access"].map((k) => fr(`employees.tab.${k}`)));
     cleanup();
     setup({ tabbed: true, role: "admin" });
     await screen.findByText("Zélie Exemple");
@@ -227,28 +227,24 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
     await screen.findByText("Zélie Exemple");
     const card = await openCard("Zélie Exemple");
     expect(tabNames(card)).not.toContain(fr("employees.tab.timeoff"));
-    await openTab(card, "ccq");
+    // The CCQ data is on the Fiche tab since V2.4.458.
     expect(within(card).getByText(fr("employees.level"))).toBeTruthy();
     expect(within(card).queryByText("CCQ#")).toBeNull();
     expect(state.fake.calls.some((c) => c.table === "employee_time_off")).toBe(false);
   });
 
-  it("saves the Règles de temps boxes and amounts from the Paie et options tab", async () => {
+  it("has no Paie et options tab: the Fiche links to Configuration › Conditions de paie (V2.4.458)", async () => {
     setup({ tabbed: true });
     await screen.findByText("Zélie Exemple");
     const card = await openCard("Zélie Exemple");
-    await openTab(card, "pay");
-    const firstTrip = within(card).getByText(fr("settings.firstTrip.title")).closest("label").querySelector("input");
-    await act(async () => { fireEvent.click(firstTrip); });
-    const km = within(card).getByPlaceholderText("0.65");
-    fireEvent.change(km, { target: { value: "0.70" } });
-    fireEvent.blur(km);
-    const premium = within(card).getByText(fr("teamLeader.premiumCcq")).closest("label").querySelector("input");
-    fireEvent.change(premium, { target: { value: "-1" } });
-    fireEvent.blur(premium);
-    await screen.findByText(fr("timeRules.payRules.invalidAmount"));
-    await waitFor(() => expect(state.fake.writes("profiles")).toHaveLength(2));
-    expect(state.fake.writes("profiles").map((w) => w.payload)).toEqual([{ first_trip_unpaid: true }, { km_rate: 0.7 }]);
+    expect(tabNames(card)).not.toContain(fr("employees.tab.pay"));
+    expect(within(card).queryByText(fr("settings.firstTrip.title"))).toBeNull();
+    expect(within(card).getByText(fr("employees.payMovedToConditions"))).toBeTruthy();
+    expect(within(card).getByRole("button", { name: fr("employees.openPayConditions") })).toBeTruthy();
+    cleanup();
+    setup({ tabbed: true, role: "admin" });
+    await screen.findByText("Zélie Exemple");
+    expect(within(await openCard("Zélie Exemple")).queryByRole("button", { name: fr("employees.openPayConditions") })).toBeNull();
   });
 
   it("reads and saves the TD1 forms in the Impôts tab", async () => {

@@ -225,8 +225,8 @@ cent by `src/payroll/employee-week.test.js`.
 
 ## TEN_HOUR_DAYS — « 4 jours de 10 h » (owner decision 2026-11-10, engine 2.9.0)
 
-- Per-employee option (`profiles.ten_hour_days`, migration 0135, off by default; set by managers in the employee card ›
-  Paie et options, never by the employee). Not applied to subcontractors (simple rate up to 8 h) nor foremen (8 h minimum).
+- Per-employee option (`profiles.ten_hour_days`, migration 0135, off by default; set by managers in Configuration ›
+  Conditions de paie, never by the employee). Not applied to subcontractors (simple rate up to 8 h) nor foremen (8 h minimum).
 - With the option, the **regular day is 10 h**: overtime starts after 10 h of work in the day (`dailyRegularMinutes` = 600,
   `dailyRegularMinutesFor(profile)`), instead of 8 h. Everything else is unchanged: first overtime hour of the week at 1.5×
   then 2× (or 2× with its option), Saturday all overtime, Sunday and holidays 2×, return time, first trip, rounding.

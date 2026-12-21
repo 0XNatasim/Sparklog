@@ -2,6 +2,7 @@ import { displayName } from "@/lib/display-name";
 // Gestion › Employés: the pure parts of the panel (order of the list, CCQ rate lookups, counters and
 // filters), kept apart from the screen so they can be read and tested on their own.
 import { isManagerRole, isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
+import { MANAGER_NAV_ITEMS, visibleTabs } from "@/lib/manager-nav";
 import { COMMERCIAL_RATE_SECTOR, LEVEL_TO_SKILL, extractRateAnnexes, extractRegularHourlyRate } from "@/lib/ccq-rates";
 import { getMissingEmployeeFields } from "@/lib/employee-fields";
 import { DEPARTURE_STATUSES, NEW_HIRE, employeeStatus, isNewHire } from "@/lib/signups";
@@ -128,11 +129,12 @@ export function canSetEmployment(p, { role, user }) {
 // subcontractors. Impôts (TD1 / TP-1015.3, fixed pay, EI / QPP exemptions): manager-tier viewers only
 // (employee_tax_profiles RLS), never for a subcontractor (no payroll deductions).
 // No « Congés » tab since V2.4.192: time off is entered in Équipe › Absences.
-export const EMPLOYEE_CARD_TABS = Object.freeze(["identity", "ccq", "pay", "tax", "access"]);
+// Three tabs since V2.4.458 (the owner found five too many): « Fiche » holds identity, entrepôt / zone and the CCQ
+// data; « Paie et options » lives in one place for everyone, Configuration › Conditions de paie (the card links there).
+export const EMPLOYEE_CARD_TABS = Object.freeze(["identity", "tax", "access"]);
 
 export function employeeCardTabs(p, viewerRole) {
   return EMPLOYEE_CARD_TABS.filter((tab) => {
-    if (tab === "ccq") return !isNonCcqRole(p.role) || isSubcontractorRole(p.role);
     if (tab === "tax") return isManagerRole(viewerRole) && !isSubcontractorRole(p.role);
     return true;
   });
@@ -147,3 +149,12 @@ export function matchesEmployeeSearch(p, query) {
   const phone = String(p.phone || "").replace(/\D/g, "");
   return words.every((word) => haystack.includes(word) || (/^\d{3,}$/.test(word) && phone.includes(word)));
 }
+
+// Configuration › Conditions de paie (same access as Paramètres): where the card's former « Paie et options » lives.
+export function canOpenPayConditions(role, adminSections) {
+  const config = MANAGER_NAV_ITEMS.find((item) => item.id === "v3-config");
+  return visibleTabs(config, role, adminSections).some((tab) => tab.key === "pay-conditions");
+}
+
+// Link to Conditions de paie showing only this person.
+export const payConditionsPath = (p) => `/manager/v3/config?tab=pay-conditions&emp=${encodeURIComponent(p?.id || "")}`;

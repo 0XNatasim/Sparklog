@@ -13,7 +13,7 @@ export const PAY_CONDITION_PROFILE_COLUMNS = Object.freeze([
   "first_trip_unpaid", "return_with_benefits_to_8h", "overtime_first_hour_double", "ten_hour_days", "team_leader_premium_overtime",
   "team_leader_premium", "team_leader_premium_ccq",
   "km_rate", "phone_data_reimbursement", "storage_compensation", "storage_compensation_amount",
-  "parking_receipts_enabled", "km_apart_from_capture", "hourly_rate",
+  "parking_receipts_enabled", "km_apart_from_capture", "expenses_enabled", "hourly_rate",
 ]);
 
 const toggle = (field, labelKey, hintKey) => Object.freeze({ key: field, field, kind: "toggle", labelKey, hintKey, shortKey: `payConditions.short.${field}` });
@@ -42,6 +42,7 @@ export const PAY_CONDITION_GROUPS = Object.freeze([
   Object.freeze({ id: "capture", labelKey: "payConditions.group.capture", columns: Object.freeze([
     toggle("parking_receipts_enabled", "employees.parkingReceipts"),
     toggle("km_apart_from_capture", "employees.kmApartFromCapture", "employees.kmApartFromCaptureHint"),
+    toggle("expenses_enabled", "employees.expensesEnabled", "employees.expensesEnabledHint"),
   ]) }),
   ...TRAVEL_RULE_SECTIONS.map((section) => Object.freeze({
     id: `travel_${section.id}`,
@@ -92,7 +93,8 @@ export function cellState(column, profile) {
         ? { applies: true, locked: !profile.storage_compensation, value: profile.storage_compensation_amount ?? null }
         : none;
     case "parking_receipts_enabled":
-      return isOffice(role) ? none : { applies: true, locked: false, value: Boolean(profile.parking_receipts_enabled) };
+    case "expenses_enabled":
+      return isOffice(role) ? none : { applies: true, locked: false, value: Boolean(profile[column.field]) };
     case "km_apart_from_capture":
       return isOffice(role) || isAdminEmployee(role) ? none : { applies: true, locked: false, value: Boolean(profile[column.field]) };
     default:
@@ -114,7 +116,9 @@ export function parseConditionAmount(field, raw) {
 }
 
 // Rows of the table: the people of the filter, sorted by employee number (numbers first) then name.
-export function payConditionRows(profiles, { search = "", groupId = "", memberIds = null, showPaused = false } = {}) {
+// `onlyId` (link « Conditions de paie » of an employee card) keeps that one person, paused or not.
+export function payConditionRows(profiles, { search = "", groupId = "", memberIds = null, showPaused = false, onlyId = "" } = {}) {
+  if (onlyId) return (profiles || []).filter((p) => p?.id === onlyId);
   const needle = String(search || "").trim().toLocaleLowerCase("fr-CA");
   const rows = (profiles || []).filter((p) => {
     if (!p || (!showPaused && p.is_paused)) return false;
