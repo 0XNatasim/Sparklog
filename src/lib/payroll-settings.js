@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import { DEFAULT_EMPLOYER } from "@/payroll/employee-week";
+import { stubEmployerFromSettings } from "@/lib/paystub";
+
+export { stubEmployerFromSettings };
 import { WORKFORCE_FUND } from "@/payroll/rules/2026.js";
 
 // Employer payroll parameters (Paramètres › Paie, table payroll_employer_settings) and the
@@ -56,11 +59,11 @@ export async function loadTaxProfiles() {
 // Employer settings + tax profiles for render-time payroll previews (Talon, DAS). Defaults until
 // loaded; a failed load (e.g. missing migration) keeps the defaults and logs a warning.
 export function usePayrollSettings() {
-  const [state, setState] = useState({ employer: DEFAULT_EMPLOYER, taxProfiles: new Map(), loaded: false });
+  const [state, setState] = useState({ employer: DEFAULT_EMPLOYER, stubEmployer: stubEmployerFromSettings(null), taxProfiles: new Map(), loaded: false });
   useEffect(() => {
     let active = true;
     Promise.all([loadEmployerSettings(), loadTaxProfiles()])
-      .then(([row, taxProfiles]) => { if (active) setState({ employer: employerFromSettings(row), taxProfiles, loaded: true }); })
+      .then(([row, taxProfiles]) => { if (active) setState({ employer: employerFromSettings(row), stubEmployer: stubEmployerFromSettings(row), taxProfiles, loaded: true }); })
       .catch((error) => {
         console.warn("[SparkLog] payroll settings not loaded; using defaults", error);
         if (active) setState((s) => ({ ...s, loaded: true }));

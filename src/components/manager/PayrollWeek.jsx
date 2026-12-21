@@ -16,9 +16,10 @@ import { companyDate } from "@/lib/company-time";
 import { ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole } from "@/lib/roles";
 import { loadHolidayDates } from "@/lib/company-holidays";
-import { employerFromSettings, loadEmployerSettings, loadTaxProfiles } from "@/lib/payroll-settings";
+import { employerFromSettings, loadEmployerSettings, loadTaxProfiles, stubEmployerFromSettings } from "@/lib/payroll-settings";
 import { computeEmployeeWeekTalon, formatTalonRef, YTD_COLUMN_TO_KEY, YTD_CCQ_COLUMN_TO_KEY } from "@/payroll/employee-week";
-import { buildStubModel, defaultHeader } from "@/lib/paystub";
+import { liveCalculTalon } from "@/lib/calcul-talon";
+import { buildDepositFile, depositAmount, depositSettingsFromRow, depositSettingsProblems } from "@/lib/direct-deposit";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
@@ -110,6 +111,9 @@ export default function PayrollWeek({ messier = false }) {
         seedByUser: new Map(seeds.map((row) => [row.user_id, row])),
         keptByUser: new Map(kept.filter((row) => row.imported_talon).map((row) => [row.user_id, row.imported_talon])),
         employer: employerFromSettings(settingsRow),
+        stubEmployer: stubEmployerFromSettings(settingsRow),
+        deposit: depositSettingsFromRow(settingsRow),
+        hasDepositColumns: Boolean(settingsRow && "deposit_bank" in settingsRow),
       });
     } catch (e) {
       setErr(e?.message || t("payWeek.failedLoad"));
@@ -177,13 +181,12 @@ export default function PayrollWeek({ messier = false }) {
       const kept = data.keptByUser.get(row.profile.id);
       if (row.state === "posted" && kept) { items.push({ kind: "kept", data: kept }); continue; }
       if (!row.talon || (row.state !== "posted" && row.state !== "ready")) continue;
-      const model = buildStubModel({ result: row.talon.result, ytd: row.opening, pay: row.talon.pay, reimb: row.talon.reimb, ccq: row.talon.ccqAmounts });
-      if (!model) continue;
-      const hdr = defaultHeader({ week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq) });
-      items.push({ kind: "stub", model, hdr, employee: row.profile, frequency: "weekly", official: Boolean(row.posted?.boss_approved) });
+      const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq, weekEnd) });
+      if (!live) continue;
+      items.push({ kind: "kept", data: row.state === "posted" ? { ...live, header: { ...live.header, preview: false } } : live });
     }
     if (!items.length) { setInfo(t("payWeek.noTalons")); return; }
-    const ok = openTalonsPrint(items, `${t("mgr.nav.stubs")} — S${weekNo}`);
+    const ok = openTalonsPrint(items, `${t("mgr.nav.stubs")} — S${weekNo}`, data.stubEmployer);
     setInfo(ok ? t("payWeek.talonsOpened", { count: items.length }) : t("weeklyReport.popupBlocked"));
   }
 
@@ -220,6 +223,46 @@ export default function PayrollWeek({ messier = false }) {
     a.download = `DAS_semaine_${weekNo}_${weekEnd}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  // Direct-deposit file (Standard 005) of the comptabilisé talons: owner only, the accounts come from the vault
+  // (export_deposit_accounts, audited), the file number from next_deposit_file_number (0192).
+  async function depositFile() {
+    const posted = plan.rows.filter((row) => row.state === "posted");
+    if (!posted.length) return;
+    const problems = depositSettingsProblems(data.deposit);
+    if (problems.length) { setErr(t("deposit.settingsMissing")); return; }
+    setBusy("deposit"); setErr(""); setInfo("");
+    try {
+      const ids = posted.map((row) => row.profile.id);
+      const { data: accounts, error } = await supabase.rpc("export_deposit_accounts", { p_user_ids: ids, p_reason: `Dépôt direct de la paie, semaine ${weekNo} (${weekEnd})` });
+      if (error) throw error;
+      const byUser = new Map((accounts || []).map((a) => [a.user_id, a]));
+      const missing = [];
+      const items = [];
+      for (const row of posted) {
+        const acct = byUser.get(row.profile.id);
+        const amount = depositAmount(data.keptByUser.get(row.profile.id), row.net);
+        if (!acct) { if (amount > 0) missing.push(row.profile.full_name || ""); continue; }
+        items.push({ name: row.profile.full_name || "", reference: formatTalonRef(row.posted?.talon_seq, weekEnd) || row.profile.employee_number || "", amount, institution: acct.institution, transit: acct.transit, account: acct.account });
+      }
+      if (!items.some((it) => it.amount > 0)) { setErr(t("deposit.noAccount")); return; }
+      const { data: fileNumber, error: fcnErr } = await supabase.rpc("next_deposit_file_number");
+      if (fcnErr) throw fcnErr;
+      const file = buildDepositFile({ settings: data.deposit, fileNumber, creationDate: companyDate(), payDate: bounds.payDate, longName: data.stubEmployer.name, items });
+      const blob = new Blob([file.text], { type: "text/plain;charset=us-ascii" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `depot_direct_semaine_${weekNo}_${weekEnd}_${String(fileNumber).padStart(4, "0")}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setInfo(t("deposit.done", { count: file.count, total: (file.totalCents / 100).toFixed(2), file: String(fileNumber).padStart(4, "0") }) + (missing.length ? ` ${t("deposit.missing", { names: missing.join(", ") })}` : ""));
+    } catch (e) {
+      setErr(e?.message || String(e));
+    } finally {
+      setBusy("");
+    }
   }
 
   const counts = plan?.counts;
@@ -415,7 +458,7 @@ export default function PayrollWeek({ messier = false }) {
                         <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_STYLE[row.state])}>
                           {t(`payWeek.state.${row.state}`, { week: row.earlierUnposted[0] ? ccqWeekNumber(dayjs(row.earlierUnposted[0])) : "" })}
                         </span>
-                        {row.posted?.talon_seq && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{formatTalonRef(row.posted.talon_seq)}</span>}
+                        {row.posted?.talon_seq && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{formatTalonRef(row.posted.talon_seq, weekEnd)}</span>}
                         {(row.noOpening || row.noTaxProfile) && (row.state === "ready" || row.state === "posted") && (
                           <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                             <AlertTriangle className="h-3 w-3 text-warning" />
@@ -457,6 +500,11 @@ export default function PayrollWeek({ messier = false }) {
               {isOwnerRole(role) && (
                 <Button type="button" variant="outline" className="h-auto min-h-10 w-full justify-start whitespace-normal py-2 text-left" disabled={!unofficial || Boolean(busy)} onClick={approveOfficial}>
                   <BadgeCheck className="mr-1.5 h-4 w-4" /> {busy === "official" ? t("common.working") : t("payWeek.approveOfficial", { count: unofficial })}
+                </Button>
+              )}
+              {isOwnerRole(role) && data.hasDepositColumns && (
+                <Button type="button" variant="outline" className="h-auto min-h-10 w-full justify-start whitespace-normal py-2 text-left" disabled={!postedCount || Boolean(busy)} onClick={depositFile}>
+                  <Download className="mr-1.5 h-4 w-4" /> {busy === "deposit" ? t("common.working") : t("deposit.button", { count: postedCount })}
                 </Button>
               )}
             </CardContent></Card>

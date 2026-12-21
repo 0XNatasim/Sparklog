@@ -692,17 +692,20 @@ export type Database = {
       }
       employee_sensitive: {
         Row: {
+          bank_secret_id: string | null
           nas_secret_id: string | null
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          bank_secret_id?: string | null
           nas_secret_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          bank_secret_id?: string | null
           nas_secret_id?: string | null
           updated_at?: string
           user_id?: string
@@ -2426,8 +2429,19 @@ export type Database = {
           annual_payroll_estimate: number | null
           cnesst_rate_per_100: number | null
           cnesst_year: number | null
+          deposit_bank: string | null
+          deposit_data_centre: string | null
+          deposit_file_number: number
+          deposit_originator_id: string | null
+          deposit_return_account: string | null
+          deposit_return_institution: string | null
+          deposit_return_transit: string | null
+          deposit_short_name: string | null
           fss_category: string
           id: boolean
+          rbq_number: string | null
+          stub_address: string | null
+          stub_phone: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -2436,8 +2450,19 @@ export type Database = {
           annual_payroll_estimate?: number | null
           cnesst_rate_per_100?: number | null
           cnesst_year?: number | null
+          deposit_bank?: string | null
+          deposit_data_centre?: string | null
+          deposit_file_number?: number
+          deposit_originator_id?: string | null
+          deposit_return_account?: string | null
+          deposit_return_institution?: string | null
+          deposit_return_transit?: string | null
+          deposit_short_name?: string | null
           fss_category?: string
           id?: boolean
+          rbq_number?: string | null
+          stub_address?: string | null
+          stub_phone?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -2445,8 +2470,19 @@ export type Database = {
           annual_payroll_estimate?: number | null
           cnesst_rate_per_100?: number | null
           cnesst_year?: number | null
+          deposit_bank?: string | null
+          deposit_data_centre?: string | null
+          deposit_file_number?: number
+          deposit_originator_id?: string | null
+          deposit_return_account?: string | null
+          deposit_return_institution?: string | null
+          deposit_return_transit?: string | null
+          deposit_short_name?: string | null
           fss_category?: string
           id?: boolean
+          rbq_number?: string | null
+          stub_address?: string | null
+          stub_phone?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -3637,10 +3673,20 @@ export type Database = {
           total: number
         }[]
       }
+      bank_account_masked: { Args: { target: string }; Returns: string }
       export_ccq_nas: {
         Args: { p_reason: string; p_user_ids: string[] }
         Returns: {
           nas: string
+          user_id: string
+        }[]
+      }
+      export_deposit_accounts: {
+        Args: { p_reason: string; p_user_ids: string[] }
+        Returns: {
+          account: string
+          institution: string
+          transit: string
           user_id: string
         }[]
       }
@@ -3757,6 +3803,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      next_deposit_file_number: { Args: Record<PropertyKey, never>; Returns: number }
       normalized_ot: { Args: { p_ot: string }; Returns: string }
       notify_ccq_renewals: {
         Args: Record<PropertyKey, never>
@@ -3986,6 +4033,10 @@ export type Database = {
       set_month_end_inventory_retention: {
         Args: { p_days: number }
         Returns: undefined
+      }
+      set_bank_account: {
+        Args: { p_account: string; p_institution: string; p_transit: string; target: string }
+        Returns: boolean
       }
       set_nas: { Args: { p_nas: string; target: string }; Returns: boolean }
       set_own_proof_declared_ot: {

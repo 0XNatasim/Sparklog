@@ -24,9 +24,9 @@ export function scopeCss(css, scope) {
   });
 }
 
-export function talonsDocument(items, title = "Talons de paie") {
+export function talonsDocument(items, title = "Talons de paie", employer = {}) {
   const pages = items.map((item) => (item.kind === "kept"
-    ? `<div class="page kept">${legacyTalonSheet(item.data)}</div>`
+    ? `<div class="page kept">${legacyTalonSheet(item.data, employer)}</div>`
     : `<div class="page">${stubSheetHtml(item)}</div>`));
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
@@ -39,11 +39,11 @@ ${scopeCss(LEGACY_TALON_STYLES.replace(/@page[^}]*}/g, ""), ".kept")}
 }
 
 // Returns false when the popup was blocked.
-export function openTalonsPrint(items, title) {
+export function openTalonsPrint(items, title, employer = {}) {
   const w = window.open("", "_blank", "width=860,height=1100");
   if (!w) return false;
   w.document.open();
-  w.document.write(talonsDocument(items, title));
+  w.document.write(talonsDocument(items, title, employer));
   w.document.close();
   let printed = false;
   const print = () => {

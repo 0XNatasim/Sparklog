@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { openingLookup } from "@/lib/employer-cost";
 import { computeEmployeeWeekTalon, snapshotFromRow, formatTalonRef } from "@/payroll";
-import { buildStubModel, defaultHeader } from "@/lib/paystub";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { weekEndingSaturdayD, weekStartSundayD, ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole, isSubcontractorRole } from "@/lib/roles";
@@ -18,7 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import PayStubPrint from "@/components/PayStubPrint";
 import ImportLegacyStubsDialog from "@/components/ImportLegacyStubsDialog";
 import { printLegacyTalon } from "@/lib/legacy-talon-render";
-import { rulesForPayWeek, upgradeCalculTalon } from "@/lib/calcul-talon";
+import { liveCalculTalon, rulesForPayWeek, upgradeCalculTalon } from "@/lib/calcul-talon";
 import { dynacomCumulativeTalon, isDynacomCumulativeRow } from "@/lib/dynacom-cumulative-talon";
 import { useT } from "@/lib/use-t";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
@@ -41,7 +40,7 @@ function ccqWeekOf(dateStr) {
 // recomputed live). Clicking opens the full talon (PayStubPrint). Rien n'est persisté ici.
 export default function TalonTab({ messier = false }) {
   const holidayDates = useHolidayDates();
-  const { employer, taxProfiles } = usePayrollSettings();
+  const { employer, stubEmployer, taxProfiles } = usePayrollSettings();
   const t = useT();
   const [confirm, confirmDialog] = useConfirmDialog();
   const { role } = useAuth();
@@ -173,7 +172,12 @@ export default function TalonTab({ messier = false }) {
       const talon = computeEmployeeWeekTalon({ profile, jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
       // Reference is assigned at comptabilisation only; blank for an aperçu.
       const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);
-      const reference = formatTalonRef(ledgerRow?.talon_seq);
+      const reference = formatTalonRef(ledgerRow?.talon_seq, week.key);
+      // An aperçu prints in the employer's layout, like a kept talon (nothing to approve yet).
+      if (!ledgerRow) {
+        const data = liveCalculTalon({ talon, opening, employee: profile, week, reference });
+        if (data) { printLegacyTalon(data, `${t("payroll.subtabs.talon")} — S${week.weekNo} — ${profile.full_name || ""}`, stubEmployer); return; }
+      }
       // The boss (owner) can approve only a comptabilisé week (a ledger row exists).
       setStub({
         profile, weekObj: { start: week.start, end: week.end, weekNo: week.weekNo }, talon, opening, reference,
@@ -220,15 +224,15 @@ export default function TalonTab({ messier = false }) {
       try {
         const opening = openingFor(profile.id, week.start);
         const talon = computeEmployeeWeekTalon({ profile, jobs: st.jobs, opening, frequency: "weekly", includePhone: true, includeStorage: true, weekDate: week.start.format("YYYY-MM-DD"), messierMethod: messier, holidayDates, employer, taxProfile: taxProfiles.get(profile.id), rounding: roundingFor(roundingByEmp, profile.id), mealsAmount: mealsByWeek.get(`${profile.id}|${week.key}`) || 0 });
-        const model = buildStubModel({ result: talon.result, ytd: opening, pay: talon.pay, reimb: talon.reimb, ccq: talon.ccqAmounts });
-        if (!model) continue;
         const ledgerRow = (ledgerByEmp.get(profile.id) || []).find((r) => r.period_end === week.key);
-        const hdr = defaultHeader({ week: { start: week.start, end: week.end, weekNo: week.weekNo }, reference: formatTalonRef(ledgerRow?.talon_seq) });
-        items.push({ kind: "stub", model, hdr, employee: profile, frequency: "weekly", official: !!ledgerRow?.boss_approved });
+        const data = liveCalculTalon({ talon, opening, employee: profile, week, reference: formatTalonRef(ledgerRow?.talon_seq, week.key) });
+        if (!data) continue;
+        // A comptabilisé week without a kept talon (before V2.4.3xx) is no aperçu: no « Aperçu » note.
+        items.push({ kind: "kept", data: ledgerRow ? { ...data, header: { ...data.header, preview: false } } : data });
       } catch { /* skip an employee that fails to compute */ }
     }
     if (!items.length) { setBatchMsg(t("payroll.talon.batchNone")); return; }
-    const ok = openTalonsPrint(items, `${t("payroll.subtabs.talon")} — S${week.weekNo}`);
+    const ok = openTalonsPrint(items, `${t("payroll.subtabs.talon")} — S${week.weekNo}`, stubEmployer);
     setBatchMsg(ok ? t("payroll.talon.batchDone", { count: items.length }) : t("payroll.talon.batchPopupBlocked"));
   }
 
@@ -241,7 +245,7 @@ export default function TalonTab({ messier = false }) {
       return (
         <button
           type="button"
-          onClick={() => printLegacyTalon(st.talon, `${t("payroll.subtabs.talon")} — S${week.weekNo} — ${profile.full_name || ""}`)}
+          onClick={() => printLegacyTalon(st.talon, `${t("payroll.subtabs.talon")} — S${week.weekNo} — ${profile.full_name || ""}`, stubEmployer)}
           title={t(st.cumulative ? "payroll.talon.cell.dynacomCumulative" : "payroll.talon.cell.imported")}
           className="mx-auto flex h-9 w-9 items-center sm:h-7 sm:w-7 justify-center rounded-md text-info transition-colors hover:bg-info/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >

@@ -20,14 +20,25 @@ import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payrol
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
 import { fixedWeeklyHours, fixedPayWeekEndOf, isFixedPayWeek } from "@/lib/fixed-pay";
 
-// Cumulative talon reference. A single global counter (assigned at comptabilisation, in
-// comptabilisation order — the first ever is 1) rendered with a fixed batch prefix:
-//   seq 1 → "D0034-0001", seq 2 → "D0034-0002", …
-// Change the prefix here if a new batch is opened. Empty for an unassigned (aperçu) talon.
+// Talon reference « Dxxxx-nnnn », like the employer's previous software (owner's decision 2026-12-20):
+//   Dxxxx = the pay run: 1 for week 1 of 2027 (work week ending TALON_RUN_START), +1 every week, no yearly reset;
+//   nnnn  = the talon's rank in that week (talon_seq, assigned at comptabilisation).
+// Weeks before TALON_RUN_START keep their old reference: one global counter behind the fixed prefix D0034.
+// Empty for an unassigned (aperçu) talon.
 export const TALON_REF_PREFIX = "D0034";
-export function formatTalonRef(seq) {
+export const TALON_RUN_START = "2027-01-02";
+export function talonRun(periodEnd) {
+  const end = String(periodEnd || "").slice(0, 10);
+  if (!end || end < TALON_RUN_START) return 0;
+  const days = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${TALON_RUN_START}T12:00:00Z`)) / 86400000);
+  return Math.floor(days / 7) + 1;
+}
+export function formatTalonRef(seq, periodEnd) {
   const nseq = Number(seq);
-  return nseq > 0 ? `${TALON_REF_PREFIX}-${String(nseq).padStart(4, "0")}` : "";
+  if (!(nseq > 0)) return "";
+  const run = talonRun(periodEnd);
+  const pad = (v) => String(v).padStart(4, "0");
+  return run ? `D${pad(run)}-${pad(nseq)}` : `${TALON_REF_PREFIX}-${pad(nseq)}`;
 }
 
 // profiles.union_association code → CCQ_UNIONS key.
