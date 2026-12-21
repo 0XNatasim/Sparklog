@@ -13,7 +13,7 @@ describe("employee fields still to fill", () => {
   });
   it("names each missing field with the tab that holds it", () => {
     const items = getMissingEmployeeItems({ ...complete, phone: " ", wage_schedule: null, km_rate: undefined }, t);
-    expect(items.map((i) => [i.field, i.tab])).toEqual([["phone", "identity"], ["wage_schedule", "ccq"], ["km_rate", "pay"]]);
+    expect(items.map((i) => [i.field, i.tab])).toEqual([["phone", "identity"], ["wage_schedule", "identity"], ["km_rate", "pay"]]);
     expect(getMissingEmployeeFields({ ...complete, phone: "" }, t)).toEqual(["manager.tbl.phone"]);
   });
   it("does not ask for the birth date nor the CCQ card expiry", () => {
@@ -22,6 +22,6 @@ describe("employee fields still to fill", () => {
   });
   it("counts the missing fields per tab", () => {
     const items = getMissingEmployeeItems({}, t);
-    expect(missingCountByTab(items)).toEqual({ identity: 3, ccq: 5, pay: 1 });
+    expect(missingCountByTab(items)).toEqual({ identity: 8, pay: 1 });
   });
 });

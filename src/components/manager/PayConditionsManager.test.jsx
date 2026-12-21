@@ -5,6 +5,7 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { dictionaries } from "@/lib/i18n";
 import { createFakeSupabase } from "@/test/fake-supabase";
 
@@ -22,7 +23,7 @@ const people = [
   { id: "u4", full_name: "Pierre Pause", role: "employee", employee_number: "9", is_paused: true },
 ];
 
-function setup() {
+function setup(path = "/manager/v3/config?tab=pay-conditions") {
   state.fake = createFakeSupabase({
     tables: {
       profiles: (call) => (call.op === "select" ? people : null),
@@ -30,7 +31,7 @@ function setup() {
       travel_pay_rules: [{ user_id: "u1", rule_key: "time_warehouse_to_client", effective_from: "2026-10-01", choice: "non_ccq", billed_to_britton: true, threshold_km: null }],
     },
   });
-  return render(<PayConditionsManager />);
+  return render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><PayConditionsManager /></MemoryRouter>);
 }
 
 afterEach(cleanup);
@@ -113,6 +114,14 @@ describe("PayConditionsManager", () => {
     fireEvent.change(screen.getByLabelText(fr("payConditions.group")), { target: { value: "g1" } });
     expect(screen.queryByText("Personne Kappa")).toBeNull();
     expect(screen.getByText("Personne Lambda")).toBeTruthy();
+  });
+
+  it("shows only the person of an employee card link (?emp=) until « Voir tous »", async () => {
+    setup("/manager/v3/config?tab=pay-conditions&emp=u1");
+    await screen.findByText(fr("payConditions.onlyOne").replace("{name}", "Personne Lambda"));
+    expect(screen.queryByText("Personne Kappa")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: fr("payConditions.showAll") }));
+    expect(await screen.findByText("Personne Kappa")).toBeTruthy();
   });
 
   it("opens the explanation of a rule when its title is clicked", async () => {

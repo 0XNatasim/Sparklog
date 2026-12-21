@@ -1,27 +1,28 @@
 import React, { useMemo, useState } from "react";
-import { BellOff, BellRing, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BellOff, BellRing, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/contexts/AuthContext";
 import { isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
-import { canSetEmployment, employeeCardTabs } from "@/lib/employees-panel";
-import { hasPayRules } from "@/lib/pay-options";
+import { canOpenPayConditions, canSetEmployment, employeeCardTabs, payConditionsPath } from "@/lib/employees-panel";
 import { needsLocation } from "@/lib/work-zones";
 import {
   EmployeeEmploymentField, EmployeeLocationField, EmployeeNumberField, EmployeePauseField, EmployeeRoleField, EmployeeTypeGate,
   MissingFieldsAlert, ViewAsButton,
 } from "./EmployeeAccountSection";
 import EmployeeContactSection from "./EmployeeContactSection";
-import { CcqDataFields, CcqOptionsFields } from "./EmployeeCcqSection";
-import { ManagementAccessFields, OfficePayFields } from "./EmployeeOfficeSections";
+import { CcqDataFields } from "./EmployeeCcqSection";
+import { ManagementAccessFields } from "./EmployeeOfficeSections";
 import { EmployeeDeleteBlock } from "./EmployeeDetails";
-import PayOptionsFields from "./PayOptionsFields";
 import EmployeeTaxTab from "./EmployeeTaxTab";
-import Field from "./EmployeeField";
 import { MissingFieldsContext } from "./missing-fields";
 import { missingCountByTab } from "@/lib/employee-fields";
 
 const BOX = "space-y-3 rounded-lg border p-3";
+
+// CCQ data (classification, annex, card): tradespeople and subcontractors.
+const hasCcqData = (p) => !isNonCcqRole(p.role) || isSubcontractorRole(p.role);
 
 // The open V3 employee card (Gestion V3 › Équipe › Employés): one card with tabs instead of the V2
 // card + Règles de temps + Paramètres › TD1. Same fields, same saves (the V2 pieces, reused).
@@ -35,10 +36,15 @@ export default function EmployeeTabs({ profile: p, missingFields, panel, status 
   // jump to it.
   const missingSet = useMemo(() => new Set(missingFields.map((item) => item.field)), [missingFields]);
   const counts = missingCountByTab(missingFields.filter((item) => tabs.includes(item.tab)));
+  const { role: viewerRole, adminSections } = useAuth();
+  const payOpen = canOpenPayConditions(viewerRole, adminSections);
+  // A missing pay field (km rate) opens Conditions de paie; the others jump to their tab.
+  const shown = missingFields.filter((item) => tabs.includes(item.tab) || item.tab === "pay");
+  const go = (key) => (key === "pay" ? (payOpen ? panel.navigate(payConditionsPath(p)) : null) : setTab(key));
   return (
     <CardContent className="space-y-3 border-t p-4">
       <EmployeeTypeGate profile={p} panel={panel} />
-      <MissingFieldsAlert missingFields={missingFields.filter((item) => tabs.includes(item.tab))} t={t} onGo={setTab} />
+      <MissingFieldsAlert missingFields={payOpen ? shown : shown.map((item) => (item.tab === "pay" ? { ...item, tab: null } : item))} t={t} onGo={go} />
       <Tabs value={active} onValueChange={setTab}>
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
           {tabs.map((key) => (
@@ -51,9 +57,13 @@ export default function EmployeeTabs({ profile: p, missingFields, panel, status 
       </Tabs>
       <MissingFieldsContext.Provider value={missingSet}>
       <div className="space-y-3">
-        {active === "identity" && <IdentityTab profile={p} panel={panel} />}
-        {active === "ccq" && <CcqDataFields profile={p} panel={panel} className={`${BOX} space-y-4`} />}
-        {active === "pay" && <PayTab profile={p} panel={panel} />}
+        {active === "identity" && (
+          <>
+            <IdentityTab profile={p} panel={panel} />
+            {hasCcqData(p) && <CcqDataFields profile={p} panel={panel} className={`${BOX} space-y-4`} />}
+            <PayLink profile={p} panel={panel} />
+          </>
+        )}
         {active === "tax" && <div className={BOX}><EmployeeTaxTab profile={p} t={t} /></div>}
         {active === "access" && <AccessTab profile={p} panel={panel} status={status} />}
       </div>
@@ -62,7 +72,7 @@ export default function EmployeeTabs({ profile: p, missingFields, panel, status 
   );
 }
 
-// Identité: employee number, contact, CCQ card, birth date, NAS, hiring / last day, hiring or departure.
+// Fiche: employee number, hiring or departure, entrepôt / zone, contact, CCQ card, birth date, NAS, hiring / last day.
 function IdentityTab({ profile: p, panel }) {
   return (
     <div className={BOX}>
@@ -70,52 +80,28 @@ function IdentityTab({ profile: p, panel }) {
         <EmployeeNumberField profile={p} panel={panel} />
         {canSetEmployment(p, panel) && <EmployeeEmploymentField profile={p} panel={panel} />}
       </div>
+      {needsLocation(p) && <EmployeeLocationField profile={p} panel={panel} />}
       <EmployeeContactSection profile={p} panel={panel} />
     </div>
   );
 }
 
-// Paie et options: flat rate (office), pay rules and reimbursements, team-leader premiums, receipts.
-function PayTab({ profile: p, panel }) {
-  const { t, setLocal, savePayToggle, savePayAmount } = panel;
-  const office = isNonCcqRole(p.role) && !isSubcontractorRole(p.role);
-  const ccqLike = !office;
+// « Paie et options » is no longer on the card (V2.4.458): every employee's pay rules, premiums, reimbursements
+// and entry options are in ONE table, Configuration › Conditions de paie. The card links there, filtered on this person.
+function PayLink({ profile: p, panel }) {
+  const { t, navigate } = panel;
+  const { role, adminSections } = useAuth();
+  if (!canOpenPayConditions(role, adminSections)) return null;
   return (
-    <>
-      {office && <OfficePayFields profile={p} panel={panel} className={BOX} />}
-      {hasPayRules(p.role) && (
-        <div className={BOX}>
-          <div className="text-sm font-semibold">{t("timeRules.payRules.title")}</div>
-          <p className="text-xs text-muted-foreground">{t("timeRules.payRules.help")}</p>
-          <PayOptionsFields t={t} row={p} onToggle={savePayToggle} onLocal={setLocal} onAmount={savePayAmount} />
-        </div>
-      )}
-      {hasPayRules(p.role) && (
-        <div className={BOX}>
-          <div className="text-sm font-semibold">{t("teamLeader.title")}</div>
-          <p className="text-xs text-muted-foreground">{t("teamLeader.help")}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[["team_leader_premium", "teamLeader.premium"], ["team_leader_premium_ccq", "teamLeader.premiumCcq"]].map(([field, labelKey]) => (
-              <Field key={field} label={t(labelKey)}>
-                <div className="flex h-9 items-center gap-1">
-                  <span className="text-sm text-muted-foreground">$</span>
-                  <Input
-                    inputMode="decimal"
-                    value={p[field] ? String(p[field]) : ""}
-                    onChange={(e) => setLocal(p.id, field, e.target.value)}
-                    onBlur={(e) => savePayAmount(p.id, field, e.target.value)}
-                    placeholder="0.00"
-                    className="h-9 w-28 text-right font-mono"
-                  />
-                  <span className="text-xs text-muted-foreground">/h</span>
-                </div>
-              </Field>
-            ))}
-          </div>
-        </div>
-      )}
-      {ccqLike && <CcqOptionsFields profile={p} panel={panel} className={BOX} note={false} />}
-    </>
+    <div className={`${BOX} flex flex-wrap items-center justify-between gap-3`}>
+      <div>
+        <div className="text-sm font-semibold">{t("employees.tab.pay")}</div>
+        <p className="text-xs text-muted-foreground">{t("employees.payMovedToConditions")}</p>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={() => navigate(payConditionsPath(p))}>
+        <ExternalLink className="h-4 w-4" />{t("employees.openPayConditions")}
+      </Button>
+    </div>
   );
 }
 
@@ -129,7 +115,6 @@ function AccessTab({ profile: p, panel, status }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <EmployeeRoleField profile={p} panel={panel} />
           <EmployeePauseField profile={p} panel={panel} />
-          {needsLocation(p) && <EmployeeLocationField profile={p} panel={panel} />}
         </div>
         <ul className="space-y-1 text-sm">
           {status.mfa === "on" && <li className="flex items-center gap-2 text-success"><ShieldCheck className="h-4 w-4" />{t("employees.mfaOn")}</li>}

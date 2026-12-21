@@ -5,11 +5,12 @@ export const REQUIRED_EMPLOYEE_FIELDS = Object.freeze([
   ["employee_number", "employees.employeeNumber", "identity"],
   ["phone", "manager.tbl.phone", "identity"],
   ["email", "manager.tbl.email", "identity"],
-  ["apprentice_level", "employees.level", "ccq"],
-  ["work_region", "employees.workRegion", "ccq"],
-  ["union_association", "employees.unionAssociation", "ccq"],
-  ["wage_schedule", "employees.wageSchedule", "ccq"],
-  ["hourly_rate", "employees.hourlyRate", "ccq"],
+  ["apprentice_level", "employees.level", "identity"],
+  ["work_region", "employees.workRegion", "identity"],
+  ["union_association", "employees.unionAssociation", "identity"],
+  ["wage_schedule", "employees.wageSchedule", "identity"],
+  ["hourly_rate", "employees.hourlyRate", "identity"],
+  // "pay" = not on the card: Configuration › Conditions de paie (the alert links there).
   ["km_rate", "employees.kmRate", "pay"],
 ]);
 

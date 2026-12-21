@@ -1,18 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/supabaseClient", () => ({ supabase: {} }));
-import { employeeCardTabs, matchesEmployeeSearch } from "./employees-panel";
+import { canOpenPayConditions, employeeCardTabs, matchesEmployeeSearch, payConditionsPath } from "./employees-panel";
 import { parsePayAmount, payRuleToggles, reimbursements } from "./pay-options";
 import { taxFormRow, taxProfileUpsert } from "./tax-profile";
 
 // Gestion V3 employee card (V2.4.180): which tabs, the search box, and the rules it shares with
 // Règles de temps and Paramètres › TD1.
 describe("employeeCardTabs", () => {
-  it("shows CCQ to tradespeople and subcontractors, Impôts to a manager-tier viewer only", () => {
-    expect(employeeCardTabs({ role: "employee" }, "owner")).toEqual(["identity", "ccq", "pay", "tax", "access"]);
-    expect(employeeCardTabs({ role: "admin" }, "manager")).toEqual(["identity", "pay", "tax", "access"]);
-    expect(employeeCardTabs({ role: "subcontractor_1" }, "owner")).toEqual(["identity", "ccq", "pay", "access"]);
-    expect(employeeCardTabs({ role: "employee" }, "admin")).toEqual(["identity", "ccq", "pay", "access"]);
+  it("has three tabs at most (V2.4.458): Fiche, Impôts to a manager-tier viewer only, Accès", () => {
+    expect(employeeCardTabs({ role: "employee" }, "owner")).toEqual(["identity", "tax", "access"]);
+    expect(employeeCardTabs({ role: "admin" }, "manager")).toEqual(["identity", "tax", "access"]);
+    expect(employeeCardTabs({ role: "subcontractor_1" }, "owner")).toEqual(["identity", "access"]);
+    expect(employeeCardTabs({ role: "employee" }, "admin")).toEqual(["identity", "access"]);
+  });
+});
+
+describe("payConditionsPath / canOpenPayConditions", () => {
+  it("links the card to Conditions de paie for that person, for whoever may open Paramètres", () => {
+    expect(payConditionsPath({ id: "u1" })).toBe("/manager/v3/config?tab=pay-conditions&emp=u1");
+    expect(canOpenPayConditions("owner", [])).toBe(true);
+    expect(canOpenPayConditions("admin", [])).toBe(false);
+    expect(canOpenPayConditions("employee", [])).toBe(false);
   });
 });
 
