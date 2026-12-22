@@ -18,7 +18,7 @@ describe("employeeCardTabs", () => {
 
 describe("payConditionsPath / canOpenPayConditions", () => {
   it("links the card to Conditions de paie for that person, for whoever may open Paramètres", () => {
-    expect(payConditionsPath({ id: "u1" })).toBe("/manager/v3/config?tab=pay-conditions&emp=u1");
+    expect(payConditionsPath({ id: "u1" })).toBe("/manager/v3/config?tab=pay&sub=pay-conditions&emp=u1");
     expect(canOpenPayConditions("owner", [])).toBe(true);
     expect(canOpenPayConditions("admin", [])).toBe(false);
     expect(canOpenPayConditions("employee", [])).toBe(false);

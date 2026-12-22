@@ -2,7 +2,7 @@ import { displayName } from "@/lib/display-name";
 // Gestion › Employés: the pure parts of the panel (order of the list, CCQ rate lookups, counters and
 // filters), kept apart from the screen so they can be read and tested on their own.
 import { isManagerRole, isNonCcqRole, isSubcontractorRole } from "@/lib/roles";
-import { MANAGER_NAV_ITEMS, visibleTabs } from "@/lib/manager-nav";
+import { MANAGER_NAV_ITEMS, visibleLeafTabs } from "@/lib/manager-nav";
 import { COMMERCIAL_RATE_SECTOR, LEVEL_TO_SKILL, extractRateAnnexes, extractRegularHourlyRate } from "@/lib/ccq-rates";
 import { getMissingEmployeeFields } from "@/lib/employee-fields";
 import { DEPARTURE_STATUSES, NEW_HIRE, employeeStatus, isNewHire } from "@/lib/signups";
@@ -153,8 +153,8 @@ export function matchesEmployeeSearch(p, query) {
 // Configuration › Conditions de paie (same access as Paramètres): where the card's former « Paie et options » lives.
 export function canOpenPayConditions(role, adminSections) {
   const config = MANAGER_NAV_ITEMS.find((item) => item.id === "v3-config");
-  return visibleTabs(config, role, adminSections).some((tab) => tab.key === "pay-conditions");
+  return visibleLeafTabs(config, role, adminSections).some((tab) => tab.key === "pay-conditions");
 }
 
 // Link to Conditions de paie showing only this person.
-export const payConditionsPath = (p) => `/manager/v3/config?tab=pay-conditions&emp=${encodeURIComponent(p?.id || "")}`;
+export const payConditionsPath = (p) => `/manager/v3/config?tab=pay&sub=pay-conditions&emp=${encodeURIComponent(p?.id || "")}`;

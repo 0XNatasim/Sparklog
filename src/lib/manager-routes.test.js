@@ -31,7 +31,8 @@ describe("Gestion routes", () => {
       const def = definition(pages, exportName);
       const table = def.match(/content=\{([A-Z_]+)\}/)[1];
       const body = pages.slice(pages.indexOf(`const ${table} = {`), pages.indexOf("};", pages.indexOf(`const ${table} = {`)));
-      for (const t of item.tabs) {
+      // A group tab (V2.4.460) shows its sections' content.
+      for (const t of item.tabs.flatMap((x) => x.sections || [x])) {
         expect(new RegExp(`(^|[\\s{,])"?${t.key}"?:`).test(body), `${item.id}:${t.key}`).toBe(true);
       }
     }
