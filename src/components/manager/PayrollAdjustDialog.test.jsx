@@ -57,4 +57,13 @@ describe("PayrollAdjustDialog", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("adjust-summary").textContent).toContain("39 h 15");
   });
+
+  it("saves kilometres alone, without changing the hours", async () => {
+    setup();
+    type("Kilomètres", "107");
+    type("Raison (obligatoire)", "journée payée au retour");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(save.mock.calls[0][1]).toMatchObject({ km: 107, regularMinutes: 0, ot20Minutes: 0 });
+  });
 });

@@ -25,7 +25,7 @@ import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummar
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
 import PayrollBonusDialog from "@/components/manager/PayrollBonusDialog";
 import { fetchWeekBonuses } from "@/lib/payroll-bonuses";
-import { fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment } from "@/lib/payroll-adjustments";
+import { fetchWeekAdjustments, formatAdjustKm, formatAdjustMinutes, hasAdjustment, hasHourAdjustment } from "@/lib/payroll-adjustments";
 import { fetchWeekExpenses } from "@/lib/expenses";
 import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
 
@@ -409,7 +409,10 @@ export default function PayrollWeek({ messier = false }) {
                             <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
                               {hasAdjustment(adj) && (
                                 <span className="font-semibold text-warning" title={adj.reason}>
-                                  {t("payAdjust.applied", { total: formatAdjustMinutes(adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes + (adj.returnMinutes || 0)) })}
+                                  {t("payAdjust.applied", { total: [
+                                    hasHourAdjustment(adj) || !adj.km ? formatAdjustMinutes(adj.regularMinutes + adj.ot15Minutes + adj.ot20Minutes + (adj.returnMinutes || 0)) : "",
+                                    adj.km ? formatAdjustKm(adj.km) : "",
+                                  ].filter(Boolean).join(" · ") })}
                                 </span>
                               )}
                               {canEdit && (

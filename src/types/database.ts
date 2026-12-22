@@ -2499,6 +2499,7 @@ export type Database = {
       payroll_hour_adjustments: {
         Row: {
           created_at: string
+          km: number
           ot15_minutes: number
           ot20_minutes: number
           reason: string
@@ -2512,6 +2513,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          km?: number
           ot15_minutes?: number
           ot20_minutes?: number
           reason: string
@@ -2524,6 +2526,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          km?: number
           ot15_minutes?: number
           ot20_minutes?: number
           reason?: string
@@ -4045,6 +4048,7 @@ export type Database = {
       }
       set_payroll_hour_adjustment: {
         Args: {
+          p_km?: number
           p_ot15: number
           p_ot20: number
           p_reason: string

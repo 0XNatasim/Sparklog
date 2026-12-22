@@ -18,11 +18,17 @@ dernier jour ouvrable (et les jours de la semaine en cours) : au début des vaca
 disparaissait de la liste. Une nouvelle carte « Pas soumis · semaine précédente » donne, par employé et par jour, les
 fiches enregistrées ou en correction qui n'ont pas été soumises, et les jours ouvrables sans aucune fiche ni absence. Un
 employé en pause y est aussi s'il lui reste une fiche. Chaque ligne a les boutons « Rappeler » et « Rouvrir la journée ».
+**Payer des km oubliés.** Dans Paie de la semaine, « Ajuster heures / km » a une ligne **Kilomètres** : ils sont payés sur
+le talon, sur la ligne normale du véhicule, au taux de km de l'employé et sans impôt. Utile pour une journée faite après la
+comptabilisation de sa semaine. **À faire une fois :** appliquer la migration 0193.
 
 **Technique.** `todo-inbox.js` : `previousWeekBounds` et `previousWeekUnsubmitted` (pures, semaine CCQ dimanche → samedi) ;
 `TodoInbox.jsx` : lecture paginée des fiches de la semaine précédente (`fetchAllRows`), absences lues sur toute la
 période, `remind` / `unlockDay` prennent une date, pas de doublon avec la carte du jour. Tests : `todo-inbox.test.js`.
-Aucune migration, aucune fonction Edge. (V2.4.460 = PR #748.)
+Km : migration `20261222150000_0193_adjust_km.sql` (colonne `payroll_hour_adjustments.km`, 8e argument `p_km` de
+`set_payroll_hour_adjustment`, propriétaire seulement, audité), `payroll-adjustments.js`, `PayrollAdjustDialog.jsx`,
+`computeEmployeeWeekTalon` (`hourAdjustment.km`). Sans la migration, les heures s'ajustent comme avant. Aucune fonction Edge.
+(V2.4.460 = PR #748.)
 
 ## V2.4.459 — 2026-12-21
 
