@@ -133,7 +133,7 @@ Lots 1 à 6 livrés (V2.4.94 → V2.4.99, V2.4.178 ; détail : historique Git, P
 
 > Historique de chaque version : [`CHANGELOG.md`](CHANGELOG.md). Version vulgarisée pour la propriétaire : [`NOOB.md`](NOOB.md).
 > Fiche de toutes les règles de paie (valeurs lues dans le code, options, état, sources) : Gestion › Configuration ›
-> Règles de paie (`src/lib/pay-rules-reference.js`). Mettre à jour cette fiche avec toute nouvelle règle.
+> Paie › Règles de paie (`src/lib/pay-rules-reference.js`). Mettre à jour cette fiche avec toute nouvelle règle.
 
 > **Conformité (convention collective résidentiel art. 18.01 2) b, Loi R-20, Loi 25, hébergement au Québec) : plan complet dans [`OFFICIEL.md`](OFFICIEL.md)**
 > (exigences, écarts, architecture en deux côtés, phases P0–P6). Étape en cours : P0 (avis juridique, responsable, hébergeur).

@@ -65,10 +65,10 @@ describe("application authorization matrix", () => {
     const expected = {
       todo: { todo: "manager", receipts: "notifications" },
       "v3-time": { timesheets: "timesheet", unlock: "employees", missing: "manager" },
-      "v3-team": { employees: "employees", absences: "manager" },
+      "v3-team": { employees: "employees", absences: "manager", warehouses: "employees", zones: "employees", groups: "employees" },
       "v3-config": { settings: "manager", "ccq-rates": "manager", "pay-rules": "manager", forms: "forms", references: "manager" },
       "v3-pay-history": { stubs: "manager", das: "manager", roe: "manager", calcul: "manager" },
-      "v3-reports": { costs: "manager", period: "manager", grid: "manager", ccq: "manager" },
+      "v3-reports": { costs: "manager", period: "manager", grid: "manager", ccq: "manager", downloads: "manager", "sheet-resend": "manager" },
     };
     for (const role of APPLICATION_ROLES) {
       for (const grants of [[], ...GRANTABLE_ADMIN_SECTIONS.map((s) => [s])]) {

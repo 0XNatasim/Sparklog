@@ -5,7 +5,7 @@ import {
   isNonCcqRole,
   isPrivileged,
 } from "./roles";
-import { MANAGER_NAV_ITEMS, canOpenNavItem, visibleTabs } from "./manager-nav";
+import { MANAGER_NAV_ITEMS, canOpenNavItem, leafTabs, visibleLeafTabs } from "./manager-nav";
 import { requiresMfa } from "./mfa";
 
 export const APPLICATION_ROLES = Object.freeze([
@@ -39,8 +39,9 @@ export function authorizationFor({ role, adminSections = [], paused = false }) {
   // itself opens when at least one tab does (see `pages`).
   const tabs = Object.fromEntries(
     MANAGER_NAV_ITEMS.filter((item) => item.tabs).map((item) => {
-      const allowed = new Set(knownRole ? visibleTabs(item, role, adminSections).map((t) => t.key) : []);
-      return [item.id, Object.freeze(Object.fromEntries(item.tabs.map((t) => [t.key, allowed.has(t.key)])))];
+      // A group tab (V2.4.460) is listed by its sections: each one is a page with its own rule.
+      const allowed = new Set(knownRole ? visibleLeafTabs(item, role, adminSections).map((t) => t.key) : []);
+      return [item.id, Object.freeze(Object.fromEntries(leafTabs(item).map((t) => [t.key, allowed.has(t.key)])))];
     })
   );
 

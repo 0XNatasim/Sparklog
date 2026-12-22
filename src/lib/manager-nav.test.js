@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { APPLICATION_ROLES, authorizationFor } from "./authorization-matrix";
 import {
   MANAGER_NAV, MANAGER_NAV_ITEMS, MANAGER_PAGES, OLD_PATHS, canOpenNavItem, findNavItem, firstAllowedPath,
-  hasNestedTabs, legacySectionTarget, nestedTabs, oldPathTarget, resolveTab, tabAlias, tabPath, visibleManagerNav, visibleTabs,
+  hasNestedTabs, leafTabs, legacySectionTarget, nestedTabs, oldPathTarget, resolveSection, resolveTab, tabAlias, tabPath, visibleLeafTabs,
+  visibleManagerNav, visibleSections, visibleTabs,
 } from "./manager-nav";
 import { GRANTABLE_ADMIN_SECTIONS } from "./roles";
 
@@ -17,7 +18,7 @@ const personas = [...ROLES.map((role) => [role, []]), ...ADMIN_GRANTS.map((grant
 // Pages (and their rules) a person reaches through the menu: entries without tabs + allowed tabs.
 const reachable = (role, grants) => visibleManagerNav(role, grants).flatMap((group) => group.items).flatMap((item) => (
   // A page of the former menu with its own tabs (Inventaire › Listes · Appareils installés) counts as that page.
-  item.tabs && !MANAGER_PAGES.includes(item) ? visibleTabs(item, role, grants).map((t) => t.from || `inline:${t.key}`)
+  item.tabs && !MANAGER_PAGES.includes(item) ? visibleLeafTabs(item, role, grants).map((t) => t.from || `inline:${t.key}`)
     : item.tabs ? (visibleTabs(item, role, grants).length ? [item.id] : []) : [item.id]
 ));
 
@@ -27,9 +28,9 @@ describe("Gestion menu", () => {
     expect(new Set(MANAGER_NAV_ITEMS.map((i) => i.path)).size).toBe(MANAGER_NAV_ITEMS.length);
   });
 
-  it("has 15 entries, each once, the day's work first", () => {
+  it("has 16 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(18);
+    expect(entryIds).toHaveLength(16);
     expect(new Set(entryIds).size).toBe(entryIds.length);
     expect(firstAllowedPath("owner", [])).toBe("todo");
     expect(firstAllowedPath("manager", [])).toBe("todo");
@@ -46,15 +47,16 @@ describe("Gestion menu", () => {
   it("opens only Aujourd'hui and Paie by default", () => {
     expect(MANAGER_NAV.filter((group) => group.open).map((group) => group.id)).toEqual(["today", "payroll"]);
     const ids = MANAGER_NAV.map((group) => group.id);
-    expect(ids.indexOf("downloads")).toBe(ids.indexOf("team") + 1);
-    expect(ids.indexOf("reports")).toBe(ids.indexOf("downloads") + 1);
+    // Téléchargements is in Rapports › Exports since V2.4.460, not a group of its own.
+    expect(ids).not.toContain("downloads");
+    expect(ids.indexOf("reports")).toBe(ids.indexOf("team") + 1);
   });
 
   it("reaches every page, as an entry or as a tab (reports-period, references, employees and the journal as 2)", () => {
     const reached = reachable("owner", []);
     const unique = [...new Set(reached)];
     expect(unique.filter((id) => !id.startsWith("inline:")).sort())
-      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "advanced-travel-rules", "accidents", "downloads", "stats").sort());
+      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "accidents", "downloads", "stats").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
     expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)
@@ -64,11 +66,16 @@ describe("Gestion menu", () => {
   it("gives every tab the access rule of the page it comes from, for every role and grant", () => {
     for (const [role, grants] of personas) {
       for (const entry of entries) {
-        for (const t of entry.tabs || []) {
+        for (const t of leafTabs(entry)) {
           const expected = canOpenNavItem(role, grants, sourceOf(t));
+          expect(visibleLeafTabs(entry, role, grants).some((v) => v.key === t.key), `${role}[${grants}] ${entry.id}:${t.key}`).toBe(expected);
+        }
+        // A group tab opens when one of its sections does.
+        for (const t of (entry.tabs || []).filter((x) => x.sections)) {
+          const expected = t.sections.some((x) => canOpenNavItem(role, grants, sourceOf(x)));
           expect(visibleTabs(entry, role, grants).some((v) => v.key === t.key), `${role}[${grants}] ${entry.id}:${t.key}`).toBe(expected);
         }
-        const anyTab = entry.tabs ? entry.tabs.some((t) => canOpenNavItem(role, grants, sourceOf(t))) : canOpenNavItem(role, grants, byId(entry.id));
+        const anyTab = entry.tabs ? leafTabs(entry).some((t) => canOpenNavItem(role, grants, sourceOf(t))) : canOpenNavItem(role, grants, byId(entry.id));
         expect(canOpenNavItem(role, grants, entry), `${role}[${grants}] ${entry.id}`).toBe(anyTab);
       }
     }
@@ -98,7 +105,8 @@ describe("Gestion menu", () => {
     for (const id of ["payroll-week", "v3-pay-history", "v3-reports", "advanced-audit", "advanced-health", "inventory", "notes", "accidents", "downloads"]) {
       expect(ids("admin", all), id).not.toContain(id);
     }
-    expect(visibleTabs(byId("v3-config"), "admin", all).map((t) => t.key)).toEqual(["forms"]);
+    expect(visibleLeafTabs(byId("v3-config"), "admin", all).map((t) => t.key)).toEqual(["forms"]);
+    expect(visibleTabs(byId("v3-config"), "admin", all).map((t) => t.key)).toEqual(["entry"]);
   });
 
   it("agrees with the authorization matrix for every role and grant", () => {
@@ -114,9 +122,13 @@ describe("Gestion menu", () => {
 
   it("falls back from a forbidden or unknown ?tab= to the first allowed tab, and to none without access", () => {
     const config = byId("v3-config");
-    expect(resolveTab(config, "manager", [], "references")).toBe("references");
-    expect(resolveTab(config, "manager", [], "nope")).toBe("settings");
-    expect(resolveTab(config, "admin", ["forms"], "settings")).toBe("forms");
+    expect(resolveTab(config, "manager", [], "references")).toBe("refs");
+    expect(resolveTab(config, "manager", [], "nope")).toBe("pay");
+    expect(resolveTab(config, "admin", ["forms"], "settings")).toBe("entry");
+    const entry = config.tabs.find((t) => t.key === "entry");
+    expect(resolveSection(entry, "admin", ["forms"], "settings")).toBe("forms");
+    expect(resolveSection(entry, "manager", [], "ot-presets")).toBe("ot-presets");
+    expect(resolveSection(entry, "manager", [], null)).toBe("settings");
     expect(resolveTab(config, "admin", ["live"], "forms")).toBeNull();
     const todo = byId("todo");
     expect(resolveTab(todo, "admin", ["notifications"], "todo")).toBe("receipts");
@@ -130,6 +142,16 @@ describe("Gestion menu", () => {
     expect(tabAlias(reports, "month")).toEqual({ tab: "period", view: "month" });
     expect(tabAlias(reports, "costs")).toBeNull();
     expect(tabAlias(byId("v3-config"), "week")).toBeNull();
+  });
+
+  it("opens the section of a former tab now gathered in a group (V2.4.460)", () => {
+    expect(tabAlias(byId("v3-config"), "pay-conditions")).toEqual({ tab: "pay", sub: "pay-conditions" });
+    expect(tabAlias(byId("v3-config"), "pay")).toBeNull();
+    expect(tabAlias(byId("v3-reports"), "grid")).toEqual({ tab: "period", sub: "grid" });
+    expect(tabAlias(byId("v3-reports"), "period")).toBeNull();
+    expect(tabAlias(byId("v3-reports"), "downloads")).toEqual({ tab: "exports", sub: "downloads" });
+    expect(tabAlias(byId("v3-team"), "zones")).toEqual({ tab: "groupings", sub: "zones" });
+    expect(resolveTab(byId("v3-team"), "manager", [], "groups")).toBe("groupings");
   });
 
   it("finds menu entries by path", () => {
@@ -152,13 +174,13 @@ describe("old paths (the V2 menu, removed in V2.4.186)", () => {
       const eq = OLD_PATHS[page.path];
       expect(eq, page.path).toBeTruthy();
       const entry = entries.find((item) => item.path === eq.path);
-      const target = entry?.tabs?.find((t) => t.key === eq.tab);
+      const target = leafTabs(entry).find((t) => t.key === eq.tab);
       expect(target, page.path).toBeTruthy();
       expect(sourceOf(target).grant ?? null, page.path).toBe(page.grant ?? null);
     }
     for (const [path, eq] of Object.entries(OLD_PATHS)) {
       const entry = entries.find((item) => item.path === eq.path);
-      expect(entry?.tabs?.some((t) => t.key === eq.tab), path).toBe(true);
+      expect(leafTabs(entry).some((t) => t.key === eq.tab), path).toBe(true);
     }
   });
 
@@ -205,14 +227,24 @@ describe("legacy ?section= links", () => {
 });
 
 describe("tabs nested in the sidebar (4 tabs or more)", () => {
-  it("nests exactly Rapports, Configuration and Historique paie", () => {
-    expect(entries.filter(hasNestedTabs).map((i) => i.id)).toEqual(["v3-pay-history", "v3-reports", "v3-config"]);
+  it("nests only Historique paie (Rapports and Configuration have 3 tabs since V2.4.460)", () => {
+    expect(entries.filter(hasNestedTabs).map((i) => i.id)).toEqual(["v3-pay-history"]);
   });
 
   it("lists, for a nested entry, the tabs the person may open, in order", () => {
-    expect(nestedTabs(byId("v3-reports"), "manager", []).map((t) => t.key)).toEqual(["costs", "period", "grid", "ccq"]);
-    expect(nestedTabs(byId("v3-config"), "owner", []).map((t) => t.key)).toEqual(visibleTabs(byId("v3-config"), "owner", []).map((t) => t.key));
-    expect(nestedTabs(byId("v3-config"), "employee", [])).toEqual([]);
+    expect(nestedTabs(byId("v3-pay-history"), "manager", []).map((t) => t.key)).toEqual(["stubs", "das", "roe", "calcul"]);
+    expect(nestedTabs(byId("v3-pay-history"), "employee", [])).toEqual([]);
+  });
+
+  it("gives Rapports and Configuration 3 tabs, each holding its former tabs as sections", () => {
+    const keys = (id) => byId(id).tabs.map((t) => [t.key, (t.sections || []).map((x) => x.key)]);
+    expect(keys("v3-reports")).toEqual([["costs", []], ["period", ["period", "grid"]], ["exports", ["downloads", "ccq", "sheet-resend"]]]);
+    expect(keys("v3-config")).toEqual([
+      ["pay", ["pay-conditions", "payroll-rates", "statutory-rates", "ccq-rates", "pay-rules"]],
+      ["entry", ["settings", "ot-presets", "forms"]],
+      ["refs", ["references", "contacts"]],
+    ]);
+    expect(visibleSections(byId("v3-config").tabs[0], "employee", [])).toEqual([]);
   });
 
   it("keeps horizontal tabs (no children) for pages of 3 tabs or fewer", () => {
@@ -241,6 +273,14 @@ describe("sub-pages opened from a button", () => {
     for (const role of ["employee", "subcontractor_1", "admin"]) expect(canOpenNavItem(role, [...GRANTABLE_ADMIN_SECTIONS], page), role).toBe(false);
   });
 
+  it("resolves Trajets et frais (out of the menu since V2.4.460) for the guard, manager / owner only", () => {
+    const page = findNavItem("advanced/travel-rules");
+    expect(page).toMatchObject({ id: "advanced-travel-rules", parent: "v3-config" });
+    expect(entries.some((item) => item.path === "advanced/travel-rules")).toBe(false);
+    expect(canOpenNavItem("owner", [], page)).toBe(true);
+    for (const role of ["employee", "admin"]) expect(canOpenNavItem(role, [...GRANTABLE_ADMIN_SECTIONS], page), role).toBe(false);
+  });
+
   it("resolves Inventaire › Inventaire fin de mois the same way (managers only, out of the menu)", () => {
     const page = findNavItem("inventory/month-end");
     expect(page).toMatchObject({ id: "inventory-month-end", parent: "inventory" });
@@ -253,16 +293,16 @@ describe("sub-pages opened from a button", () => {
 
 describe("Configuration › OT prédéfinis", () => {
   it("is a tab for the manager and the owner, never for an office admin", () => {
-    for (const role of ["manager", "owner"]) expect(visibleTabs(byId("v3-config"), role, []).map((tab) => tab.key), role).toContain("ot-presets");
-    expect(visibleTabs(byId("v3-config"), "admin", [...GRANTABLE_ADMIN_SECTIONS]).map((tab) => tab.key)).not.toContain("ot-presets");
+    for (const role of ["manager", "owner"]) expect(visibleLeafTabs(byId("v3-config"), role, []).map((tab) => tab.key), role).toContain("ot-presets");
+    expect(visibleLeafTabs(byId("v3-config"), "admin", [...GRANTABLE_ADMIN_SECTIONS]).map((tab) => tab.key)).not.toContain("ot-presets");
   });
 });
 
 describe("Équipe tabs (V2.4.379)", () => {
-  it("shows Employés, Absences, Entrepôts, Zones and Groupes as a row of tabs on top, not nested in the sidebar", () => {
+  it("shows Employés, Absences and Groupes (Entrepôts, Zones, Groupes d'employés) as a row of tabs on top (V2.4.460)", () => {
     const team = byId("v3-team");
-    expect(team.tabs.map((x) => x.key)).toEqual(["employees", "absences", "warehouses", "zones", "groups"]);
-    expect(team.tabs.length).toBeGreaterThanOrEqual(4);
+    expect(team.tabs.map((x) => x.key)).toEqual(["employees", "absences", "groupings"]);
+    expect(team.tabs[2].sections.map((x) => x.key)).toEqual(["warehouses", "zones", "groups"]);
     expect(hasNestedTabs(team)).toBe(false);
     expect(nestedTabs(team, "manager", [])).toEqual([]);
   });

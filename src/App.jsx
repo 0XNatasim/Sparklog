@@ -24,7 +24,6 @@ const HealthPage = managerPage("HealthPage");
 const TravelRulesPage = managerPage("TravelRulesPage");
 const AccidentsPage = managerPage("AccidentsPage");
 const StatsPage = managerPage("StatsPage");
-const DownloadsPage = managerPage("DownloadsPage");
 const LivePage = managerPage("LivePage");
 const TodoTabsPage = managerPage("TodoTabsPage");
 const NotesTabsPage = managerPage("NotesTabsPage");
@@ -165,7 +164,6 @@ export default function App() {
           <Route path="notes" element={<NotesTabsPage />} />
           <Route path="accidents" element={<AccidentsPage />} />
           <Route path="stats" element={<StatsPage />} />
-          <Route path="downloads" element={<DownloadsPage />} />
           <Route path="advanced/emergency" element={<EmergencyPage />} />
           {/* Old paths (the V2 menu, removed in V2.4.186) → the page and tab that hold them now */}
           {Object.keys(OLD_PATHS).map((path) => <Route key={path} path={path} element={<OldPathRedirect />} />)}

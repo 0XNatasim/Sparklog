@@ -11,6 +11,28 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.460 — 2026-12-22
+
+**En clair.** Menus de Gestion plus simples (demande du 2026-12-21, « tout » sur la liste proposée).
+- **Configuration** passe de 11 onglets à 3 : **Paie** (Conditions de paie, Taux, Barèmes annuels, Taux CCQ, Règles de
+  paie), **Saisie** (Paramètres, OT prédéfinis, Formulaires) et **Références** (Références, Contacts). Dans un onglet, une
+  rangée de boutons choisit la page. Le rappel de taux (pastille rouge) suit sur l'onglet Paie.
+- **Équipe** : Entrepôts, Zones et Groupes deviennent un seul onglet **Groupes** (Employés, Absences, Groupes).
+- **Téléchargements** n'est plus un groupe seul du menu : il est dans **Rapports › Exports**, avec l'export CCQ et le
+  renvoi Google Sheet (sorti de Configuration). Rapports a 3 onglets : Coûts, **Totaux** (Semaine / Mois, Sommaire), Exports.
+- **Trajets et frais** n'est plus dans le menu Admin : bouton **« Trajets et frais (Britton, seuil km) »** en haut de
+  Configuration › Paie › Conditions de paie.
+Les anciens liens et favoris ouvrent toujours la bonne page. Rien à faire de ton côté.
+
+**Technique.** `src/lib/manager-nav.js` : onglets « groupe » (`group(key, label, sections)`), `visibleSections`,
+`resolveSection`, `leafTabs`, `visibleLeafTabs` ; `tabAlias` envoie un ancien `?tab=<page>` vers `{ tab, sub }` ;
+`downloads` dans `OLD_PATHS` (route `downloads` retirée de `App.jsx`) ; `advanced-travel-rules` déplacé dans
+`MANAGER_SUBPAGES` (garde de route conservée). `TabbedPage` (`ManagerPages.jsx`) affiche les sections d'un groupe
+(`?sub=`) et additionne leurs pastilles. `authorization-matrix.js` liste les sections. `employees-panel.js` : lien
+`?tab=pay&sub=pay-conditions`. `PayConditionsManager.jsx` : bouton vers Trajets et frais. i18n : nouveaux libellés de
+groupes, textes « Admin › Trajets et frais » / « Téléchargements » mis à jour ; NOOB.md / CLAUDE.md : chemins de menu.
+Aucune migration ni fonction Edge. Tests : `manager-nav`, `authorization-matrix`, `TabbedPage`, `manager-routes`, `contacts`.
+
 ## V2.4.459 — 2026-12-21
 
 **En clair.** Les talons de Sparklog s'impriment maintenant comme ceux de Dynacom (« chèque avec deux talons ») : le
