@@ -11,6 +11,19 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.461 — 2026-12-22
+
+**En clair.** **À traiter montre les fiches pas soumises de la semaine précédente.** Avant, la page ne regardait que le
+dernier jour ouvrable (et les jours de la semaine en cours) : au début des vacances, une fiche oubliée la semaine d'avant
+disparaissait de la liste. Une nouvelle carte « Pas soumis · semaine précédente » donne, par employé et par jour, les
+fiches enregistrées ou en correction qui n'ont pas été soumises, et les jours ouvrables sans aucune fiche ni absence. Un
+employé en pause y est aussi s'il lui reste une fiche. Chaque ligne a les boutons « Rappeler » et « Rouvrir la journée ».
+
+**Technique.** `todo-inbox.js` : `previousWeekBounds` et `previousWeekUnsubmitted` (pures, semaine CCQ dimanche → samedi) ;
+`TodoInbox.jsx` : lecture paginée des fiches de la semaine précédente (`fetchAllRows`), absences lues sur toute la
+période, `remind` / `unlockDay` prennent une date, pas de doublon avec la carte du jour. Tests : `todo-inbox.test.js`.
+Aucune migration, aucune fonction Edge. (V2.4.460 = PR #748.)
+
 ## V2.4.459 — 2026-12-21
 
 **En clair.** Les talons de Sparklog s'impriment maintenant comme ceux de Dynacom (« chèque avec deux talons ») : le

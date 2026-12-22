@@ -1,6 +1,9 @@
 import { displayName } from "@/lib/display-name";
 import { getKilometreBreakdown, minutesBetween } from "./payroll-calculations";
 import { ccqWeekNumber, weekEndingSaturdayD, weekStartSundayD } from "./ccq-week";
+import { isRegularCrew } from "./live-crew";
+import { isOffOn } from "./timeoff";
+import { isNonWorkday } from "./workdays";
 
 // « À traiter » (Équipe en direct › V3): every submitted job grouped by employee and day,
 // with what the manager decides on that day — overtime proof, supper claim, parking
@@ -113,6 +116,43 @@ function sumBy(list, fn) {
 // The last work day before `date` (YYYY-MM-DD): Monday looks back to Friday, and a CCQ
 // holiday (company_holidays) is skipped like a weekend. Kept here for existing imports.
 export { lookbackWorkdays, previousWorkday } from "./workdays";
+
+// The CCQ week before the one of `today`: { start: Sunday, end: Saturday, number }.
+export function previousWeekBounds(today) {
+  const start = weekStartSundayD(today).subtract(7, "day");
+  return { start: start.format("YYYY-MM-DD"), end: start.add(6, "day").format("YYYY-MM-DD"), number: ccqWeekNumber(start) };
+}
+
+// « Pas soumis · semaine précédente »: one row per employee and day of the previous CCQ week that still has a job not
+// submitted (saved, or returned for correction) — paused people included, their draft blocks the payroll week — or a
+// work day with no job at all for someone of the regular crew who was not off.
+// → [{ key, id, name, date, hasJobs, count }] sorted by name then day.
+export function previousWeekUnsubmitted({ people = [], jobs = [], timeOff = [], holidays = [], today }) {
+  const { start } = previousWeekBounds(today);
+  const byDay = new Map();
+  for (const job of jobs) {
+    const key = dayKey(job.user_id, job.job_date);
+    const day = byDay.get(key) || { total: 0, pending: 0 };
+    day.total += 1;
+    if (job.status === "saved" || job.status === "updated") day.pending += 1;
+    byDay.set(key, day);
+  }
+  const offRows = timeOff.filter((row) => !row.start_time);
+  const rows = [];
+  for (let i = 0; i < 7; i += 1) {
+    const date = weekStartSundayD(start).add(i, "day").format("YYYY-MM-DD");
+    const workday = !isNonWorkday(date, holidays);
+    for (const person of people) {
+      const key = dayKey(person.id, date);
+      const day = byDay.get(key);
+      const noJob = !day && workday && !person.is_paused && isRegularCrew(person, date)
+        && !offRows.some((row) => row.user_id === person.id && isOffOn(row, date));
+      if (!day?.pending && !noJob) continue;
+      rows.push({ key, id: person.id, name: displayName(person, person.id), date, hasJobs: Boolean(day), count: day?.pending || 0 });
+    }
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name, "fr") || a.date.localeCompare(b.date));
+}
 
 // push_approved_batch's per-job results → how many were approved and which ones changed
 // under the manager (edited since, already claimed…) and must be looked at again.
