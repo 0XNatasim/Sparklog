@@ -132,6 +132,11 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
       }
     }
     const result = talon?.result;
+    // Re-posting one employee (like re-running one pay in the old software): only their LAST posted week, so no
+    // later cumulative is left built on the old figures; never over Dynacom's closing or a real imported stub.
+    const realStub = Boolean(posted?.imported_talon) && posted.imported_talon.header?.source !== "calcul";
+    const canRepost = state === "posted" && Boolean(talon) && !laterPosted && !realStub;
+    const stale = canRepost && postedDiffers(posted, talon, opening);
     rows.push({
       profile,
       state,
@@ -142,6 +147,10 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
       posted,
       opening,
       talon,
+      canRepost,
+      stale,
+      laterPosted,
+      realStub,
       // A later pay year legitimately opens at zero; only Sparklog's first year needs a cumulative.
       noOpening: payYear === FIRST_PAY_YEAR && !lastBefore && !seed,
       noTaxProfile: !taxProfiles.get(profile.id),
@@ -174,10 +183,20 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
       employees: rows.length,
       posted: rows.filter((row) => row.state === "posted").length,
       ready: rows.filter((row) => row.state === "ready").length,
+      stale: rows.filter((row) => row.stale).length,
       pending: rows.filter((row) => row.state === "pending").length,
       blocked: rows.filter((row) => row.state.startsWith("blocked") || row.state === "error").length,
     },
   };
+}
+
+// True when today's calculation of a posted week no longer gives the cumulatives that were posted
+// (a job approved or changed since, an adjustment, a bonus, a meal…).
+export function postedDiffers(posted, talon, opening) {
+  if (!posted || !talon?.result) return false;
+  const { result, ccqAmounts: ccq, reimb, pay } = talon;
+  const closing = buildClosing({ opening, result, ccq, reimb, pay });
+  return LEDGER_COLUMNS.some(([key, col]) => Math.abs(n(closing[key]) - n(posted[col])) > 0.005);
 }
 
 // The ledger row « Comptabiliser » writes for one planned employee — the same columns and kept

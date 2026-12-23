@@ -11,6 +11,24 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.462 — 2026-12-23
+
+**En clair.** **Recomptabiliser un seul employé dans « Paie de la semaine ».** Sur la dernière semaine comptabilisée
+d'un employé, un bouton « Recomptabiliser cet employé » refait son talon seul : même numéro de talon, calcul refait avec
+les fiches et repas approuvés à ce jour, cumuls de l'année remplacés. Un talon officiel redevient brouillon. La mention
+« Changé depuis la comptabilisation » signale un talon dont le calcul d'aujourd'hui ne donne plus les mêmes cumuls (une
+fiche approuvée après coup, par exemple). Le bouton n'apparaît pas quand une semaine plus récente est déjà comptabilisée
+(ses cumuls resteraient bâtis sur les anciens chiffres) : on corrige alors sur la paie suivante avec « Ajuster heures /
+km ». Il n'apparaît pas non plus sur un vrai talon importé. Corrigé aussi : « Approuver officiel » ne faisait rien pour
+une semaine payée en 2027.
+
+**Technique.** `src/lib/payroll-week.js` : `planPayrollWeek` ajoute `canRepost` (semaine comptabilisée, pas de semaine
+plus récente, pas de talon réel importé), `stale` (`postedDiffers` compare la fermeture recalculée aux colonnes du grand
+livre) et `counts.stale`. `PayrollWeek.jsx` : `repostOne` (même `talon_seq` via `nextTalonSeq`, remet
+`boss_approved` à faux). `set_talon_boss_approval` reçoit `p_tax_year = payYearOfWeek(semaine)` dans `PayrollWeek.jsx` et
+`TalonTab.jsx` (le défaut 2026 ne trouvait aucune ligne de 2027). Ajustements et primes restent verrouillés une fois la
+semaine comptabilisée (règle des RPC). Tests : `payroll-week.test.js`. Pas de migration.
+
 ## V2.4.461 — 2026-12-22
 
 **En clair.** **À traiter montre les fiches pas soumises de la semaine précédente.** Avant, la page ne regardait que le

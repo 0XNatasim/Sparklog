@@ -170,6 +170,32 @@ export default function PayrollWeek({ messier = false }) {
     }
   }
 
+  // Re-post ONE employee's week (their last posted week only): same talon number, cumulatives recomputed from
+  // the approved jobs and meals of today (adjustments and bonuses stay locked once posted). An official talon goes back to draft.
+  async function repostOne(row) {
+    if (!row?.canRepost) return;
+    const pending = row.toApprove + row.notSubmitted;
+    const ok = await confirm(t(pending ? "payWeek.confirmRepostPending" : "payWeek.confirmRepost", {
+      name: row.profile.full_name || "", week: weekNo, ref: formatTalonRef(row.posted?.talon_seq, weekEnd), count: pending,
+    }));
+    if (!ok) return;
+    setBusy(`repost-${row.profile.id}`); setErr(""); setInfo("");
+    try {
+      const { posted, failed } = await postPayrollWeek(supabase, [row], { weekEnd, weekNo });
+      if (failed.length) { setErr(t("payWeek.postFailed", { names: nameOf(row.profile.id), message: failed[0].message })); return; }
+      if (posted.length && row.posted?.boss_approved) {
+        const { error } = await supabase.rpc("set_talon_boss_approval", { p_user_id: row.profile.id, p_period_end: weekEnd, p_approved: false, p_tax_year: payYearOfWeek(weekEnd) });
+        if (error) throw error;
+      }
+      setInfo(t("payWeek.reposted", { name: row.profile.full_name || "" }));
+    } catch (e) {
+      setErr(e?.message || String(e));
+    } finally {
+      setBusy("");
+      await load();
+    }
+  }
+
   function nameOf(userId) {
     return plan?.rows.find((row) => row.profile.id === userId)?.profile.full_name || userId;
   }
@@ -198,7 +224,7 @@ export default function PayrollWeek({ messier = false }) {
     setBusy("official"); setErr(""); setInfo("");
     try {
       for (const row of targets) {
-        const { error } = await supabase.rpc("set_talon_boss_approval", { p_user_id: row.profile.id, p_period_end: weekEnd, p_approved: true });
+        const { error } = await supabase.rpc("set_talon_boss_approval", { p_user_id: row.profile.id, p_period_end: weekEnd, p_approved: true, p_tax_year: payYearOfWeek(weekEnd) });
         if (error) throw error;
       }
       setInfo(t("payWeek.officialDone", { count: targets.length }));
@@ -468,6 +494,14 @@ export default function PayrollWeek({ messier = false }) {
                             {[row.noOpening && t("payWeek.warn.noOpening"), row.noTaxProfile && t("payWeek.warn.noTd1")].filter(Boolean).join(" · ")}
                           </div>
                         )}
+                        {row.stale && <div className="mt-0.5 text-xs font-semibold text-warning">{t("payWeek.stale")}</div>}
+                        {row.canRepost && isOwnerRole(role) && (
+                          <button type="button" disabled={Boolean(busy)} onClick={() => repostOne(row)}
+                            className={cn("mt-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50", row.stale ? "border-warning text-warning" : "text-primary")}>
+                            {busy === `repost-${row.profile.id}` ? t("common.working") : t("payWeek.repost")}
+                          </button>
+                        )}
+                        {row.state === "posted" && row.laterPosted && !row.realStub && <div className="mt-0.5 text-[11px] text-muted-foreground">{t("payWeek.repostLater")}</div>}
                         {row.error && <div className="mt-0.5 text-xs text-destructive">{row.error}</div>}
                       </td>
                     </tr>
