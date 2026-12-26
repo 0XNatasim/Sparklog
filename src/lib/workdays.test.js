@@ -17,7 +17,8 @@ describe("work days", () => {
 
   it("are what every « not submitted » screen uses", () => {
     expect(read("../components/LiveCrew.jsx")).toContain("isNonWorkday(yesterday, holidays) ? []");
-    expect(read("../components/manager/TodoInbox.jsx")).toContain("lookbackWorkdays(today, await loadHolidayDates())");
+    expect(read("../components/manager/TodoInbox.jsx")).toContain("const holidays = await loadHolidayDates();");
+    expect(read("../components/manager/TodoInbox.jsx")).toContain("lookbackWorkdays(today, holidays)");
     expect(read("../components/WeekSnapshot.jsx")).toContain("if (cell.holiday) return");
   });
 });

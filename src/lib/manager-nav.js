@@ -45,7 +45,7 @@ export const MANAGER_PAGES = Object.freeze([
 // valid). A tab keeps the access rule of the page it comes from: `from` = that page's id, or an
 // inline { grant, ownerOnly } rule. An entry with tabs opens when at least one of its tabs does.
 const tab = (key, from, labelKey) => Object.freeze({ key, from, labelKey });
-// A tab that gathers several pages (V2.4.460, fewer tabs): its `sections` show as a second row inside the tab
+// A tab that gathers several pages (V2.4.463, fewer tabs): its `sections` show as a second row inside the tab
 // (?sub=), each keeping its own rule. The tab opens when one of its sections does; an old ?tab=<section> link
 // still opens that section (tabAlias).
 const group = (key, labelKey, sections) => Object.freeze({ key, labelKey, sections: Object.freeze(sections) });
@@ -88,7 +88,7 @@ const MENU_ONLY_ITEMS = Object.freeze([
   { id: "v3-team", path: "v3/team", grant: null, labelKey: "mgr.nav.employees", tabs: [
     tab("employees", "employees", "mgr.nav.employees"),
     tab("absences", "absences", "mgr.nav.absences"),
-    // Entrepôts (0177), zones de travail (0175) et groupes d'employés (0114), one tab since V2.4.460: same rule as Employés.
+    // Entrepôts (0177), zones de travail (0175) et groupes d'employés (0114), one tab since V2.4.463: same rule as Employés.
     group("groupings", "mgr.nav3.tab.groupings", [
       tab("warehouses", "employees", "mgr.nav3.tab.warehouses"),
       tab("zones", "employees", "mgr.nav3.tab.zones"),
@@ -101,7 +101,7 @@ const MENU_ONLY_ITEMS = Object.freeze([
       tab("period", "reports-period", "mgr.nav3.tab.period"),
       tab("grid", "reports-period", "mgr.nav3.tab.grid"),
     ]),
-    // Téléchargements (its own menu group before V2.4.460), the CCQ export and the Google Sheet re-send.
+    // Téléchargements (its own menu group before V2.4.463), the CCQ export and the Google Sheet re-send.
     group("exports", "mgr.nav3.tab.exports", [
       tab("downloads", "downloads", "mgr.nav.downloads"),
       tab("ccq", "reports-downloads", "mgr.nav3.tab.ccqExport"),
@@ -110,7 +110,7 @@ const MENU_ONLY_ITEMS = Object.freeze([
   ],
   // Semaine and Mois were two tabs before V2.4.191: their links open « Semaine / Mois » on that view.
   aliases: { week: { tab: "period" }, month: { tab: "period", view: "month" } } },
-  // Configuration: 3 tabs since V2.4.460 (there were 11).
+  // Configuration: 3 tabs since V2.4.463 (there were 11).
   { id: "v3-config", path: "v3/config", grant: null, labelKey: "mgr.nav3.config", tabs: [
     group("pay", "mgr.nav3.tab.payGroup", [
       // Conditions de paie: one table of the per-employee pay options and the Trajets et frais lines. Same access as Paramètres.
@@ -157,7 +157,7 @@ export const MANAGER_NAV = Object.freeze([
 
 // Pages opened from a button of another page, not listed in the menu: title and access rule only
 // (Inventaire › Minimums par entrepôt and Inventaire fin de mois, from the Inventaire page).
-// Trajets et frais (V2.4.460: out of the menu, opened from Configuration › Paie › Conditions de paie).
+// Trajets et frais (V2.4.463: out of the menu, opened from Configuration › Paie › Conditions de paie).
 export const MANAGER_SUBPAGES = Object.freeze([
   Object.freeze({ id: "advanced-travel-rules", path: "advanced/travel-rules", grant: null, labelKey: "mgr.nav3.travelRules", parent: "v3-config" }),
   Object.freeze({ id: "inventory-minimums", path: "inventory/minimums", grant: null, labelKey: "mgr.inventory.ratios.pageTitle", parent: "inventory" }),
@@ -283,7 +283,7 @@ export const OLD_PATHS = Object.freeze({
   "advanced/pay-rules": { path: "v3/config", tab: "pay-rules" },
   forms: { path: "v3/config", tab: "forms" },
   "config/references": { path: "v3/config", tab: "references" },
-  // Téléchargements: a section of Rapports › Exports since V2.4.460.
+  // Téléchargements: a section of Rapports › Exports since V2.4.463.
   downloads: { path: "v3/reports", tab: "downloads" },
 });
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A page with 4 tabs or more (Historique paie since V2.4.460) also lists its tabs in the desktop
+// A page with 4 tabs or more (Historique paie since V2.4.463) also lists its tabs in the desktop
 // sidebar, so it hides its own row of tabs there (md:hidden) while that sidebar is shown. A phone always
 // keeps the row: its menu is a drawer, closed while the page is read (V2.4.189).
 import React from "react";
@@ -56,7 +56,7 @@ describe("row of tabs of a page with many tabs", () => {
 });
 
 describe("Rapports › Semaine / Mois and Sommaire", () => {
-  it("names the tabs Coûts, Totaux and Exports (V2.4.460)", () => {
+  it("names the tabs Coûts, Totaux and Exports (V2.4.463)", () => {
     show(ReportsHubPage, "/manager/v3/reports?tab=costs", true);
     expect(screen.getAllByRole("tab").map((el) => el.textContent))
       .toEqual([fr("mgr.nav.costs"), "Totaux", "Exports"]);
@@ -80,7 +80,7 @@ describe("Rapports › Semaine / Mois and Sommaire", () => {
   });
 });
 
-describe("tabs that gather several pages (V2.4.460)", () => {
+describe("tabs that gather several pages (V2.4.463)", () => {
   const sectionNames = () => screen.getAllByRole("button", { pressed: undefined }).filter((el) => el.hasAttribute("aria-pressed")).map((el) => el.textContent);
   const pressed = () => screen.getAllByRole("button").find((el) => el.getAttribute("aria-pressed") === "true")?.textContent;
 

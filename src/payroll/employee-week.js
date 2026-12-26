@@ -178,6 +178,8 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
     retNb += e.returnNoBenefitMinutes; totalKm += e.totalKm;
   }
+  // Kilometres of the owner adjustment (0193): paid with the week's, at the employee's rate; never below 0.
+  if (hourAdjustment) totalKm = Math.max(0, totalKm + (Number(hourAdjustment.km) || 0));
   // A week with a sheet outside the IC (jobs.sector, V2.4.421): each sector's hours at its own CCQ rate. All-IC week = null,
   // and the talon below is exactly the single-rate one.
   const split = talonSectorSplit({ entries, profile, date: payWeekDate, icRate: base, adjustment: hourAdjustment, jobs: jobs || [] });

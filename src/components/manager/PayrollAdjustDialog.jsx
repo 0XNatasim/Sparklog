@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/lib/use-t";
-import { ADJUSTMENT_RATES, formatAdjustMinutes, parseAdjustHours, saveAdjustment } from "@/lib/payroll-adjustments";
+import { ADJUSTMENT_RATES, formatAdjustKm, formatAdjustMinutes, parseAdjustHours, parseAdjustKm, saveAdjustment } from "@/lib/payroll-adjustments";
 import { supabase } from "../../supabaseClient";
 
 const plain = (minutes) => formatAdjustMinutes(Math.abs(minutes)).replace("+", "");
@@ -22,16 +22,19 @@ const asText = (minutes) => {
 export default function PayrollAdjustDialog({ open, onOpenChange, person, weekEnd, current, baseMinutes = null, onSaved, client = supabase }) {
   const t = useT();
   const [values, setValues] = useState(() => Object.fromEntries(ADJUSTMENT_RATES.map((rate) => [rate.key, asText(current?.[rate.field])])));
+  const [kmText, setKmText] = useState(() => (current?.km ? String(current.km).replace(".", ",") : ""));
   const [reason, setReason] = useState(current?.reason || "");
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [error, setError] = useState("");
 
   const parsed = Object.fromEntries(ADJUSTMENT_RATES.map((rate) => [rate.key, parseAdjustHours(values[rate.key])]));
-  const invalid = ADJUSTMENT_RATES.some((rate) => parsed[rate.key] === null);
-  const allZero = !invalid && ADJUSTMENT_RATES.every((rate) => parsed[rate.key] === 0);
+  const km = parseAdjustKm(kmText);
+  const hoursInvalid = ADJUSTMENT_RATES.some((rate) => parsed[rate.key] === null);
+  const invalid = hoursInvalid || km === null;
+  const allZero = !invalid && km === 0 && ADJUSTMENT_RATES.every((rate) => parsed[rate.key] === 0);
   const reasonOk = reason.trim().length >= 3;
-  const delta = invalid ? 0 : ADJUSTMENT_RATES.reduce((sum, rate) => sum + parsed[rate.key], 0);
+  const delta = hoursInvalid ? 0 : ADJUSTMENT_RATES.reduce((sum, rate) => sum + parsed[rate.key], 0);
   const known = Number.isFinite(baseMinutes) && baseMinutes > 0;
   // Adding at least half of what the week already holds is almost always the week's total typed again instead of the difference.
   const looksDoubled = known && delta > 0 && delta * 2 >= baseMinutes;
@@ -43,7 +46,7 @@ export default function PayrollAdjustDialog({ open, onOpenChange, person, weekEn
       if (looksDoubled && !sure) return;
       await saveAdjustment(client, {
         userId: person.id, weekEnd,
-        regularMinutes: parsed.regular, ot15Minutes: parsed.ot15, ot20Minutes: parsed.ot20, returnMinutes: parsed.return, reason: reason.trim(),
+        regularMinutes: parsed.regular, ot15Minutes: parsed.ot15, ot20Minutes: parsed.ot20, returnMinutes: parsed.return, km, reason: reason.trim(),
       });
       onSaved?.();
       onOpenChange(false);
@@ -80,7 +83,14 @@ export default function PayrollAdjustDialog({ open, onOpenChange, person, weekEn
               </span>
             </label>
           ))}
-          <p className="text-xs text-muted-foreground">{t("payAdjust.format")}</p>
+          <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+            <span>{t("payAdjust.km")}</span>
+            <span className="flex items-center gap-2">
+              <Input className="h-10 w-28 text-right font-mono" inputMode="text" placeholder="0" aria-label={t("payAdjust.km")} value={kmText} onChange={(e) => setKmText(e.target.value)} />
+              <span className="w-16 text-xs font-normal text-muted-foreground">{km === null ? t("payAdjust.unreadable") : formatAdjustKm(km)}</span>
+            </span>
+          </label>
+          <p className="text-xs text-muted-foreground">{t("payAdjust.format")} {t("payAdjust.kmHint")}</p>
           {known && (
             <div className="rounded-md border bg-muted/40 p-2 text-sm" data-testid="adjust-summary">
               <div className="flex justify-between"><span>{t("payAdjust.calculated")}</span><span className="font-mono">{plain(baseMinutes)}</span></div>

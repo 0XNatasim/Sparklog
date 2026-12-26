@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/lib/use-t";
 import { withRetry } from "@/lib/utils";
+import { fetchAllRows } from "@/lib/fetch-all";
 import { formatHM } from "@/lib/time";
 import { companyDate } from "@/lib/company-time";
 import { isOffOn } from "@/lib/timeoff";
@@ -20,7 +21,7 @@ import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isRedA
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
 import { unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
 import EvidenceAlertBanner from "@/components/manager/EvidenceAlertBanner";
-import { approvalOutcome, buildInbox, lookbackWorkdays, pickedWeeks } from "@/lib/todo-inbox";
+import { approvalOutcome, buildInbox, lookbackWorkdays, pickedWeeks, previousWeekBounds, previousWeekUnsubmitted } from "@/lib/todo-inbox";
 import { approveJobs } from "@/lib/approve-week";
 import { loadHolidayDates } from "@/lib/company-holidays";
 import { DYNACOM_CUMULATIVE_END } from "@/lib/payroll-opening";
@@ -73,20 +74,23 @@ export default function TodoInbox() {
       const today = companyDate();
       // A holiday is not a work day: the day after Thanksgiving looks back to the Friday before. The previous work
       // day comes first; if everyone submitted it, the work day before it is checked, back to this week's Monday.
-      const lookback = lookbackWorkdays(today, await loadHolidayDates());
+      const holidays = await loadHolidayDates();
+      const lookback = lookbackWorkdays(today, holidays);
+      const lastWeek = previousWeekBounds(today);
       const prevDay = lookback[0];
       const oldestDay = lookback[lookback.length - 1];
-      const [submittedRes, peopleRes, mealsRes, parkingRes, settingsRes, timeOffRes, prevJobsRes] = await Promise.all([
+      const [submittedRes, peopleRes, mealsRes, parkingRes, settingsRes, timeOffRes, prevJobsRes, lastWeekJobsRes] = await Promise.all([
         // Weeks paid by Dynacom (up to the imported cumulative, end of week 42) are closed: their jobs are not listed.
         withRetry(() => supabase.from("jobs").select(JOB_COLUMNS).eq("status", "submitted").gt("job_date", DYNACOM_CUMULATIVE_END).order("job_date", { ascending: true }).order("id").limit(QUERY_BUDGETS.todoSubmittedJobs), 12000),
         withRetry(() => supabase.from("profiles").select("id, full_name, display_name, email, role, is_paused, show_on_boards, start_date, apprentice_level, first_trip_unpaid, ten_hour_days"), 12000),
         withRetry(() => supabase.from("meal_claims").select("id, job_id, user_id, job_date, amount, status").eq("status", "pending").order("job_date").limit(QUERY_BUDGETS.reviewQueue), 12000),
         withRetry(() => supabase.from("parking_receipts").select("job_id, user_id, job_date, amount, status, storage_path, extra_storage_paths").eq("status", "pending").order("job_date").limit(QUERY_BUDGETS.reviewQueue), 12000),
         supabase.from("company_time_settings").select("*").eq("id", true).maybeSingle(),
-        supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", prevDay).or(`end_date.gte.${oldestDay},end_date.is.null`),
+        supabase.from("employee_time_off").select("user_id, kind, start_date, end_date, start_time, weekdays, exception_dates").lte("start_date", prevDay > lastWeek.end ? prevDay : lastWeek.end).or(`end_date.gte.${oldestDay < lastWeek.start ? oldestDay : lastWeek.start},end_date.is.null`),
         supabase.from("jobs").select("user_id, status, job_date").in("job_date", lookback),
+        fetchAllRows(() => supabase.from("jobs").select("id, user_id, status, job_date").gte("job_date", lastWeek.start).lte("job_date", lastWeek.end).order("id")),
       ]);
-      for (const res of [submittedRes, peopleRes, mealsRes, parkingRes]) if (res.error) throw res.error;
+      for (const res of [submittedRes, peopleRes, mealsRes, parkingRes, timeOffRes, lastWeekJobsRes]) if (res.error) throw res.error;
       const submitted = submittedRes.data || [];
       const people = peopleRes.data || [];
       const ids = submitted.map((job) => job.id);
@@ -131,9 +135,13 @@ export default function TodoInbox() {
       // The most recent day that still has someone who did not submit (the previous work day when nobody is missing).
       const missingDay = lookback.find((day) => missingOn(day).length > 0) || prevDay;
       const missing = missingOn(missingDay);
+      // The whole previous CCQ week, minus what the card of `missingDay` already lists.
+      const shown = new Set(missing.map((p) => `${p.id}|${missingDay}`));
+      const lastWeekMissing = previousWeekUnsubmitted({ people, jobs: lastWeekJobsRes.data || [], timeOff: timeOffRes.data || [], holidays, today })
+        .filter((row) => !shown.has(row.key));
       setErr("");
       setState({
-        today, prevDay: missingDay, anomalies, missing,
+        today, prevDay: missingDay, anomalies, missing, lastWeek, lastWeekMissing,
         truncated: submitted.length >= QUERY_BUDGETS.todoSubmittedJobs,
         manualIds,
         profiles: new Map(people.map((p) => [p.id, p])),
@@ -391,14 +399,14 @@ export default function TodoInbox() {
     setImage({ title, urls });
   }
 
-  async function remind(people) {
+  async function remind(people, date = state.prevDay) {
     if (!people.length) return;
     const ok = await confirm(t("todo.confirm.remind", { names: people.map((p) => p.name).join(", ") }));
     if (!ok) return;
     await run(`remind:${people.map((p) => p.id).join(",")}`, async () => {
       const { data: created, error } = await supabase
         .from("manager_broadcasts")
-        .insert({ sender_id: user?.id, body: t("todo.reminderBody", { date: dayjs(state.prevDay).format("dddd D MMMM") }), audience: "selected", image_path: null })
+        .insert({ sender_id: user?.id, body: t("todo.reminderBody", { date: dayjs(date).format("dddd D MMMM") }), audience: "selected", image_path: null })
         .select("id")
         .single();
       if (error) throw error;
@@ -411,13 +419,13 @@ export default function TodoInbox() {
     });
   }
 
-  function unlockDay(person) {
+  function unlockDay(person, date = state.prevDay) {
     return run(`unlock:${person.id}`, async () => {
       const { error } = await supabase
         .from("job_entry_unlocks")
-        .upsert({ user_id: person.id, job_date: state.prevDay, unlocked_until: null }, { onConflict: "user_id,job_date" });
+        .upsert({ user_id: person.id, job_date: date, unlocked_until: null }, { onConflict: "user_id,job_date" });
       if (error) throw error;
-      setInfo(t("todo.toast.unlocked", { name: person.name, date: dayjs(state.prevDay).format("ddd D MMM") }));
+      setInfo(t("todo.toast.unlocked", { name: person.name, date: dayjs(date).format("ddd D MMM") }));
     });
   }
 
@@ -512,6 +520,7 @@ export default function TodoInbox() {
 
   const stats = inbox?.stats;
   const missing = state?.missing || [];
+  const lastWeekMissing = state?.lastWeekMissing || [];
   const allWeekKeys = (inbox?.employees || []).flatMap((emp) => emp.weeks.map((week) => week.key));
   const selection = pickedWeeks(inbox?.employees, picked);
   const allPicked = allWeekKeys.length > 0 && selection.weeks.length === allWeekKeys.length;
@@ -675,6 +684,24 @@ export default function TodoInbox() {
               </div>
             ))}
           </CardContent></Card>
+          {lastWeekMissing.length > 0 && (
+            <Card><CardContent className="space-y-2 p-4">
+              <h3 className="text-sm font-semibold">{t("todo.lastWeekTitle", { week: state.lastWeek.number, count: lastWeekMissing.length })}</h3>
+              <div className="text-xs text-muted-foreground">{t("todo.lastWeekHint")}</div>
+              {lastWeekMissing.map((row) => (
+                <div key={row.key} className="space-y-1.5 border-t pt-2">
+                  <Link to={`/manager/v3/time?tab=timesheets&emp=${row.id}&date=${row.date}`} className="font-semibold text-primary hover:underline">{row.name}</Link>
+                  <div className="text-xs text-muted-foreground">
+                    {dayjs(row.date).format("dddd D MMM")} · {row.hasJobs ? t("todo.lastWeekSaved", { count: row.count }) : t("todo.missingNoJob")}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => remind([row], row.date)}>{t("todo.remind")}</Button>
+                    <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => unlockDay(row, row.date)}>{t("todo.unlock")}</Button>
+                  </div>
+                </div>
+              ))}
+            </CardContent></Card>
+          )}
         </aside>
       </div>
 

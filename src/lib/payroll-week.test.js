@@ -50,12 +50,46 @@ describe("planPayrollWeek", () => {
     const d = plan.rows.find((row) => row.profile.id === "d");
     expect(a.das).toBeCloseTo(a.talon.result.das.total, 6);
     expect(plan.totals.das).toBeCloseTo(a.das + d.das, 6);
-    expect(plan.counts).toEqual({ employees: 4, posted: 1, ready: 1, pending: 1, blocked: 1 });
+    expect(plan.counts).toEqual({ employees: 4, posted: 1, ready: 1, stale: 1, pending: 1, blocked: 1 });
   });
 
   it("refuses to post behind an already posted later week", () => {
     const later = planPayrollWeek({ weekEnd: "2026-10-17", profiles: [compagnon("a", "Alice")], jobs: [job("a1", "a", "2026-10-14")], ledgerByUser: new Map([["a", [{ user_id: "a", period_end: "2026-10-24" }]]]), compute });
     expect(later.rows[0].state).toBe("blockedLater");
+  });
+});
+
+describe("planPayrollWeek — re-post one employee", () => {
+  const person = compagnon("a", "Personne Exemple");
+  const jobs = [job("a1", "a", "2026-10-14"), job("a2", "a", "2026-10-13")];
+  const opening = [{ user_id: "a", period_end: "2026-10-10", gross_income: 1000 }];
+  const fresh = planPayrollWeek({ weekEnd: "2026-10-17", profiles: [person], jobs, ledgerByUser: new Map([["a", opening]]), compute });
+  const postedRow = ledgerRowFor({ row: fresh.rows[0], weekEnd: "2026-10-17", weekNo: 42, talonSeq: 5 });
+  const plan = (ledger, list = jobs) => planPayrollWeek({ weekEnd: "2026-10-17", profiles: [person], jobs: list, ledgerByUser: new Map([["a", ledger]]), compute }).rows[0];
+
+  it("offers it on the last posted week, and flags nothing when the figures are unchanged", () => {
+    const row = plan([...opening, postedRow]);
+    expect(row.state).toBe("posted");
+    expect(row.canRepost).toBe(true);
+    expect(row.stale).toBe(false);
+  });
+
+  it("flags a week whose approved jobs changed since posting", () => {
+    const row = plan([...opening, postedRow], [...jobs, job("a3", "a", "2026-10-15")]);
+    expect(row.canRepost).toBe(true);
+    expect(row.stale).toBe(true);
+  });
+
+  it("refuses it when a later week is posted (its cumulatives would be left on the old figures)", () => {
+    const row = plan([...opening, postedRow, { user_id: "a", period_end: "2026-10-24" }]);
+    expect(row.canRepost).toBe(false);
+    expect(row.laterPosted).toBe(true);
+  });
+
+  it("never replaces a real imported stub", () => {
+    const row = plan([...opening, { ...postedRow, imported_talon: { header: { source: "import" } } }]);
+    expect(row.canRepost).toBe(false);
+    expect(row.realStub).toBe(true);
   });
 });
 

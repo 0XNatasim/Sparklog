@@ -47,7 +47,7 @@ describe("Gestion menu", () => {
   it("opens only Aujourd'hui and Paie by default", () => {
     expect(MANAGER_NAV.filter((group) => group.open).map((group) => group.id)).toEqual(["today", "payroll"]);
     const ids = MANAGER_NAV.map((group) => group.id);
-    // Téléchargements is in Rapports › Exports since V2.4.460, not a group of its own.
+    // Téléchargements is in Rapports › Exports since V2.4.463, not a group of its own.
     expect(ids).not.toContain("downloads");
     expect(ids.indexOf("reports")).toBe(ids.indexOf("team") + 1);
   });
@@ -144,7 +144,7 @@ describe("Gestion menu", () => {
     expect(tabAlias(byId("v3-config"), "week")).toBeNull();
   });
 
-  it("opens the section of a former tab now gathered in a group (V2.4.460)", () => {
+  it("opens the section of a former tab now gathered in a group (V2.4.463)", () => {
     expect(tabAlias(byId("v3-config"), "pay-conditions")).toEqual({ tab: "pay", sub: "pay-conditions" });
     expect(tabAlias(byId("v3-config"), "pay")).toBeNull();
     expect(tabAlias(byId("v3-reports"), "grid")).toEqual({ tab: "period", sub: "grid" });
@@ -227,7 +227,7 @@ describe("legacy ?section= links", () => {
 });
 
 describe("tabs nested in the sidebar (4 tabs or more)", () => {
-  it("nests only Historique paie (Rapports and Configuration have 3 tabs since V2.4.460)", () => {
+  it("nests only Historique paie (Rapports and Configuration have 3 tabs since V2.4.463)", () => {
     expect(entries.filter(hasNestedTabs).map((i) => i.id)).toEqual(["v3-pay-history"]);
   });
 
@@ -273,7 +273,7 @@ describe("sub-pages opened from a button", () => {
     for (const role of ["employee", "subcontractor_1", "admin"]) expect(canOpenNavItem(role, [...GRANTABLE_ADMIN_SECTIONS], page), role).toBe(false);
   });
 
-  it("resolves Trajets et frais (out of the menu since V2.4.460) for the guard, manager / owner only", () => {
+  it("resolves Trajets et frais (out of the menu since V2.4.463) for the guard, manager / owner only", () => {
     const page = findNavItem("advanced/travel-rules");
     expect(page).toMatchObject({ id: "advanced-travel-rules", parent: "v3-config" });
     expect(entries.some((item) => item.path === "advanced/travel-rules")).toBe(false);
@@ -299,7 +299,7 @@ describe("Configuration › OT prédéfinis", () => {
 });
 
 describe("Équipe tabs (V2.4.379)", () => {
-  it("shows Employés, Absences and Groupes (Entrepôts, Zones, Groupes d'employés) as a row of tabs on top (V2.4.460)", () => {
+  it("shows Employés, Absences and Groupes (Entrepôts, Zones, Groupes d'employés) as a row of tabs on top (V2.4.463)", () => {
     const team = byId("v3-team");
     expect(team.tabs.map((x) => x.key)).toEqual(["employees", "absences", "groupings"]);
     expect(team.tabs[2].sections.map((x) => x.key)).toEqual(["warehouses", "zones", "groups"]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalOutcome, buildInbox, pickedWeeks, previousWorkday } from "./todo-inbox";
+import { approvalOutcome, buildInbox, pickedWeeks, previousWeekBounds, previousWeekUnsubmitted, previousWorkday } from "./todo-inbox";
 
 const job = (id, user_id, job_date, depart, fin, extra = {}) => ({ id, user_id, job_date, depart, fin, status: "submitted", ot: id, km_total: 10, ...extra });
 const profiles = new Map([["a", { id: "a", full_name: "Alice" }], ["b", { id: "b", full_name: "Bruno" }]]);
@@ -106,5 +106,44 @@ describe("pickedWeeks", () => {
     expect(out.jobIds).toEqual(["a", "b"]);
     expect(out.people).toBe(1);
     expect(pickedWeeks(undefined, new Set(["x"])).jobIds).toEqual([]);
+  });
+});
+
+describe("previousWeekUnsubmitted", () => {
+  const today = "2026-12-22";
+  const person = (id, full_name, extra = {}) => ({ id, full_name, role: "employee", is_paused: false, show_on_boards: true, start_date: "2026-01-05", ...extra });
+  const holidays = new Set(["2026-12-20", "2026-12-21", "2026-12-22"]);
+  const week = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"];
+  const jobsOf = (user_id, dates, status = "approved") => dates.map((job_date) => ({ user_id, job_date, status }));
+  const vacation = (user_id) => ({ user_id, kind: "range", start_date: "2026-12-17", end_date: "2027-01-03", start_time: null });
+
+  it("covers the CCQ week before today's", () => {
+    expect(previousWeekBounds(today)).toMatchObject({ start: "2026-12-13", end: "2026-12-19" });
+    expect(previousWeekBounds("2026-12-20")).toMatchObject({ start: "2026-12-13", end: "2026-12-19" });
+    expect(previousWeekBounds("2026-12-19")).toMatchObject({ start: "2026-12-06", end: "2026-12-12" });
+  });
+
+  it("lists drafts and returned jobs even when the crew was off on the last work days", () => {
+    const rows = previousWeekUnsubmitted({
+      today, holidays,
+      people: [person("a", "Alice Exemple"), person("b", "Bruno Exemple"), person("p", "Paul Exemple", { is_paused: true })],
+      jobs: [
+        ...jobsOf("a", week.slice(0, 2)), ...jobsOf("a", ["2026-12-16", "2026-12-16"], "saved"), ...jobsOf("a", ["2026-12-16"], "submitted"),
+        ...jobsOf("b", week.slice(0, 3)),
+        ...jobsOf("p", ["2026-12-14"], "updated"),
+      ],
+      timeOff: [vacation("a"), vacation("b")],
+    });
+    expect(rows.map((r) => [r.id, r.date, r.hasJobs, r.count])).toEqual([["a", "2026-12-16", true, 2], ["p", "2026-12-14", true, 1]]);
+  });
+
+  it("lists a work day with no job, never a weekend, a day off or a day before the start date", () => {
+    const rows = previousWeekUnsubmitted({
+      today, holidays,
+      people: [person("a", "Alice Exemple"), person("n", "Nadia Exemple", { start_date: "2026-12-16" })],
+      jobs: [...jobsOf("a", ["2026-12-14", "2026-12-15"]), ...jobsOf("n", ["2026-12-16"], "submitted")],
+      timeOff: [vacation("a"), vacation("n")],
+    });
+    expect(rows.map((r) => [r.id, r.date, r.hasJobs])).toEqual([["a", "2026-12-16", false]]);
   });
 });

@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { openingLookup } from "@/lib/employer-cost";
 import { computeEmployeeWeekTalon, snapshotFromRow, formatTalonRef } from "@/payroll";
+import { payYearOfWeek } from "@/lib/payroll-week";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { weekEndingSaturdayD, weekStartSundayD, ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole, isSubcontractorRole } from "@/lib/roles";
@@ -194,7 +195,7 @@ export default function TalonTab({ messier = false }) {
     const { profile, weekKey } = stub;
     if (!(await confirm(t(next ? "confirm.talonOfficial" : "confirm.talonUnofficial", { name: profile.full_name || "", week: weekKey })))) return;
     setStub((s) => (s ? { ...s, official: next } : s)); // optimistic
-    const { error: rpcErr } = await supabase.rpc("set_talon_boss_approval", { p_user_id: profile.id, p_period_end: weekKey, p_approved: next });
+    const { error: rpcErr } = await supabase.rpc("set_talon_boss_approval", { p_user_id: profile.id, p_period_end: weekKey, p_approved: next, p_tax_year: payYearOfWeek(weekKey) });
     if (rpcErr) {
       setStub((s) => (s ? { ...s, official: !next } : s)); // revert
       setError(rpcErr.message);

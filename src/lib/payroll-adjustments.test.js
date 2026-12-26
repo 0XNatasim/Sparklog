@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { adjustmentFromRow, fetchWeekAdjustments, formatAdjustMinutes, hasAdjustment, parseAdjustHours, saveAdjustment } from "./payroll-adjustments";
+import { adjustmentFromRow, fetchWeekAdjustments, formatAdjustKm, formatAdjustMinutes, hasAdjustment, parseAdjustHours, parseAdjustKm, saveAdjustment } from "./payroll-adjustments";
 import { computeEmployeeWeekTalon } from "@/payroll/employee-week";
 
 describe("parseAdjustHours", () => {
@@ -29,7 +29,7 @@ describe("parseAdjustHours", () => {
 describe("adjustments reading and writing", () => {
   it("maps a row and detects an adjustment", () => {
     const adj = adjustmentFromRow({ regular_minutes: 75, ot15_minutes: 0, ot20_minutes: -15, reason: "x" });
-    expect(adj).toEqual({ regularMinutes: 75, ot15Minutes: 0, ot20Minutes: -15, returnMinutes: 0, reason: "x" });
+    expect(adj).toEqual({ regularMinutes: 75, ot15Minutes: 0, ot20Minutes: -15, returnMinutes: 0, km: 0, reason: "x" });
     expect(adjustmentFromRow({ regular_minutes: 0, ot15_minutes: 0, ot20_minutes: 0, return_minutes: 60, reason: "x" }).returnMinutes).toBe(60);
     expect(hasAdjustment({ regularMinutes: 0, ot15Minutes: 0, ot20Minutes: 0, returnMinutes: 60 })).toBe(true);
     expect(hasAdjustment(adj)).toBe(true);
@@ -47,7 +47,7 @@ describe("adjustments reading and writing", () => {
     const q = () => { const o = { select: (c) => { asked.push(c); return o; }, eq: () => o, order: () => o, range: async () => (asked[asked.length - 1].includes("return_minutes") ? { data: null, error: { message: "column return_minutes does not exist" } } : { data: [{ user_id: "u1", regular_minutes: 30, ot15_minutes: 0, ot20_minutes: 0, reason: "r" }], error: null }) }; return o; };
     const map = await fetchWeekAdjustments({ from: () => q() }, "2026-10-24");
     expect(map.get("u1").regularMinutes).toBe(30);
-    expect(asked).toHaveLength(2);
+    expect(asked).toHaveLength(3);
   });
   it("sends the return minutes only when they are used", async () => {
     const rpc = vi.fn(async () => ({ error: null }));
@@ -117,5 +117,40 @@ describe("migration 0167", () => {
     expect(sql).toContain("public.is_privileged()");
     expect(sql).toContain("week_already_posted");
     expect(sql).toContain("payroll_hours_adjusted");
+  });
+});
+
+describe("kilometres (migration 0193)", () => {
+  const profile = { hourly_rate: 50, km_rate: 0.7, apprentice_level: "compagnon", union_association: "FTQ" };
+  const jobs = [{ id: "j1", user_id: "u1", job_date: "2026-10-20", depart: "07:00", arrivee: "07:00", fin: "15:00", km_total: 20, km_aller: 20, km_retour: 0, status: "approved" }];
+  const week = (hourAdjustment) => computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-10-18", hourAdjustment });
+
+  it("reads and formats signed kilometres", () => {
+    expect([parseAdjustKm("107"), parseAdjustKm("107,5 km"), parseAdjustKm("-20"), parseAdjustKm("")]).toEqual([107, 107.5, -20, 0]);
+    expect([parseAdjustKm("abc"), parseAdjustKm("6000"), parseAdjustKm("1:30")]).toEqual([null, null, null]);
+    expect([formatAdjustKm(107), formatAdjustKm(-20.5), formatAdjustKm(0)]).toEqual(["+107 km", "−20,5 km", "0 km"]);
+  });
+  it("pays them at the employee's rate without touching the gross or the taxes", () => {
+    const base = week(null);
+    const adjusted = week({ km: 107 });
+    expect(adjusted.hours.totalKm).toBe(127);
+    expect(adjusted.reimb.km - base.reimb.km).toBeCloseTo(74.9, 6);
+    for (const part of ["gross", "employee", "das"]) expect(adjusted.result[part]).toEqual(base.result[part]);
+    expect(week({ km: -500 }).reimb.km).toBe(0);
+  });
+  it("a km-only adjustment counts, and is sent only when used", async () => {
+    expect(hasAdjustment({ regularMinutes: 0, km: 80 })).toBe(true);
+    const rpc = vi.fn(async () => ({ error: null }));
+    await saveAdjustment({ rpc }, { userId: "u1", weekEnd: "2026-10-24", km: 80, reason: "r" });
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_km: 80, p_regular: 0 });
+  });
+  it("the migration keeps the owner-only audited function, with no direct write grant", () => {
+    const sql = readFileSync("supabase/migrations/20261222150000_0193_adjust_km.sql", "utf8").replace(/^--.*$/gm, "");
+    expect(sql).toContain("p_km numeric default 0");
+    expect(sql).toContain("drop function if exists public.set_payroll_hour_adjustment(uuid, date, integer, integer, integer, text, integer);");
+    expect(sql).toContain("public.is_privileged()");
+    expect(sql).toContain("week_already_posted");
+    expect(sql).toContain("and ret = 0 and kms = 0 then");
+    expect(sql).not.toMatch(/grant (insert|update|delete)/i);
   });
 });
