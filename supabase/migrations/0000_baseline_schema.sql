@@ -18,148 +18,6 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Functions (defined before tables/policies/triggers that reference them)
--- -----------------------------------------------------------------------------
-create or replace function public.get_my_role()
-returns text language sql stable security definer set search_path to 'public' as $$
-  select role from public.profiles where id = auth.uid();
-$$;
-
-create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$;
-
-create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path to 'public' as $$
-begin
-  insert into public.profiles (id, role, full_name, phone, email)
-  values (
-    new.id,
-    'employee',
-    coalesce(new.raw_user_meta_data->>'full_name', ''),
-    coalesce(new.raw_user_meta_data->>'phone', ''),
-    coalesce(new.email, '')
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-create or replace function public.enforce_daily_parking_cap()
-returns trigger language plpgsql as $$
-declare daily_total numeric;
-begin
-  select coalesce(sum(amount), 0) into daily_total
-  from public.parking_receipts
-  where user_id = new.user_id and job_date = new.job_date and id <> new.id;
-  if daily_total + new.amount > 20 then
-    raise exception 'The daily parking maximum is $20';
-  end if;
-  return new;
-end;
-$$;
-
--- Includes the capture-flag guard (originally migration 0032): an update that
--- only toggles the capture flags is bookkeeping on an existing job, not a new
--- or edited time entry, so it is never blocked by the entry deadline.
-create or replace function public.enforce_job_entry_window()
-returns trigger language plpgsql security definer set search_path to 'public' as $$
-declare
-  local_now timestamp;
-  deadline time;
-  has_unlock boolean;
-  unchanged public.jobs;
-begin
-  if public.get_my_role() = 'manager' then return new; end if;
-
-  if tg_op = 'UPDATE' then
-    unchanged := new;
-    unchanged.parking_receipt_captured := old.parking_receipt_captured;
-    unchanged.meal_claim_captured := old.meal_claim_captured;
-    unchanged.overtime_evidence_captured := old.overtime_evidence_captured;
-    if unchanged is not distinct from old then
-      return new;
-    end if;
-  end if;
-
-  select timezone('America/Toronto', now()) into local_now;
-  select daily_deadline into deadline from public.company_time_settings where id = true;
-  deadline := coalesce(deadline, '23:59'::time);
-
-  select exists (
-    select 1 from public.job_entry_unlocks
-    where user_id = auth.uid() and job_date = new.job_date
-      and (unlocked_until is null or unlocked_until > now())
-  ) into has_unlock;
-  if has_unlock then return new; end if;
-
-  if exists (select 1 from public.company_holidays where holiday_date = new.job_date) then
-    raise exception 'Jobs cannot be entered for a company holiday';
-  end if;
-
-  if local_now >= (new.job_date + deadline + interval '1 minute') then
-    raise exception 'The entry deadline for this work date has passed';
-  end if;
-  return new;
-end;
-$$;
-
-create or replace function public.notify_overtime_job_edit()
-returns trigger language plpgsql security definer set search_path to 'public' as $$
-declare
-  proof public.overtime_evidence%rowtype;
-begin
-  -- Manager/service-role changes (approval, unlock, maintenance) must not
-  -- create employee-edit notifications.
-  if auth.uid() is null or auth.uid() <> new.user_id then
-    return new;
-  end if;
-
-  select * into proof
-  from public.overtime_evidence
-  where job_id = new.id
-  order by created_at desc
-  limit 1;
-
-  if proof.id is not null then
-    insert into public.manager_notifications (type, employee_id, job_id, evidence_id, daily_minutes)
-    values ('overtime_job_edited', new.user_id, new.id, proof.id, proof.daily_minutes);
-  end if;
-
-  return new;
-end;
-$$;
-
-create or replace function public.protect_overtime_evidence_settings()
-returns trigger language plpgsql security definer set search_path to 'public' as $$
-begin
-  if public.get_my_role() <> 'manager' and (
-      new.overtime_evidence_required is distinct from old.overtime_evidence_required
-      or new.include_return_time_in_overtime is distinct from old.include_return_time_in_overtime
-      or new.evidence_retention_days is distinct from old.evidence_retention_days
-  ) then
-    raise exception 'Only managers can change overtime evidence settings';
-  end if;
-  return new;
-end;
-$$;
-
-create or replace function public.protect_parking_receipt_setting()
-returns trigger language plpgsql security definer set search_path to 'public' as $$
-begin
-  if public.get_my_role() <> 'manager'
-    and new.parking_receipts_enabled is distinct from old.parking_receipts_enabled then
-    raise exception 'Only managers can change the parking receipt setting';
-  end if;
-  return new;
-end;
-$$;
-
--- -----------------------------------------------------------------------------
 -- Tables (ordered so foreign-key targets are created first)
 -- -----------------------------------------------------------------------------
 create table if not exists public.profiles (
@@ -367,6 +225,149 @@ create table if not exists public.ccq_rate_snapshots (
   created_at timestamptz not null default now()
 );
 create index if not exists ccq_snapshots_lookup_idx on public.ccq_rate_snapshots (occupation_id, sector_id, skill_id, rates_to_date, fetched_at desc);
+
+-- -----------------------------------------------------------------------------
+-- Functions (after the tables: Postgres checks a SQL function's body when it is
+-- created, so get_my_role() needs `profiles` first; before policies and triggers)
+-- -----------------------------------------------------------------------------
+create or replace function public.get_my_role()
+returns text language sql stable security definer set search_path to 'public' as $$
+  select role from public.profiles where id = auth.uid();
+$$;
+
+create or replace function public.set_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  insert into public.profiles (id, role, full_name, phone, email)
+  values (
+    new.id,
+    'employee',
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    coalesce(new.raw_user_meta_data->>'phone', ''),
+    coalesce(new.email, '')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+create or replace function public.enforce_daily_parking_cap()
+returns trigger language plpgsql as $$
+declare daily_total numeric;
+begin
+  select coalesce(sum(amount), 0) into daily_total
+  from public.parking_receipts
+  where user_id = new.user_id and job_date = new.job_date and id <> new.id;
+  if daily_total + new.amount > 20 then
+    raise exception 'The daily parking maximum is $20';
+  end if;
+  return new;
+end;
+$$;
+
+-- Includes the capture-flag guard (originally migration 0032): an update that
+-- only toggles the capture flags is bookkeeping on an existing job, not a new
+-- or edited time entry, so it is never blocked by the entry deadline.
+create or replace function public.enforce_job_entry_window()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare
+  local_now timestamp;
+  deadline time;
+  has_unlock boolean;
+  unchanged public.jobs;
+begin
+  if public.get_my_role() = 'manager' then return new; end if;
+
+  if tg_op = 'UPDATE' then
+    unchanged := new;
+    unchanged.parking_receipt_captured := old.parking_receipt_captured;
+    unchanged.meal_claim_captured := old.meal_claim_captured;
+    unchanged.overtime_evidence_captured := old.overtime_evidence_captured;
+    if unchanged is not distinct from old then
+      return new;
+    end if;
+  end if;
+
+  select timezone('America/Toronto', now()) into local_now;
+  select daily_deadline into deadline from public.company_time_settings where id = true;
+  deadline := coalesce(deadline, '23:59'::time);
+
+  select exists (
+    select 1 from public.job_entry_unlocks
+    where user_id = auth.uid() and job_date = new.job_date
+      and (unlocked_until is null or unlocked_until > now())
+  ) into has_unlock;
+  if has_unlock then return new; end if;
+
+  if exists (select 1 from public.company_holidays where holiday_date = new.job_date) then
+    raise exception 'Jobs cannot be entered for a company holiday';
+  end if;
+
+  if local_now >= (new.job_date + deadline + interval '1 minute') then
+    raise exception 'The entry deadline for this work date has passed';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.notify_overtime_job_edit()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare
+  proof public.overtime_evidence%rowtype;
+begin
+  -- Manager/service-role changes (approval, unlock, maintenance) must not
+  -- create employee-edit notifications.
+  if auth.uid() is null or auth.uid() <> new.user_id then
+    return new;
+  end if;
+
+  select * into proof
+  from public.overtime_evidence
+  where job_id = new.id
+  order by created_at desc
+  limit 1;
+
+  if proof.id is not null then
+    insert into public.manager_notifications (type, employee_id, job_id, evidence_id, daily_minutes)
+    values ('overtime_job_edited', new.user_id, new.id, proof.id, proof.daily_minutes);
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function public.protect_overtime_evidence_settings()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  if public.get_my_role() <> 'manager' and (
+      new.overtime_evidence_required is distinct from old.overtime_evidence_required
+      or new.include_return_time_in_overtime is distinct from old.include_return_time_in_overtime
+      or new.evidence_retention_days is distinct from old.evidence_retention_days
+  ) then
+    raise exception 'Only managers can change overtime evidence settings';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.protect_parking_receipt_setting()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  if public.get_my_role() <> 'manager'
+    and new.parking_receipts_enabled is distinct from old.parking_receipts_enabled then
+    raise exception 'Only managers can change the parking receipt setting';
+  end if;
+  return new;
+end;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Triggers
