@@ -80,9 +80,9 @@ describe("computeEmployeeWeekTalon employer settings and tax forms", () => {
   });
 });
 
-// Stub D0038-0002 (Personne Alpha, Présidente, week of 2026-10-04 → 2026-10-10): fixed pay
+// Stub REF-B (fixed pay, week of 2026-10-04 → 2026-10-10): fixed pay
 // « Régulier à taux horaire 40,00 × 51,0000 », no AE (owner > 40 % of the shares), no CCQ lines.
-describe("fixed weekly pay (owner stub D0038-0002)", () => {
+describe("fixed weekly pay (stub REF-B)", () => {
   const owner = { id: "k", full_name: "Personne Alpha", role: "owner", hourly_rate: 51 };
   const taxProfile = { fixedWeeklyHours: 40, fixedPayStart: "2026-01-04", eiExempt: true };
   // Opening = cumulative − period, as printed on the stub.

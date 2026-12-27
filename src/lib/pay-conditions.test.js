@@ -6,7 +6,7 @@ const col = (key) => PAY_CONDITION_COLUMNS.find((c) => c.key === key);
 const worker = { id: "w", role: "employee", full_name: "Zoé", employee_number: "12", first_trip_unpaid: true, km_rate: 0.5, storage_compensation: false };
 const sub = { id: "s", role: "subcontractor_1", full_name: "Sam", employee_number: "ST-1" };
 const office = { id: "o", role: "admin", full_name: "Ana", hourly_rate: 30 };
-const owner = { id: "k", role: "owner", full_name: "Karine", employee_number: "0" };
+const owner = { id: "k", role: "owner", full_name: "Personne", employee_number: "0" };
 
 describe("the columns of Conditions de paie", () => {
   it("holds every pay option of the employee card and every travel line", () => {

@@ -126,7 +126,7 @@ cotisation supplémentaire de 1 %" (total 6,30 %). The same table confirms YMPE
 tier-2 (MSGA 85 000 $, 4 %, max 416 $); RQAP 2026 is confirmed at 103 000 $, 0,430 %
 (employee) / 0,602 % (employer).
 
-### Printed taxable-base reconciliation (D0033-0007)
+### Printed taxable-base reconciliation (REF-A)
 
 The real stub prints two taxable-income bases for the period: **federal 2 203,56 $**
 and **provincial 2 386,59 $** — the ground truth for factor A (T4127) and its Québec
@@ -186,7 +186,7 @@ computes the weekly dues from each union's own formula:
 
 | Union | Compagnon | Apprentis | En vigueur |
 |-------|-----------|-----------|-----------|
-| **FTQ-FIPOE** (Simon B.) | 55 % × 1 h + 0,05 $/h | 55 % × 1 h (taux apprenti, ICI-I) + 0,05 $/h | 2024-06-30 |
+| **FTQ-FIPOE** | 55 % × 1 h + 0,05 $/h | 55 % × 1 h (taux apprenti, ICI-I) + 0,05 $/h | 2024-06-30 |
 | International (FIPOE 568) | 65 % × 1 h + 0,05 $/h | 50 % × 1 h + 0,05 $/h | 2023-12-31 |
 | CSD | 50 % × 1 h décl. + 0,035 $/h décl. | idem | 2024-12-29 |
 | CSN | 50 % × 1 h travaillée | flat 9,90 / 10,45 / 11,70 $/sem (P3+) | **2026-06-28** |
@@ -217,7 +217,7 @@ utilise la formule de l'époque. Sans `date`, la règle **courante** (dernier
 aujourd'hui). Note : la borne inférieure de l'ancienne règle SQC n'est pas sourcée (seule
 la fin, 27 juin 2026, l'est) — modélisée en fenêtre ouverte à gauche.
 
-For Simon (FTQ-FIPOE): 0,55 × 50,79 + 0,05 × 40 = **29,93 $** to the cent. Compagnon
+For one journeyman (FTQ-FIPOE): 0,55 × 50,79 + 0,05 × 40 = **29,93 $** to the cent. Compagnon
 rates are the best-sourced; some apprentice figures are partial (ccq.org) — flagged to
 confirm per member's local/annexe.
 
@@ -226,7 +226,7 @@ syndicales"): CSD (50 % de la 1re h + 0,035 $/h), CSN (50 % de la 1re h; apprent
 9,90–11,70 $/sem), SQC (compagnon 15,25 $/sem; apprentis 9,95–11,95 $/sem), FTQ, and
 FIPOE 568 (65 % d'une heure/semaine + 0,05 $/h). The CCQ **Annexe B — secteur
 industriel** (au 26 avril 2026) confirms the compagnon électricien rate = **50,79 $** —
-identical to the ICI rate. So FIPOE 568's 65 % would give 35,01 $; Simon's actual
+identical to the ICI rate. So FIPOE 568's 65 % would give 35,01 $; the stub's actual
 FTQ-FIPOE dues use **55 %** (`0,55 × 50,79 + 0,05 × 40 = 29,93 $`, confirmed by the
 member). The 55 % is confirmed for this membership only — other unions/annexes differ,
 so the rate stays a per-membership constant to verify before reuse.
@@ -275,7 +275,7 @@ the calculation with sourced formula corrections, never an unsourced net delta.
 #### Québec side — validated against WebRAS (Revenu Québec)
 
 WebRAS (calculateur officiel de Revenu Québec) reproduces the Québec side for
-D0033-0007 to the cent:
+REF-A to the cent:
 
 | Poste | WebRAS | Moteur | |
 |---|---|---|---|
@@ -309,7 +309,7 @@ federal chain are now confirmed against **PDOC** to the cent for this scenario.
 
 Both levies are now **auto-computed** (`computeCcqLevies`), like the union dues, so
 they no longer need manual entry: **prélèvement CCQ = 0,75 % × (salaire de base +
-vacances)** (rate per ccq.org; base derived from D0033-0007: 0,0075 × 2 295,71 =
+vacances)** (rate per ccq.org; base derived from REF-A: 0,0075 × 2 295,71 =
 17,22 $) and **caisse d'éducation = 0,02 $/h** for FTQ-FIPOE (0,02 × 40 = 0,80 $,
 derived from the same stub). Both rates are **draft** — confirm the prélèvement base
 (premium in/out) and each union's caisse rate against a primary CCQ source, and add
@@ -352,7 +352,7 @@ rounding the code printed 29,65). 23/23 stubs reproduced (`ccq-benefits.test.js`
 
 **Base = the CCQ scale rate, not "base + any premium".** Before 2026-04-26 the stubs split the
 48,36 $/h scale into a fixed 45,36 + a 3,00 $/h line, so the declared rate there is 48,36; the 13 %
-indemnity is on the 45,36 part only. A premium paid *above* the scale (D0033-0007: 4,06 $) is not in
+indemnity is on the 45,36 part only. A premium paid *above* the scale (REF-A: 4,06 $) is not in
 the dues base (29,93 = 0,55 × 50,79 + 0,05 × 40). The default calculation therefore keeps the base
 wage only; the test-mode "before 2026-04-26" preset enters 45,36 + 3,00.
 
@@ -370,7 +370,7 @@ wage only; the test-mode "before 2026-04-26" preset enters 45,36 + 3,00.
 
 - **Pension (journeyman 9 %):** the hourly amount is rounded to the mill, then multiplied by the hours and
   rounded to the cent: `round2(round3(round2(rate × 1,13) × 9 %) × hours)` — 5,1651 → 5,165 $/h; 38,25 h →
-  197,56 $ (stub S21), not 197,57. Reproduces S19–S25 and D0033-0007 (40 h → 206,60). Other pension rates are
+  197,56 $ (stub S21), not 197,57. Reproduces S19–S25 and REF-A (40 h → 206,60). Other pension rates are
   unverified and keep the plain rounding of the total.
 - **MÉDIC, safety equipment, employer social benefits:** each printed line is rounded to the cent (MÉDIC
   25,50 + tax 2,30 = 27,80).

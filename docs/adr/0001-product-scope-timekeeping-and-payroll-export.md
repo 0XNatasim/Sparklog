@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
-- **Deciders:** simon1984bjeux@gmail.com (product owner)
+- **Deciders:** propriétaire du produit (product owner)
 - **Work package:** M0.1 (see `GPT.md`)
 
 ## Context
@@ -60,7 +60,7 @@ completed and signed off by payroll and legal specialists.
 
 This ADR is a product decision with a named accountable owner.
 
-- Product owner: **simon1984bjeux@gmail.com**
+- Product owner: **propriétaire du produit**
 - Accepted on: **2026-09-04**
 
 ## References

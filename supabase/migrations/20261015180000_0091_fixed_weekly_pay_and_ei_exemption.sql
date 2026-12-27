@@ -1,8 +1,7 @@
 -- 0091: fixed weekly pay and EI exemption, per employee (Paramètres › Paie).
 --
--- The owner (Karine Messier, Présidente) is paid the same pay every week without entering jobs:
--- « Régulier à taux horaire 40,00 × 51,0000 = 2 040,00 $ » (stub D0038-0002, week of 2026-10-04 →
--- 2026-10-10). Until now Sparklog only paid hours from approved jobs, so her pay was missing from
+-- A person on fixed pay is paid the same pay every week without entering jobs:
+-- one « Régulier à taux horaire » line. Until now Sparklog only paid hours from approved jobs, so that pay was missing from
 -- Talons, DAS, Calcul, Paie de la semaine and the costs.
 --
 -- employee_tax_profiles (manager tier only, migration 0083) gains:
@@ -13,7 +12,7 @@
 --                       outside Sparklog (their totals are in the payroll_ytd opening).
 --   ei_exempt           not insurable for EI (Employment Insurance Act s. 5(2)(b): a person who
 --                       controls more than 40 % of the corporation's voting shares). No EI
---                       premium, employee or employer — D0038-0002 withholds none. Set by a
+--                       premium, employee or employer — REF-B withholds none. Set by a
 --                       manager, never inferred.
 
 alter table public.employee_tax_profiles

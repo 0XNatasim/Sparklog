@@ -13,7 +13,7 @@ const SAMPLE = [
   HEAD,
   ["11/19/26 14:17", "Personne Beta", "Messier Connexion", "OT-211794", 15, 15, "11/19/2026", null, 30],
   ["11/20/26 9:30", "Prénom Exemple", "Messier Connexion", "OT-212306", 105, 45, "11/19/2026", null, 150],
-  ["11/19/26 18:31", "Vanessa Mcgraw-robichaud", "Messier Connexion", "OT-234262", 58, 60, "11/18/2026", "à vérifier", 118],
+  ["11/19/26 18:31", "Exemple Mcmodele-essai", "Messier Connexion", "OT-234262", 58, 60, "11/18/2026", "à vérifier", 118],
 ];
 
 // The real titles of the file Britton sends (19-20 November): « Temps d'éxécution » (typo included), « Date installation ».
@@ -88,7 +88,7 @@ describe("Britton table", () => {
       ended_at: "2026-11-19 14:17", client_minutes: 15, return_minutes: 15, total_minutes: 30, note: null,
     });
     expect(rows[1].job_date).toBe("2026-11-19"); // ended the 20th at 9:30, dated the 19th: the day is the « Date » column
-    expect(rows[2]).toMatchObject({ job_date: "2026-11-18", name_key: "vanessa mcgraw robichaud", note: "à vérifier", total_minutes: 118 });
+    expect(rows[2]).toMatchObject({ job_date: "2026-11-18", name_key: "exemple mcmodele essai", note: "à vérifier", total_minutes: 118 });
   });
 
   it("ignores empty lines, lists what it cannot read, keeps the last of a repeated line and fills a missing total", () => {
@@ -117,7 +117,7 @@ describe("Britton table", () => {
     expect(brittonOt("OT-234262")).toBe("234262");
     expect(brittonOt("234262")).toBe("234262");
     expect(brittonOt("FORMATION HQ")).toBeNull();
-    expect(nameKey("  Jean-François  Couture ")).toBe("jean francois couture");
+    expect(nameKey("  Jean-Modèle  Exemple ")).toBe("jean modele exemple");
   });
 });
 

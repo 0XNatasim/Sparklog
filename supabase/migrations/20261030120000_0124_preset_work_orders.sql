@@ -1,7 +1,7 @@
 -- 0124: pre-made work orders (OT) — V2.4.206.
 --
--- Some entries are not Field Service jobs but come back every day: a safety break, a training, « OK Karine »…
--- Employees were typing them by hand, each in their own way (« OK KARINE », « OK-KARINE », « OKKARINE »,
+-- Some entries are not Field Service jobs but come back every day: a safety break, a training, « OK bureau »…
+-- Employees were typing them by hand, each in their own way (« OK BUREAU », « OK-BUREAU », « OKBUREAU »,
 -- « PAUSE SST », « PAUSE SANTÉ SÉCURITÉ »…). The managers keep a short list here; the time entry offers it in a
 -- drop-down and the chosen label is written to jobs.ot as plain text, exactly like a typed OT, so nothing else
 -- changes: the OT reuse check (0108) only looks at numbers of 4 digits or more, which is why a label may not look
@@ -46,5 +46,5 @@ insert into public.preset_work_orders (label, sort_order) values
   ('FORMATION HILO EMBAUCHE', 20),
   ('FORMATION BRITTON', 30),
   ('FORMATION HQ', 40),
-  ('OK KARINE', 50)
+  ('OK BUREAU', 50)
 on conflict do nothing;

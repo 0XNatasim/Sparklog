@@ -1,6 +1,6 @@
 // Fixed weekly pay (Paramètres › Paie, employee_tax_profiles.fixed_weekly_hours, migration 0091):
 // the employee is paid the same hours every CCQ week at their hourly rate, whatever the jobs —
-// the owner's « Régulier à taux horaire 40,00 × 51,0000 » (stub D0038-0002). No CCQ benefits.
+// one « Régulier à taux horaire » line. No CCQ benefits.
 // `taxProfile` is the engine shape from taxProfileFromRow (src/lib/payroll-settings.js).
 import { isNonCcqRole } from "@/lib/roles";
 

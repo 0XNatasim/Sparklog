@@ -14,7 +14,7 @@ describe("CCQ pay week (Sunday → Saturday)", () => {
 });
 
 describe("week numbering (week 1 = the week paid on the first Thursday of the year)", () => {
-  it("reproduces the D0033-0007 stub: 2026-08-30 → 09-05 is week 37", () => {
+  it("reproduces the REF-A stub: 2026-08-30 → 09-05 is week 37", () => {
     expect(ccqWeekNumber("2026-08-30")).toBe(37);
     expect(ccqWeekNumber("2026-09-05")).toBe(37);
     expect(ccqWeekInfo("2026-09-05")).toEqual({ weekNo: 37, ccqYear: 2026 });

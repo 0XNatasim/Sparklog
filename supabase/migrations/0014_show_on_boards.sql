@@ -1,5 +1,5 @@
 -- Let a profile opt out of the Live Crew board and the timesheet employee
--- filter. Everyone is shown by default; the boss (Karine Messier) is hidden
+-- filter. Everyone is shown by default; the owner is hidden
 -- initially and can toggle herself back on from her own profile.
 alter table public.profiles
   add column if not exists show_on_boards boolean not null default true;

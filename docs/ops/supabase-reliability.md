@@ -15,7 +15,7 @@ Two layers keep the app responsive despite free-tier cold starts:
 
 ### Required setup for the heartbeat
 - Repo secrets (Settings → Secrets and variables → Actions):
-  - `SUPABASE_URL` = `https://sqpsjmyycxxwfstmpgom.supabase.co`
+  - `SUPABASE_URL` = `https://REFERENCE-DU-PROJET.supabase.co`
   - `SUPABASE_ANON_KEY` = the project's public anon key (same one the frontend uses)
 - The workflow only runs from the **default branch** (`main`) — GitHub schedules cron
   from main only. It starts firing after this is merged.

@@ -85,7 +85,7 @@ describe("ungroupedPeople (Groupes › Employés sans groupe)", () => {
     { id: "f", full_name: "Félix", role: "employee", departure_status: "depart" },
     { id: "o", full_name: "Olivia", role: "admin" },
     { id: "m", full_name: "Marc", role: "manager" },
-    { id: "k", full_name: "Karine", role: "owner" },
+    { id: "k", full_name: "Personne", role: "owner" },
   ];
 
   it("lists active field people and new hires in no group, by name", () => {

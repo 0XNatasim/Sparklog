@@ -110,7 +110,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
       ];
     })
     : [
-      // Fixed weekly pay prints its hours on a single « Régulier à taux horaire » line (stub D0038-0002).
+      // Fixed weekly pay prints its hours on a single « Régulier à taux horaire » line (stub REF-B).
       pay.fixedPay ? null : tx("Salaire régulier fixe", n(pay.regularHours), base, lines.regularBase),
       pay.fixedPay ? null : tx("Temps et demi", n(pay.ot150Hours) || null, round2(base * 1.5), lines.ot150),
       pay.fixedPay ? null : tx("Temps double", n(pay.ot200Hours) || null, round2(base * 2), lines.ot200),

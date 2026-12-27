@@ -7,7 +7,7 @@ name: Keep Supabase warm
 # guarantee needs Supabase Pro.
 #
 # Requires two repo secrets (Settings → Secrets and variables → Actions):
-#   SUPABASE_URL       e.g. https://sqpsjmyycxxwfstmpgom.supabase.co
+#   SUPABASE_URL       e.g. https://REFERENCE-DU-PROJET.supabase.co
 #   SUPABASE_ANON_KEY  the project's public anon key (same one the frontend uses)
 #
 # NOTE: GitHub only runs scheduled workflows from the DEFAULT branch, so this starts

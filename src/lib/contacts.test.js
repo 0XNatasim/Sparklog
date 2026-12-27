@@ -4,10 +4,10 @@ import { availableRoles, contactIsEmpty, contactSections, hasRole, moveContact, 
 import { CONTACT_ROLES, contactRoleLabel, sanitizeBlocks, sanitizeRoles } from "./reference-blocks";
 import { MANAGER_NAV, canOpenNavItem } from "./manager-nav";
 
-const olivier = { type: "contact", name: "Personne Zeta", role: "Contremaître", phone: "438-828-7070", email: "odagenais@britton.ca" };
-const yanni = { type: "contact", name: "Yanni Chabot-Valin", role: "Contremaître", phone: "514-668-3736", email: "yvalin@britton.ca" };
-const britton = { id: "b", section: "contacts", title: "Britton", sort_order: 90, blocks: [{ type: "heading", text: "Contremaîtres" }, olivier, yanni] };
-const hilo = { id: "h", section: "contacts", title: "HILO", sort_order: 80, blocks: [{ type: "contact", name: "", phone: "438-289-4456", note: "Composez le 7." }] };
+const zeta = { type: "contact", name: "Personne Zeta", role: "Contremaître", phone: "438-555-0103", email: "zeta@example.com" };
+const eta = { type: "contact", name: "Personne Eta", role: "Contremaître", phone: "514-555-0107", email: "eta@example.com" };
+const britton = { id: "b", section: "contacts", title: "Britton", sort_order: 90, blocks: [{ type: "heading", text: "Contremaîtres" }, zeta, eta] };
+const hilo = { id: "h", section: "contacts", title: "HILO", sort_order: 80, blocks: [{ type: "contact", name: "", phone: "438-555-0106", note: "Composez le 7." }] };
 const quick = { id: "q", section: "quick", title: "Manuel", sort_order: 10, blocks: [{ type: "link", label: "x", url: "https://x.ca" }] };
 
 describe("contact roles (Configuration › Contacts)", () => {
@@ -18,8 +18,8 @@ describe("contact roles (Configuration › Contacts)", () => {
   });
 
   it("stores roles on the contact block only when there are some (old contacts unchanged)", () => {
-    expect(sanitizeBlocks([olivier])[0]).not.toHaveProperty("roles");
-    expect(sanitizeBlocks([{ ...olivier, roles: ["inventaire"] }])[0].roles).toEqual(["inventaire"]);
+    expect(sanitizeBlocks([zeta])[0]).not.toHaveProperty("roles");
+    expect(sanitizeBlocks([{ ...zeta, roles: ["inventaire"] }])[0].roles).toEqual(["inventaire"]);
   });
 
   it("translates the base roles and shows custom roles as written", () => {
@@ -32,12 +32,12 @@ describe("contact roles (Configuration › Contacts)", () => {
 describe("contacts of a section", () => {
   it("lists only the contacts sections, in order, and their people with their block index", () => {
     expect(contactSections([britton, quick, hilo]).map((r) => r.id)).toEqual(["h", "b"]);
-    expect(sectionContacts(britton).map((e) => [e.index, e.contact.name])).toEqual([[1, "Personne Zeta"], [2, "Yanni Chabot-Valin"]]);
+    expect(sectionContacts(britton).map((e) => [e.index, e.contact.name])).toEqual([[1, "Personne Zeta"], [2, "Personne Eta"]]);
   });
 
-  it("gives Olivier the inventory role and Yanni the overtime role, keeping the heading", () => {
-    let blocks = saveContact(britton.blocks, 1, { ...olivier, roles: ["inventaire"] });
-    blocks = saveContact(blocks, 2, { ...yanni, roles: ["temps_supplementaire"] });
+  it("gives Zeta the inventory role and Eta the overtime role, keeping the heading", () => {
+    let blocks = saveContact(britton.blocks, 1, { ...zeta, roles: ["inventaire"] });
+    blocks = saveContact(blocks, 2, { ...eta, roles: ["temps_supplementaire"] });
     expect(blocks[0]).toEqual({ type: "heading", text: "Contremaîtres" });
     expect(blocks[1].roles).toEqual(["inventaire"]);
     expect(blocks[2].roles).toEqual(["temps_supplementaire"]);
@@ -46,23 +46,23 @@ describe("contacts of a section", () => {
   });
 
   it("adds a new contact after the last contact of the section", () => {
-    const blocks = saveContact([...britton.blocks, { type: "text", text: "Fin" }], null, { type: "contact", name: "Mélanie", phone: "514-799-0097", roles: [] });
-    expect(blocks.map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Personne Zeta", "Yanni Chabot-Valin", "Mélanie", "Fin"]);
+    const blocks = saveContact([...britton.blocks, { type: "text", text: "Fin" }], null, { type: "contact", name: "Personne Theta", phone: "514-555-0104", roles: [] });
+    expect(blocks.map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Personne Zeta", "Personne Eta", "Personne Theta", "Fin"]);
   });
 
   it("removes and moves a contact without touching other blocks", () => {
-    expect(removeContact(britton.blocks, 1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Yanni Chabot-Valin"]);
-    expect(moveContact(britton.blocks, 2, -1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Yanni Chabot-Valin", "Personne Zeta"]);
+    expect(removeContact(britton.blocks, 1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Personne Eta"]);
+    expect(moveContact(britton.blocks, 2, -1).map((b) => b.name || b.text)).toEqual(["Contremaîtres", "Personne Eta", "Personne Zeta"]);
     expect(moveContact(britton.blocks, 1, -1)).toBeNull(); // the heading is not a contact
   });
 
   it("needs a name, a phone or an email", () => {
     expect(contactIsEmpty({ name: " ", phone: "", email: "", note: "x" })).toBe(true);
-    expect(contactIsEmpty({ phone: "438-289-4456" })).toBe(false);
+    expect(contactIsEmpty({ phone: "438-555-0106" })).toBe(false);
   });
 
   it("offers the base roles then the custom roles already used", () => {
-    const withCustom = { ...britton, blocks: [{ ...olivier, roles: ["inventaire", "Responsable camion"] }] };
+    const withCustom = { ...britton, blocks: [{ ...zeta, roles: ["inventaire", "Responsable camion"] }] };
     expect(availableRoles([withCustom, quick])).toEqual([...CONTACT_ROLES, "Responsable camion"]);
   });
 });

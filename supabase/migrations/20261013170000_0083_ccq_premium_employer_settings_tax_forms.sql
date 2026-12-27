@@ -3,7 +3,7 @@
 -- 1. Two team-leader premiums per employee:
 --    - profiles.team_leader_premium (existing): now the « prime hors CCQ ». Paid as
 --      before; outside the CCQ prélèvement and the 13 % indemnity, as Messier's stubs
---      print it (D0033-0007: 4,06 $/h, prélèvement on the wage only).
+--      print it (REF-A: 4,06 $/h, prélèvement on the wage only).
 --    - profiles.team_leader_premium_ccq (new, $/h): the « prime de chef d'équipe CCQ »
 --      (convention ICI 22.03). Included in the 13 % indemnity base AND the 0,75 %
 --      prélèvement base.

@@ -5,14 +5,14 @@ const days = ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-2
 const t = (key) => ({ "live.week.employee": "Employé", "overtimeExport.day": "Jour", "overtimeExport.x15": "1,5x", "overtimeExport.x20": "2x", "overtimeExport.all": "Total", "overtimeExport.totals": "Total", "overtimeExport.title": "Temps supplémentaire de la semaine", "overtimeExport.note": "note", "overtimeExport.empty": "Aucun" }[key] ?? key);
 const job = (id, user_id, job_date, depart, fin, ot = "", returnMinutes = 0) => ({ id, user_id, job_date, ot, depart, arrivee: null, fin, return_time_minutes: returnMinutes, km_total: 0, km_aller: 0, km_retour: 0, status: "approved" });
 const people = [
-  { id: "a", full_name: "Zoé Test", role: "employee" },
+  { id: "a", full_name: "Zélie Test", role: "employee" },
   { id: "b", full_name: "Alex Test", role: "employee" },
   { id: "c", full_name: "Sans Heures", role: "employee" },
 ];
 const one = [{ id: "a", full_name: "Employé Test", role: "employee" }];
 
 describe("overtime lines (one per employee, day and OT)", () => {
-  // Alex: Monday 10 h (OT 111111) ; Zoé: Monday 9 h 30 (OT 222222) and Tuesday 9 h (OT 333333) ; « Sans Heures »: exactly 8 h, no overtime.
+  // Alex: Monday 10 h (OT 111111) ; Zélie: Monday 9 h 30 (OT 222222) and Tuesday 9 h (OT 333333) ; « Sans Heures »: exactly 8 h, no overtime.
   const lines = overtimeLines({
     people,
     jobs: [
@@ -25,7 +25,7 @@ describe("overtime lines (one per employee, day and OT)", () => {
   });
 
   it("keeps only what has overtime, sorted by employee then day", () => {
-    expect(lines.map((l) => [l.name, l.date, l.ot])).toEqual([["Alex Test", "2026-11-23", "111111"], ["Zoé Test", "2026-11-23", "222222"], ["Zoé Test", "2026-11-24", "333333"]]);
+    expect(lines.map((l) => [l.name, l.date, l.ot])).toEqual([["Alex Test", "2026-11-23", "111111"], ["Zélie Test", "2026-11-23", "222222"], ["Zélie Test", "2026-11-24", "333333"]]);
   });
 
   it("splits the first overtime hour of the week at 1,5x and the rest at 2x (the engine's own rule)", () => {

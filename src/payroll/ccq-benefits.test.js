@@ -49,7 +49,7 @@ describe("computeCcqBenefits", () => {
     expect(b.federalDeduction).toBe(b.unionDues); // U1: federal only, Québec is a credit
   });
 
-  it("assembles the complete stub gross-up and net (D0033-0007)", () => {
+  it("assembles the complete stub gross-up and net (REF-A)", () => {
     const hours = 40, base = 50.79, prem = 4.06;
     const wages = hours * (base + prem); // 2194.00 cash earnings (salaire + prime)
     const b = computeCcqBenefits({ hours, hourlyWage: base, employeePensionRate: 0.09, union: "ftq_fipoe", level: "journeyman", prelevementCcq: 17.22, caisseEducationSyndicale: 0.80 });
@@ -104,14 +104,14 @@ describe("engine baseAdjustments", () => {
     expect(adjusted.employee.rqap).toBeGreaterThan(plain.employee.rqap);
   });
 
-  it("reproduces the owner's D0033-0007 stub with sourced CCQ rates", () => {
+  it("reproduces the REF-A stub with sourced CCQ rates", () => {
     // 40h, compagnon C3 base 50,79 $ + prime chef d'équipe 4,06 $, YTD au 2026-08-29.
     const hours = 40, baseRate = 50.79, premium = 4.06;
     const wages = hours * (baseRate + premium);
     // The federal U1 deduction is the full set of union/professional withholdings the
     // employer treats as source-deductible: cotisation syndicale (FTQ-FIPOE, auto-
     // computed 55 % × wage + 0,05 $/h = 29,93 $) + prélèvement CCQ (17,22 $) + caisse
-    // d'éducation syndicale (0,80 $) = 47,95 $/semaine (stub D0033-0007 retenues).
+    // d'éducation syndicale (0,80 $) = 47,95 $/semaine (stub REF-A retenues).
     const ccq = computeCcqBenefits({
       hours, hourlyWage: baseRate, employeePensionRate: 0.09,
       union: "ftq_fipoe", level: "journeyman", prelevementCcq: 17.22, caisseEducationSyndicale: 0.80,
@@ -268,7 +268,7 @@ describe("computeUnionDues — dated rule selection (28 June 2026 change)", () =
 });
 
 describe("computeCcqLevies (prélèvement + caisse d'éducation)", () => {
-  it("reproduces the D0033-0007 levies: prélèvement 17,22 $ + caisse 0,80 $", () => {
+  it("reproduces the REF-A levies: prélèvement 17,22 $ + caisse 0,80 $", () => {
     const l = computeCcqLevies({ hours: 40, hourlyWage: 50.79, vacationHolidaySickRate: 0.13, union: "ftq_fipoe" });
     // 0,75 % × (40 × 50,79 + 264,11 vacances) = 0,0075 × 2 295,71 = 17,22
     expect(l.prelevementCcq).toBe(17.22);
@@ -379,7 +379,7 @@ describe("per-line cent rounding (stub D0010-0006, 37,5 h, week of 2026-04-12)",
   });
 });
 
-describe("pension printed per hour to the mill (stubs S19–S25 + D0033-0007)", () => {
+describe("pension printed per hour to the mill (stubs S19–S25 + REF-A)", () => {
   // scale 50,79 $/h: 57,39 × 9 % = 5,1651 → 5,165 $/h, times the hours, to the cent.
   const stubs = [[38, 196.27], [34.25, 176.9], [38.25, 197.56], [31, 160.12], [36, 185.94], [29.5, 152.37], [35.75, 184.65], [40, 206.6]];
   it.each(stubs)("%s h → %s $", (hours, printed) => {

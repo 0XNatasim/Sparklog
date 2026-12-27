@@ -2,7 +2,7 @@
 --
 -- The overtime-evidence and parking-receipts storage buckets each had an INSERT policy
 -- gated by is_active_employee() (role = 'employee'). A manager who also works in the
--- field (e.g. Simon B.) therefore could not upload their own overtime screenshot or
+-- field therefore could not upload their own overtime screenshot or
 -- parking receipt: the storage insert was rejected by RLS, surfacing in the app as
 -- "The overtime screenshot upload failed. Please retry." — a failure no retry could fix.
 --

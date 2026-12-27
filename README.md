@@ -351,7 +351,7 @@ Rules are recorded as data in the `public.payroll_rules` table and documented in
   (`docs/rules/compensation-rules.md`, DAY_ROUNDING).
 - **Fixed weekly pay and EI exemption.** An employee can be paid fixed hours every week at
   their hourly rate, with or without jobs, and/or be exempt from EI (> 40 % of the voting
-  shares) — Settings › Payroll, per employee. Used for the owner (40 h × $51, stub D0038-0002).
+  shares) — Settings › Payroll, per employee. Used for the owner.
 - **Leave indemnity.** The CCQ **leave indemnity — 13 % of weekly gross wages** (6 %
   vacation + 5.5 % statutory holidays + 1.5 % sick) — is paid by the employer *on top of*
   wages and shown as an employer cost in the costing dashboard; it is **not** deducted

@@ -22,19 +22,19 @@ const reply = (id, user, body, at) => ({ id, note_id: "chat", user_id: user, bod
 function setup() {
   const replies = [
     reply("r1", "me", "Tu peux vérifier le NAS ?", "2026-10-26T13:00:00Z"),
-    reply("r2", "karine", "Oui, je regarde demain", "2026-10-26T14:00:00Z"),
-    reply("r3", "karine", "C'est corrigé", "2026-10-26T15:00:00Z"),
+    reply("r2", "autre", "Oui, je regarde demain", "2026-10-26T14:00:00Z"),
+    reply("r3", "autre", "C'est corrigé", "2026-10-26T15:00:00Z"),
   ];
   state.fake = createFakeSupabase({
     tables: {
       manager_notes: [
         note("older", { body: "Note partagée sans nouveauté", shared: true, created_at: "2026-10-26T12:00:00Z" }),
-        note("chat", { body: "Note avec conversation", shared: true, user_id: "karine" }),
+        note("chat", { body: "Note avec conversation", shared: true, user_id: "autre" }),
         note("mine", { body: "Note privée" }),
       ],
       manager_note_replies: (call) => (call.op === "select" ? replies : call.op === "insert" ? { ...call.payload, id: "r4", user_id: "me", created_at: "2026-10-27T10:00:00Z" } : null),
       manager_note_reads: () => null,
-      profiles: [{ id: "karine", full_name: "Karine" }],
+      profiles: [{ id: "autre", full_name: "Personne" }],
     },
     rpcs: { my_note_unread_replies: [{ note_id: "chat", unread: 1 }] },
   });
@@ -63,7 +63,7 @@ describe("conversation under a shared note", () => {
     expect(mine.firstElementChild.className).toContain("bg-primary");
     expect(theirs.className).toContain("justify-start");
     expect(theirs.firstElementChild.className).toContain("bg-info/15");
-    await waitFor(() => expect(within(theirs).getByText("Karine")).toBeTruthy());
+    await waitFor(() => expect(within(theirs).getByText("Personne")).toBeTruthy());
     // Only the last reply was written since I last saw the note.
     expect(within(theirs).getByText(fr("notes.replies.new"))).toBeTruthy();
     expect(within(chat.getByText("Oui, je regarde demain").closest("li")).queryByText(fr("notes.replies.new"))).toBeNull();

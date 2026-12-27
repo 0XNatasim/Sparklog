@@ -41,7 +41,7 @@ const BUILT_IN_TEMPLATES = [
 ❗ Important :
 Si vous n’êtes pas en mesure de vous présenter ou que vous ne travaillez pas vendredi, vous devez :
 📅 Rapporter tout votre matériel à l’entrepôt le jeudi avant, ou à votre dernière journée de travail avant l’inventaire du mois.
-📞 Appeler Marc-Antoine ou Mélanie pour les en informer.`,
+📞 Appeler un contremaître pour les en informer.`,
   "🦺 Réunion santé & sécurité ce jeudi. Liens dans votre profil.",
   "🦺 Réunion santé & sécurité ce mardi. Liens dans votre profil.",
   `📱 Sparklog — comment entrer vos heures

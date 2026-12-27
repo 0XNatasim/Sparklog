@@ -47,7 +47,7 @@ describe("notes and reminders (0111)", () => {
     for (const choice of snoozeChoices(now)) expect(new Date(choice.at).getTime()).toBeGreaterThan(now.getTime());
     expect(cleanNoteBody("  ")).toBeNull();
     expect(cleanNoteBody("x".repeat(5001))).toBeNull();
-    expect(cleanNoteBody("  appeler Olivier ")).toBe("appeler Olivier");
+    expect(cleanNoteBody("  appeler le contremaître ")).toBe("appeler le contremaître");
   });
 
   it("is in the menu under Aujourd'hui, for managers and the owner only", () => {
@@ -61,13 +61,13 @@ describe("notes and reminders (0111)", () => {
 
   it("filters private and shared notes, and knows whose note it is", () => {
     const mine = note("a", { user_id: "me", shared: false });
-    const shared = note("b", { user_id: "karine", shared: true, done_by: "yanni", done_at: "2026-10-21T13:00:00Z" });
+    const shared = note("b", { user_id: "autre", shared: true, done_by: "autre2", done_at: "2026-10-21T13:00:00Z" });
     expect([mine, shared].filter((n) => inScope(n, "private")).map((n) => n.id)).toEqual(["a"]);
     expect([mine, shared].filter((n) => inScope(n, "shared")).map((n) => n.id)).toEqual(["b"]);
     expect([mine, shared].filter((n) => inScope(n, "all"))).toHaveLength(2);
     expect(isMine(mine, "me")).toBe(true);
     expect(isMine(shared, "me")).toBe(false);
-    expect(otherPeopleIds([mine, shared], "me").sort()).toEqual(["karine", "yanni"]);
+    expect(otherPeopleIds([mine, shared], "me").sort()).toEqual(["autre", "autre2"]);
   });
 
   it("shows private notes to their author only and shared notes to every manager, in a two-factor session", () => {
@@ -92,14 +92,14 @@ describe("notes and reminders (0111)", () => {
 
   it("keeps a conversation in order, marks the newest replies of others as new and counts notes once", () => {
     const r = (id, user, at, noteId = "a") => ({ id, note_id: noteId, user_id: user, created_at: at, body: id });
-    const rows = [r("3", "karine", "2026-10-26T15:00:00Z"), r("1", "me", "2026-10-26T13:00:00Z"), r("2", "karine", "2026-10-26T14:00:00Z"), r("x", "me", "2026-10-26T10:00:00Z", "b")];
+    const rows = [r("3", "autre", "2026-10-26T15:00:00Z"), r("1", "me", "2026-10-26T13:00:00Z"), r("2", "autre", "2026-10-26T14:00:00Z"), r("x", "me", "2026-10-26T10:00:00Z", "b")];
     const grouped = repliesByNote(rows);
     expect(grouped.get("a").map((x) => x.id)).toEqual(["1", "2", "3"]);
     expect([...newReplyIds(grouped.get("a"), "me", 1)]).toEqual(["3"]);
     expect([...newReplyIds(grouped.get("a"), "me", 5)].sort()).toEqual(["2", "3"]);
     expect(newReplyIds(grouped.get("a"), "me", 0).size).toBe(0);
     expect(unreadNoteCount(new Map([["a", 2], ["b", 0], ["c", 1]]))).toBe(2);
-    expect(otherPeopleIds([], "me", rows)).toEqual(["karine"]);
+    expect(otherPeopleIds([], "me", rows)).toEqual(["autre"]);
     const many = Array.from({ length: REPLIES_SHOWN + 2 }, (_, i) => r(String(i), "me", `2026-10-26T1${i}:00:00Z`));
     expect(visibleReplies(many, false)).toEqual({ shown: many.slice(2), hidden: 2 });
     expect(visibleReplies(many, true).hidden).toBe(0);

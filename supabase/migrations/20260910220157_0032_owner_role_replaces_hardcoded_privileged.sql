@@ -48,6 +48,6 @@ grant execute on function public.is_privileged() to authenticated;
 --    not exist, so this is a harmless no-op there.
 update public.profiles set role = 'owner'
   where id in (
-    '38034202-cd04-4666-b7d0-3c24ae906afd'::uuid,  -- was: Karine (owner)
-    '5f834c60-532d-4c17-b77e-df257c5b66b3'::uuid   -- was: Simon (dev) — folded into owner
+    '38034202-cd04-4666-b7d0-3c24ae906afd'::uuid,  -- was: owner account
+    '5f834c60-532d-4c17-b77e-df257c5b66b3'::uuid   -- was: developer account — folded into owner
   );
