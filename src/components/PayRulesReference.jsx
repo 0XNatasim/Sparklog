@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ExternalLink, Search } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,9 @@ const STATUS_VARIANT = { source: "success", messier: "info", review: "warning", 
 export default function PayRulesReference() {
   const t = useT();
   const { language } = useLanguage();
-  const [query, setQuery] = useState("");
+  // ?q=: opened on one rule from the global search.
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get("q") || "");
   const [status, setStatus] = useState("all");
   // What Paramètres › Paie holds, so the employer rows show the real values (best effort).
   const [context, setContext] = useState({});

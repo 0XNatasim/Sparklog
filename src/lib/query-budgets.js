@@ -45,6 +45,10 @@ export const QUERY_BUDGETS = Object.freeze({
   monthEndInventory: 300,
   // Comptes de dépenses (0189): the claims read at once (own list or the managers' list).
   expenseClaims: 500,
+  // Recherche globale (V2.4.473): jobs and notes found per query, and the last jobs shown for one person.
+  globalSearchJobs: 12,
+  globalSearchNotes: 5,
+  globalSearchPersonJobs: 6,
 });
 
 // A narrowed timesheet search must be complete, not merely filtered from the

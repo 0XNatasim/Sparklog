@@ -24,6 +24,7 @@ import { APP_VERSION } from "@/lib/version";
 import { canOpenNavItem, findNavItem, nestedTabs, resolveTab, tabPath, visibleManagerNav } from "@/lib/manager-nav";
 import { SidebarTabsContext } from "@/components/manager/nav-context";
 import { isManagerRole } from "@/lib/roles";
+import GlobalSearch from "@/components/GlobalSearch";
 import ManagerBell from "@/components/manager/ManagerBell";
 import RegionOnboarding from "@/components/RegionOnboarding";
 import BroadcastPopup from "@/components/BroadcastPopup";
@@ -290,6 +291,9 @@ export default function ManagerLayout() {
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSE_KEY));
   const [navHidden, setNavHidden] = useState(() => readFlag(HIDDEN_KEY));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // A search result may open the page already shown with another employee or day: pages read those from the URL when
+  // they mount, so each result opened mounts the page again.
+  const [searchVisit, setSearchVisit] = useState(0);
   // Owner-edited payroll rates (0130) are installed before the first page computes anything.
   const payrollRatesReady = usePayrollRatesReady();
   const configTabs = useConfigTabBadges();
@@ -535,6 +539,7 @@ export default function ManagerLayout() {
               <div className="hidden truncate text-xs leading-none text-muted-foreground sm:block">{COMPANY_NAME}</div>
               <h1 className="truncate text-sm font-semibold leading-tight sm:text-base">{current ? t(current.labelKey) : t("nav.manager")}</h1>
             </div>
+            <GlobalSearch bar onOpenResult={() => setSearchVisit((n) => n + 1)} />
             {/* One bell: manager notifications + the person's own messages. */}
             <ManagerBell />
             <AccountMenu />
@@ -542,7 +547,7 @@ export default function ManagerLayout() {
           <main className="min-w-0 flex-1 px-2 py-3 sm:px-4 sm:py-4">
             {/* A crashing page keeps the sidebar, so the manager can move on. */}
             <ErrorBoundary resetKey={location.pathname}>
-              <Suspense fallback={<PanelLoading />}>
+              <Suspense key={searchVisit} fallback={<PanelLoading />}>
                 {payrollRatesReady ? <Outlet /> : <PanelLoading />}
               </Suspense>
             </ErrorBoundary>

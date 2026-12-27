@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { CalendarDays, ClipboardList, EllipsisVertical, History, Languages, LayoutDashboard, LogOut, Moon, RefreshCw, Sun, UserCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ import PushPrompt from "@/components/PushPrompt";
 import EmployeeNotificationsBell from "@/components/EmployeeNotificationsBell";
 import { useViewMode } from "@/contexts/ViewModeContext";
 import { APP_VERSION } from "@/lib/version";
+
+// Loaded only for people with access to Gestion: employees never download it.
+const GlobalSearch = lazy(() => import("@/components/GlobalSearch"));
 
 function NavItem({ to, children }) {
   return (
@@ -159,6 +162,8 @@ export default function AppShell({ children }) {
                 <LayoutDashboard className="h-4 w-4" />{t("nav.manager")}
               </Link>
             )}
+            {/* Phones: the row is full; the search is one tap away, in Gestion. */}
+            {canManage && !isViewMode && <div className="hidden sm:block"><Suspense fallback={null}><GlobalSearch /></Suspense></div>}
             <NotificationsBell />
             <EmployeeNotificationsBell />
             {/* Phones: one 44px menu instead of four small icons (and no accidental sign-out). */}

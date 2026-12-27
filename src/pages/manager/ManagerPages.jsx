@@ -9,6 +9,7 @@ import { MANAGER_NAV_ITEMS, firstAllowedPath, hasNestedTabs, legacySectionTarget
 import { useSidebarTabs } from "@/components/manager/nav-context";
 import { lazyPanel } from "@/components/lazy-panel";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { isManagerRole } from "@/lib/roles";
 import { useConfigTabBadges } from "@/lib/payroll-rates";
 
@@ -395,7 +396,24 @@ const PAY_HISTORY_TABS = {
   calcul: () => <PayrollPage Component={PayrollEngineTester} writes />,
 };
 // Employés: one card per employee with tabs (it also holds Règles de temps and the TD1 forms).
-const TEAM_TABS = { employees: () => <EmployeesPanel tabbed />, absences: AbsencesPage, warehouses: () => <GroupsManager kind="warehouses" />, zones: () => <GroupsManager kind="zones" />, groups: () => <GroupsManager kind="groups" /> };
+// ?emp=<id> (global search): that person's card alone, already open, until « Voir tous les employés ».
+function EmployeesTab() {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const onlyId = params.get("emp");
+  function showAll() {
+    const next = new URLSearchParams(params);
+    next.delete("emp");
+    setParams(next);
+  }
+  return (
+    <div className="space-y-3">
+      {onlyId && <Button type="button" size="sm" variant="outline" onClick={showAll}>{t("search.showAllEmployees")}</Button>}
+      <EmployeesPanel key={onlyId || "all"} tabbed onlyId={onlyId} />
+    </div>
+  );
+}
+const TEAM_TABS = { employees: () => <EmployeesTab />, absences: AbsencesPage, warehouses: () => <GroupsManager kind="warehouses" />, zones: () => <GroupsManager kind="zones" />, groups: () => <GroupsManager kind="groups" /> };
 // One line under each report says what it shows (Coûts, Semaine / Mois and Sommaire are easy to confuse).
 function ReportHint({ which, children }) {
   const t = useT();
