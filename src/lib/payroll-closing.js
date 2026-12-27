@@ -2,7 +2,7 @@
 // `result` = calculatePayroll output, `ccq` = computeCcqBenefits output (or null), `reimb` =
 // { km, phone, other } non-taxable reimbursements. All amounts are dollars.
 
-import { fixedPremiumOf, printedLineAmount, printedPayLines, sectorBaseLines } from "../payroll/earnings";
+import { fixedPremiumOf, printedLineAmount, printedPayLines, residentialPremium, sectorBaseLines } from "../payroll/earnings";
 
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
@@ -13,8 +13,9 @@ const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 // hours (40 × 50,79 → 81,26 and 40 × 4,06 → 6,50, total 87,76).
 const VACATION_RATE_ON_HOURLY_LINES = 0.04;
 export function hourlyLinesVacation(pay) {
+  const residential = residentialPremium(pay);
   const lines = printedPayLines({
-    regularHours: Number(pay.regularHours) || 0, baseRate: Number(pay.baseRate) || 0,
+    regularHours: residential.hours.regularHours, baseRate: Number(pay.baseRate) || 0,
     premium: Number(pay.premium) || 0, baseOnlyHours: Number(pay.baseOnlyHours) || 0,
     returnNbHours: Number(pay.returnNbHours) || 0, fixedPremium: fixedPremiumOf(pay),
   });
@@ -24,6 +25,7 @@ export function hourlyLinesVacation(pay) {
     ? sectorBaseLines(pay.sectors).map((l) => l.returnNoBenefit)
     : [lines.returnNoBenefit];
   return round2(fourPercent(lines.regularPremium) + fourPercent(lines.baseOnly) + fourPercent(lines.fixedPremiumLine)
+    + residential.lines.filter((l) => !l.ccq).reduce((sum, l) => sum + fourPercent(l.amount), 0)
     + returnLines.reduce((sum, amount) => sum + fourPercent(amount), 0));
 }
 

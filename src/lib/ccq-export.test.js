@@ -100,6 +100,6 @@ describe("buildCcqWeeklyRecords par secteur", () => {
   });
 
   it("les noms de secteur sont ceux du guide de la CCQ", () => {
-    expect(Object.values(CCQ_REPORT_SECTOR_NAMES)).toEqual(["Institutionnel et commercial", "Industriel", "Résidentiel", "Génie civil et voirie"]);
+    expect(Object.values(CCQ_REPORT_SECTOR_NAMES)).toEqual(["Institutionnel et commercial", "Industriel", "Résidentiel", "Résidentiel", "Génie civil et voirie"]);
   });
 });

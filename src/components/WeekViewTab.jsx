@@ -49,7 +49,7 @@ export default function WeekViewTab() {
         const since = dayjs().subtract(16, "week").format("YYYY-MM-DD");
         const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, rounding, fixedRows] = await Promise.all([
           supabase.from("profiles").select("id, full_name, role, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
-          fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes").gte("job_date", since).order("id")),
+          fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", since).order("id")),
           loadDayRounding(),
           // Fixed weekly pay (0091 / 0187): a failure only hides it.
           Promise.resolve(supabase.from("employee_tax_profiles").select("user_id, fixed_weekly_hours, fixed_pay_start, fixed_pay_end").gt("fixed_weekly_hours", 0))

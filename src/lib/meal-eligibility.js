@@ -1,10 +1,28 @@
-import { dailyRegularMinutesFor, dayWorkMinutesWithoutReturn, getKilometreBreakdown, isMealEligible, minutesBetween } from "./payroll-calculations";
+import { dailyRegularMinutesFor, dayWorkMinutesWithoutReturn, getKilometreBreakdown, isMealEligible, isResidentialSector, MEAL_AMOUNT, minutesBetween, RESIDENTIAL_MEAL_AMOUNT } from "./payroll-calculations";
 
 // Supper (30 $): 2 h 15 of overtime in the day (1.5× or 2×, both count) = at least 10 h 15
 // of paid work on a weekday (12 h 15 for « 4 jours de 10 h »), return time never counted. Decided from the day's jobs.
+// A day whose last sheet is residential (RES / RESL) follows that convention instead: 17 $ on receipt from more than 10 h of
+// work (18.05 3) b)). Database twin: reconcile_overtime_meal (0194).
+export function isResidentialDay(dayJobs) {
+  const last = (dayJobs || []).filter((job) => job?.depart && job?.fin)
+    .sort((a, b) => `${a.depart}`.slice(0, 5).localeCompare(`${b.depart}`.slice(0, 5)) || String(a.id || "").localeCompare(String(b.id || "")))
+    .pop();
+  return isResidentialSector(last?.sector);
+}
+
+export function mealAmountFor(dayJobs) {
+  return isResidentialDay(dayJobs) ? RESIDENTIAL_MEAL_AMOUNT : MEAL_AMOUNT;
+}
+
+// Translation key of the rule shown next to a supper to review.
+export function mealThresholdKey(dayJobs) {
+  return isResidentialDay(dayJobs) ? "meal.check.thresholdResidential" : "meal.check.threshold";
+}
+
 export function mealDecision(dayJobs, jobDate, profile) {
   const dailyWorkMinutes = dayWorkMinutesWithoutReturn(dayJobs, { firstTripUnpaid: Boolean(profile?.first_trip_unpaid) });
-  return { dailyWorkMinutes, eligible: isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes: dailyRegularMinutesFor(profile) }) };
+  return { dailyWorkMinutes, eligible: isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes: dailyRegularMinutesFor(profile), residential: isResidentialDay(dayJobs) }) };
 }
 
 // What a manager needs to check a supper: the day's presence (Départ→Fin), the return time and

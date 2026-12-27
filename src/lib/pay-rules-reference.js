@@ -6,7 +6,7 @@
 //         "messier" — owner (interim payroll authority) decision, beyond or without a source;
 //         "review"  — value in use but still to confirm;
 //         "missing" — data the employer must still supply (the calculation stays requires_review).
-import { ENGINE_VERSION, MEAL_OVERTIME_MINUTES, MEAL_AFTER_DAILY_WORK_MINUTES, CONGES_INDEMNITY_RATES, DAY_ROUNDING, RETURN_WITH_BENEFITS } from "./payroll-calculations";
+import { ENGINE_VERSION, MEAL_OVERTIME_MINUTES, MEAL_AFTER_DAILY_WORK_MINUTES, CONGES_INDEMNITY_RATES, DAY_ROUNDING, RESIDENTIAL_MEAL_AMOUNT, RETURN_WITH_BENEFITS } from "./payroll-calculations";
 import { DEFAULT_STORAGE_AMOUNT } from "./weekly-allowances";
 import {
   CCQ_ELECTRICIAN_IC_C3, CCQ_PRELEVEMENT_RATE, CCQ_CAISSE_EDUCATION_PER_HOUR, MEDIC_RATES, medicRatesOn, medicTaxRateOn,
@@ -16,6 +16,7 @@ import { RULE_VERSION, RRQ, EI, RQAP, FSS, LABOUR_STANDARDS, WORKFORCE_FUND, CNE
 const REPO = "https://github.com/0XNatasim/Sparklog/blob/main/";
 export const PAY_RULE_DOCS = {
   convention: { label: "Convention collective ICI 2025-2029 (ACQ)", url: `${REPO}sources/convention-collective-ici-2025-2029.pdf` },
+  residential: { label: "Convention collective résidentiel 2025-2029 (CCQ)", url: "https://www.ccq.org/fr-CA/loi-r20/conventions-collectives/conventions-collectives/residentiel" },
   acq: { label: "ACQ — Taux horaires suggérés, 26 avril 2026", url: `${REPO}sources/acq-grilles-taux-ici-2026-04-26.pdf` },
   ccqTaxable: { label: "CCQ — Avantages imposables ICI 2026-2027", url: `${REPO}sources/Tableau-Institutionnel-Commercial-2026-2027.pdf` },
   ccqDues: { label: "CCQ — Cotisations syndicales", url: "https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux/cotisations-syndicales" },
@@ -71,6 +72,9 @@ export function payRulesReference(lang = "fr", context = {}) {
       rows: [
         { id: "regular", label: L("Heures normales", "Regular hours"), value: L("8 h par jour, 40 h par semaine (lun.–ven.)", "8 h per day, 40 h per week (Mon–Fri)"),
           detail: L("Au-delà de 8 h de travail dans la journée, c'est du temps supplémentaire.", "Work beyond 8 h in a day is overtime."), status: "source", sources: [["convention", "20.02 1), 2)"], ["convention", "21.01"]] },
+        { id: "residential", label: L("Fiche en résidentiel", "Residential sheet"), value: L("Léger : 10 h par jour, temps sup. à 1,5× · Lourd : 8 h par jour, temps sup. à 2×", "Light: 10 h per day, overtime at 1.5× · Heavy: 8 h per day, overtime at 2×"),
+          detail: L(`Le gestionnaire choisit « Résid. léger » ou « Résid. lourd » sur la fiche. Lourd : bâtiment neuf de plus de 4 étages, ou existant de plus de 6 étages. 40 h au plus au taux simple dans la semaine. Taux des annexes R et R1. Chef d'équipe : 5 % (léger) ou 7 % (lourd) du taux, sur chaque heure, au lieu de son montant habituel. Souper : ${money(RESIDENTIAL_MEAL_AMOUNT)} sur reçu, à plus de 10 h de travail. La réserve d'heures (facultative) n'est pas codée.`,
+            `The manager picks light or heavy residential on the sheet. Heavy: new building of more than 4 storeys, or existing one of more than 6. At most 40 h at the simple rate in the week. Rates of appendices R and R1. Team leader: 5% (light) or 7% (heavy) of the rate, on every hour, instead of the usual amount. Supper: ${money(RESIDENTIAL_MEAL_AMOUNT)} on receipt, above 10 h of work. The (optional) reserve of hours is not coded.`), status: "source", sources: [["residential", "1.01 9) 10), 18.02, 18.05 3), 19.02, 22.08"]] },
         { id: "ten-hour", label: L("4 jours de 10 h", "4 days of 10 h"), value: L("Désactivé par défaut", "Off by default"),
           detail: L("Option cochée : le temps supplémentaire commence après 10 h de travail dans la journée au lieu de 8 h. La preuve de temps supp. est demandée après 10 h et il n'y a aucun souper. Les autres règles (taux, samedi, dimanche, fériés, retour) ne changent pas. Sans effet pour un sous-traitant ou un contremaître.", "Option on: overtime starts after 10 h of work in the day instead of 8 h. The overtime proof is asked after 10 h and there is no supper. The other rules (rates, Saturday, Sunday, holidays, return) do not change. No effect for a subcontractor or a foreman."),
           option: "ten_hour_days", optionText: L("« 4 jours de 10 h »", "“4 days of 10 h”"), status: "messier", sources: [["rules", ""]] },

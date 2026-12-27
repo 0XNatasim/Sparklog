@@ -5,27 +5,27 @@
 //
 // Wired to the talon (V2.4.421: rates; V2.4.422: benefits of each sector, talonSectorSplit), Coûts (same talon) and the
 // CCQ report (V2.4.440: one line per sector). Calcul keeps one base rate (warning only); push_approved_batch sends the
-// sector to the Sheet. Not per sector yet: union dues, meals and the résidentiel reserve of hours. Every result is « à réviser » (ADR 0001) and
+// sector to the Sheet. Not coded: the résidentiel reserve of hours (optional, 19.04). Every result is « à réviser » (ADR 0001) and
 // lists the points of the spec still to confirm with the CCQ.
 import { calculatePayrollEntriesFor, jobSector } from "../../supabase/functions/_shared/payroll_engine.js";
 import { ccqRateSectorOf, sectorDefaultAnnex } from "../lib/ccq-sectors.js";
 import { ccqWageOn, ccqBenefitsOn, PAYROLL_DEFAULT_ANNEX } from "./ccq-wages.js";
-import { printedPayLines } from "./earnings.js";
+import { printedPayLines, residentialPremium } from "./earnings.js";
 
-export const SECTOR_ORDER = ["IC", "IND", "RES", "GCV"];
+export const SECTOR_ORDER = ["IC", "IND", "RES", "RESL", "GCV"];
 
 // Open points of the spec (§9) that the result depends on. Never resolved by guessing: the result stays « à réviser ».
 export const MULTI_SECTOR_REVIEW = Object.freeze({
   draft: "Moteur multi-secteurs en brouillon : règles à faire valider par un spécialiste (ADR 0001).",
   cumul: "Heures cumulées d'un secteur à l'autre (règle écrite en génie civil, 1.01 17.1 ; à confirmer pour l'IC et l'industriel).",
   saturdayInd: "Samedi en industriel payé comme en IC (21.02 b) : à confirmer.",
-  residential: "Résidentiel payé comme le résidentiel léger (temps supp. à 1,5×, 19.02 2a) ; journée de 10 h et réserve d'heures non codées.",
+  residential: "Résidentiel : léger = journée de 10 h au plus et temps supp. à 1,5× ; lourd = journée de 8 h et temps supp. à 2× ; 40 h par semaine (18.02, 19.02). Réserve d'heures (19.04, facultative) non codée.",
 });
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // The CCQ rate of a sector for a profile on a date. IC keeps the employee's annex (wage_schedule); another sector takes the
-// annex of its general rule (B3, R, D3). { rate, source, asOf, annex } — rate null = no rate known for that sector.
+// annex of its general rule (B3, R, R1, D3). { rate, source, asOf, annex } — rate null = no rate known for that sector.
 export function sectorRateOn(profile, sector, date) {
   const code = SECTOR_ORDER.includes(sector) ? sector : "IC";
   const annex = code === "IC" ? profile?.wage_schedule || PAYROLL_DEFAULT_ANNEX : sectorDefaultAnnex(code);
@@ -65,7 +65,7 @@ export function computeSectorPay({ profile, jobs, date, holidayDates = [], round
   const worked = SECTOR_ORDER.filter((s) => minutes[s]);
   if (worked.length > 1) reviewReasons.push(MULTI_SECTOR_REVIEW.cumul);
   if (list.some((j) => jobSector(j) === "IND" && new Date(`${j.job_date}T12:00:00Z`).getUTCDay() === 6)) reviewReasons.push(MULTI_SECTOR_REVIEW.saturdayInd);
-  if (minutes.RES) reviewReasons.push(MULTI_SECTOR_REVIEW.residential);
+  if (minutes.RES || minutes.RESL) reviewReasons.push(MULTI_SECTOR_REVIEW.residential);
 
   const premium = Number(profile?.team_leader_premium) || 0;
   const ccqPremium = Number(profile?.team_leader_premium_ccq) || 0;
@@ -76,8 +76,14 @@ export function computeSectorPay({ profile, jobs, date, holidayDates = [], round
     const rateInfo = sectorRateOn(profile, sector, day);
     if (rateInfo.rate == null) reviewReasons.push(`Taux CCQ introuvable pour le secteur ${sector} (annexe ${rateInfo.annex}, ${day || "date inconnue"}).`);
     const hours = { regularHours: m.regular / 60, ot150Hours: m.ot50 / 60, ot200Hours: m.ot100 / 60, returnNbHours: m.returnNoBenefit / 60 };
-    // Résidentiel léger: every overtime hour at 1.5× — already in ot150Hours (engine), so the usual lines apply.
-    const lines = printedPayLines({ ...hours, baseRate: rateInfo.rate || 0, premium, ccqPremium, premiumOnOvertime });
+    // Résidentiel: overtime already at 1.5× (léger) or 2× (lourd) in the engine hours; its own team-leader premium.
+    const residential = residentialPremium({ sectors: [{ sector, rate: rateInfo.rate || 0, ...hours }], premium, ccqPremium, ...hours });
+    const base = printedPayLines({ ...hours, baseRate: rateInfo.rate || 0 });
+    const prime = printedPayLines({ ...residential.hours, premium, ccqPremium, premiumOnOvertime });
+    const lines = {
+      ...prime, regularBase: base.regularBase, ot150: base.ot150, ot200: base.ot200, returnNoBenefit: base.returnNoBenefit,
+      regular: r2(base.regular + prime.regular + residential.pay), overtime: r2(base.overtime + prime.overtime), residentialPremium: residential.lines,
+    };
     regular += lines.regular; overtime += lines.overtime; returnNoBenefit += lines.returnNoBenefit;
     return { sector, rate: rateInfo.rate, rateSource: rateInfo.source, rateAsOf: rateInfo.asOf, annex: rateInfo.annex, ...hours, lines };
   });
@@ -104,7 +110,7 @@ export function talonSectorSplit({ entries, profile, date, icRate, adjustment = 
   const reviewReasons = [MULTI_SECTOR_REVIEW.draft, MULTI_SECTOR_REVIEW_TALON];
   if (Object.keys(minutes).length > 1) reviewReasons.push(MULTI_SECTOR_REVIEW.cumul);
   if (jobs.some((j) => jobSector(j) === "IND" && new Date(`${j.job_date}T12:00:00Z`).getUTCDay() === 6)) reviewReasons.push(MULTI_SECTOR_REVIEW.saturdayInd);
-  if (minutes.RES) reviewReasons.push(MULTI_SECTOR_REVIEW.residential);
+  if (minutes.RES || minutes.RESL) reviewReasons.push(MULTI_SECTOR_REVIEW.residential);
   if (adjustment && ["regularMinutes", "ot15Minutes", "ot20Minutes", "returnMinutes"].some((k) => Number(adjustment[k]))) {
     const ic = minutes.IC || (minutes.IC = { regular: 0, ot50: 0, ot100: 0, returnNoBenefit: 0 });
     ic.regular = Math.max(0, ic.regular + (Number(adjustment.regularMinutes) || 0));
@@ -113,6 +119,8 @@ export function talonSectorSplit({ entries, profile, date, icRate, adjustment = 
     ic.returnNoBenefit = Math.max(0, ic.returnNoBenefit + (Number(adjustment.returnMinutes) || 0));
     reviewReasons.push("Ajustement des heures appliqué à la part institutionnel-commercial de la semaine.");
   }
+  const firstJob = [...jobs].filter(Boolean).sort((a, b) => `${a.job_date}${a.depart || ""}`.localeCompare(`${b.job_date}${b.depart || ""}`))[0];
+  const firstSector = firstJob ? jobSector(firstJob) : null; // the CSN / CSD dues are taken on the week's first hour
   const totals = { regular: 0, ot50: 0, ot100: 0, returnNoBenefit: 0 };
   const sectors = SECTOR_ORDER.filter((s) => minutes[s]).map((sector) => {
     const m = minutes[sector];
@@ -128,11 +136,11 @@ export function talonSectorSplit({ entries, profile, date, icRate, adjustment = 
       if (found.rate == null) info = { ...info, annex: found.annex };
     }
     return {
-      sector, rate: info.rate, rateSource: info.source, rateAsOf: info.asOf, annex: info.annex, benefits,
+      sector, rate: info.rate, rateSource: info.source, rateAsOf: info.asOf, annex: info.annex, benefits, ...(sector === firstSector ? { firstOfWeek: true } : {}),
       regularHours: m.regular / 60, ot150Hours: m.ot50 / 60, ot200Hours: m.ot100 / 60, returnNbHours: m.returnNoBenefit / 60,
     };
   });
   return { sectors, minutes: totals, reviewReasons };
 }
 
-export const MULTI_SECTOR_REVIEW_TALON = "Semaine avec un secteur autre que l'institutionnel-commercial : chaque fiche est payée au taux CCQ de son secteur, avec l'avantage imposable, la retraite, les avantages sociaux de l'employeur et l'équipement de sécurité publiés par la CCQ pour ce secteur ; MÉDIC (0,68 $/h partout) et cotisation syndicale (selon le syndicat, au taux moyen de la semaine) ne changent pas.";
+export const MULTI_SECTOR_REVIEW_TALON = "Semaine avec un secteur autre que l'institutionnel-commercial : chaque fiche est payée au taux CCQ de son secteur, avec l'avantage imposable, la retraite, les avantages sociaux de l'employeur et l'équipement de sécurité publiés par la CCQ pour ce secteur ; MÉDIC (0,68 $/h partout) ne change pas. Cotisation syndicale : sur le taux institutionnel-commercial / industriel (FTQ, International) ou sur celui de la première heure de la semaine (CSD, CSN), jamais sur un taux moyen.";

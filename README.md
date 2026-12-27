@@ -97,7 +97,7 @@ Managers can also view the app as any employee (read-only) and force a refresh f
 The current deployment is intentionally limited to:
 
 - **Occupation:** Electrician (`220`)
-- **Sector:** Institutional and Commercial by default (`I` in exports; `C` for the CCQ wage-rate endpoint); a manager can mark a sheet industrial, residential or civil engineering, and pay, costs and the CCQ report then follow that sector
+- **Sector:** Institutional and Commercial by default (`I` in exports; `C` for the CCQ wage-rate endpoint); a manager can mark a sheet industrial, light or heavy residential, or civil engineering, and pay, costs and the CCQ report then follow that sector
 - **Week ending:** Saturday
 
 Approved daily jobs are preserved as source records. The Download section aggregates them by employee, Saturday week-ending date, trade, sector, region, and appendix, with separate regular, 50% overtime, and 100% overtime totals.
@@ -538,7 +538,7 @@ Confirmed in **Manager → Employees**. Source of truth is the employee's CCQ
 | Assumption | Current value | Confirm |
 |---|---|---|
 | Occupation / trade | Électricien `220` | |
-| Sector | One line per sector worked: IC → `C`, industriel → `B`, résidentiel → `D`, génie civil → `A` (CCQ rate-service letters; the CCQ guide only names the sectors), plus `secteurNom` | |
+| Sector | One line per sector worked: IC → `C`, industriel → `B`, résidentiel → `D` (léger and lourd on separate lines, annexes R and R-1), génie civil → `A` (CCQ rate-service letters; the CCQ guide only names the sectors), plus `secteurNom` | |
 | Week ending | Saturday | |
 | Everyone reported as regular salaried worker (blank status) | yes | |
 | Statutory holidays / construction vacations | **handled** — non-working (entry blocked via `company_holidays`); 13 % leave indemnity computed | |

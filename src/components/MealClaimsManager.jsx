@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { useT } from "@/lib/use-t";
 import { statusBadgeVariant } from "@/lib/status";
 import { formatHM, hoursBetween } from "@/lib/time";
-import { getKilometreBreakdown } from "@/lib/payroll-calculations";
+import { getKilometreBreakdown, RESIDENTIAL_MEAL_AMOUNT } from "@/lib/payroll-calculations";
 import { useSearchParams } from "react-router-dom";
 import JobCaptureIcons from "@/components/JobCaptureIcons";
 import { withRetry } from "@/lib/utils";
@@ -116,6 +116,7 @@ export default function MealClaimsManager() {
           <span className="rounded-full border bg-muted px-2 py-1">$<b>{Number(claim.amount).toFixed(0)}</b></span>
         </div>
         {job && <div className="text-xs text-muted-foreground">{t("history.depart")}: {String(job.depart || "—").slice(0, 5)} · {t("history.arrival")}: {String(job.arrivee || "—").slice(0, 5)} · {t("history.end")}: {String(job.fin || "—").slice(0, 5)}</div>}
+        {Number(claim.amount) === RESIDENTIAL_MEAL_AMOUNT && <p className="text-xs font-medium text-warning-foreground">{t("meals.receiptRequired")}</p>}
         {pending ? (
           <div className="flex flex-wrap items-center gap-2 border-t pt-3">
             <Select value={treatments[claim.id] || "expense_reimbursement"} onChange={(e) => setTreatments((current) => ({ ...current, [claim.id]: e.target.value }))} className="h-9 w-56">

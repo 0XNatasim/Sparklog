@@ -2,7 +2,7 @@
 // (computeEmployeeWeekTalon, src/payroll/employee-week.js) so a test in Calcul gives the talon's amounts.
 // A row = { sector, rate, regularHours, ot150Hours, ot200Hours, returnNbHours, benefits }; the IC row always
 // takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.
-import { fixedPremiumOf, printedPayLines, sectorBaseLines } from "../payroll/earnings.js";
+import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines } from "../payroll/earnings.js";
 import { vacationableWage } from "../payroll/ccq-benefits.js";
 import { payrollBaseRate } from "../payroll/ccq-wages.js";
 import { SECTOR_ORDER, sectorBenefitsOn, sectorRateOn } from "../payroll/multi-sector.js";
@@ -44,7 +44,7 @@ export function newSectorRow(profile, sector, date) {
   };
 }
 
-// Rows in the usual order (IC, IND, RES, GCV), one per sector.
+// Rows in the usual order (IC, IND, RES, RESL, GCV), one per sector.
 export function sortSectorRows(rows) {
   return [...(rows || [])].sort((a, b) => SECTOR_ORDER.indexOf(a.sector) - SECTOR_ORDER.indexOf(b.sector));
 }
@@ -65,8 +65,10 @@ export function calculWeekEarnings(pay) {
     return { printed, regular: printed.regular, overtime: printed.overtime, returnNoBenefit: printed.returnNoBenefit, baseOnly: c2(printed.baseOnly + printed.fixedPremiumLine), levyWage: base, sectorParts: [], split: false };
   }
   const totals = sectorHourTotals(rows);
-  const printed = printedPayLines({ ...common, ...totals, baseRate: 0 }); // premiums only
-  let regular = printed.regular, overtime = printed.overtime, returnNoBenefit = printed.returnNoBenefit;
+  const residential = residentialPremium({ ...common, ...totals, sectors: rows });
+  const premiums = printedPayLines({ ...common, ...residential.hours, returnNbHours: 0, baseRate: 0 }); // premiums only
+  const printed = { ...premiums, ccqPremiumPay: c2(premiums.ccqPremiumPay + residential.ccqPay) };
+  let regular = printed.regular + residential.pay, overtime = printed.overtime, returnNoBenefit = printed.returnNoBenefit;
   let vacWage = 0, weighted = 0;
   for (const l of sectorBaseLines(rows)) {
     regular += l.regularBase; overtime += l.ot150 + l.ot200; returnNoBenefit += l.returnNoBenefit;

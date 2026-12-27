@@ -1,7 +1,7 @@
 // A week validated through « Comptabiliser » in Calcul, rebuilt in the employer's stub layout
 // ({ header, transactions[], sommaire[] }, the same shape as an imported talon) so the Talons tab can
 // show exactly what Calcul computed instead of recalculating from the approved jobs. Pure.
-import { fixedPremiumOf, printedPayLines, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
 import { printedBaseGains } from "../payroll/base-gains";
 import { getRules } from "../payroll/rules/index";
 import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
@@ -87,8 +87,12 @@ export function upgradeCalculTalon(talon, { opening, closing, rules }) {
 export function buildCalculTalon({ opening = {}, closing, result, ccq = null, reimb = {}, pay = {}, employee = {}, week = {}, reference = "", payDate = "" }) {
   const n = (v) => Number(v) || 0;
   const base = n(pay.baseRate);
+  // Residential hours of a team leader: 5 % / 7 % of the sector's rate on its own line, not the $/h premium. The base-rate
+  // lines of such a week come from sectorBaseLines below, so only the premium lines use these reduced hours.
+  const residential = residentialPremium(pay);
+  const premiumHours = residential.hours;
   const lines = printedPayLines({
-    regularHours: n(pay.regularHours), ot150Hours: n(pay.ot150Hours), ot200Hours: n(pay.ot200Hours),
+    ...premiumHours,
     returnNbHours: n(pay.returnNbHours), baseOnlyHours: n(pay.baseOnlyHours), baseRate: base, premium: n(pay.premium),
     ccqPremium: n(pay.ccqPremium), premiumOnOvertime: Boolean(pay.premiumOnOvertime), fixedPremium: fixedPremiumOf(pay),
   });
@@ -123,12 +127,13 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     n(reimb.km) ? tx("Indemnité utilisation véhicule", n(pay.km), n(pay.kmRate), reimb.km) : null,
     n(reimb.meals) ? tx("Repas (souper)", Number.isInteger(n(reimb.meals) / 30) ? n(reimb.meals) / 30 : 1, Number.isInteger(n(reimb.meals) / 30) ? 30 : n(reimb.meals), reimb.meals) : null,
     n(reimb.other) ? tx("Autre revenu non imposable (à verser)", 1, n(reimb.other), reimb.other) : null,
-    n(pay.premium) ? tx("Régulier à taux horaire", n(pay.regularHours), n(pay.premium), lines.regularPremium) : null,
-    lines.ot150Premium ? tx("Prime chef d'équipe — temps et demi", n(pay.ot150Hours), round2(n(pay.premium) * 1.5), lines.ot150Premium) : null,
-    lines.ot200Premium ? tx("Prime chef d'équipe — temps double", n(pay.ot200Hours), round2(n(pay.premium) * 2), lines.ot200Premium) : null,
-    lines.regularCcqPremium ? tx("Prime chef d'équipe CCQ", n(pay.regularHours), n(pay.ccqPremium), lines.regularCcqPremium) : null,
-    lines.ot150CcqPremium ? tx("Prime chef d'équipe CCQ — temps et demi", n(pay.ot150Hours), round2(n(pay.ccqPremium) * 1.5), lines.ot150CcqPremium) : null,
-    lines.ot200CcqPremium ? tx("Prime chef d'équipe CCQ — temps double", n(pay.ot200Hours), round2(n(pay.ccqPremium) * 2), lines.ot200CcqPremium) : null,
+    n(pay.premium) && (premiumHours.regularHours || !residential.lines.length) ? tx("Régulier à taux horaire", premiumHours.regularHours, n(pay.premium), lines.regularPremium) : null,
+    lines.ot150Premium ? tx("Prime chef d'équipe — temps et demi", premiumHours.ot150Hours, round2(n(pay.premium) * 1.5), lines.ot150Premium) : null,
+    lines.ot200Premium ? tx("Prime chef d'équipe — temps double", premiumHours.ot200Hours, round2(n(pay.premium) * 2), lines.ot200Premium) : null,
+    lines.regularCcqPremium ? tx("Prime chef d'équipe CCQ", premiumHours.regularHours, n(pay.ccqPremium), lines.regularCcqPremium) : null,
+    lines.ot150CcqPremium ? tx("Prime chef d'équipe CCQ — temps et demi", premiumHours.ot150Hours, round2(n(pay.ccqPremium) * 1.5), lines.ot150CcqPremium) : null,
+    lines.ot200CcqPremium ? tx("Prime chef d'équipe CCQ — temps double", premiumHours.ot200Hours, round2(n(pay.ccqPremium) * 2), lines.ot200CcqPremium) : null,
+    ...residential.lines.map((l) => tx(`Prime chef d'équipe${l.ccq ? " CCQ" : ""} — ${SECTOR_LINE_LABEL[l.sector]}`, l.hours, l.rate, l.amount)),
     phone ? tx("Remboursement données cellulaire", phoneUnits, phoneUnits === 1 ? phone : 7, phone) : null,
     n(reimb.storage) ? tx("Entreposage", 1, n(reimb.storage), reimb.storage) : null,
     n(reimb.expense) ? tx("Remboursement de dépenses", 1, n(reimb.expense), reimb.expense) : null,

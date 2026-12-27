@@ -30,7 +30,7 @@ describe("CcqRatesPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /sidentiel/ }));
     await screen.findAllByText("$47.85/h");
     expect(calls.slice(5).every((body) => body.sectorId === "D")).toBe(true);
-    expect(screen.getByText(/la paie applique encore/)).toBeTruthy();
+    expect(screen.getByText(/appliqués aux fiches/)).toBeTruthy();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "R1" } });
     await waitFor(() => expect(screen.getAllByText("$50.20/h").length).toBeGreaterThan(0));
