@@ -23,14 +23,14 @@ describe("payroll rate input", () => {
 
 describe("reminder before a known rate change", () => {
   it("raises the MÉDIC tax change 28 days ahead, not before", () => {
-    expect(upcomingRateChanges("2026-12-03")).toEqual([]);
-    const c = upcomingRateChanges("2026-12-04");
-    expect(c).toEqual([{ key: "medic_tax_rate", date: "2027-01-01", daysLeft: 28, stage: 4 }]);
+    expect(upcomingRateChanges("2026-11-28")).toEqual([]);
+    const c = upcomingRateChanges("2026-11-29");
+    expect(c).toEqual([{ key: "medic_tax_rate", date: "2026-12-27", daysLeft: 28, stage: 4 }]);
   });
   it("moves to the 2-week then last-week stage and ends on the day", () => {
-    expect(upcomingRateChanges("2026-12-18")[0].stage).toBe(2);
-    expect(upcomingRateChanges("2026-12-25")[0].stage).toBe(1);
-    expect(upcomingRateChanges("2027-01-01")).toEqual([]);
+    expect(upcomingRateChanges("2026-12-13")[0].stage).toBe(2);
+    expect(upcomingRateChanges("2026-12-20")[0].stage).toBe(1);
+    expect(upcomingRateChanges("2026-12-27")).toEqual([]);
     expect([rateAlertStage(29), rateAlertStage(15), rateAlertStage(14), rateAlertStage(8), rateAlertStage(7)]).toEqual([4, 4, 2, 2, 1]);
   });
   it("includes the MÉDIC premium change and rows the owner entered", () => {

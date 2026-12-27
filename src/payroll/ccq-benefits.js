@@ -56,7 +56,7 @@ export const CCQ_ELECTRICIAN_IC_C3 = {
   vacationHolidaySickRate: 0.13,
   // MÉDIC Construction employee premium + Québec insurance tax (net withholding). The rate
   // in force for this annex window (0,68 $/h); dated rates are in MEDIC_RATES below. The tax rate
-  // is dated too (MEDIC_TAX_RATES: 9 % until 2026-12-31, 9,975 % after); this value is the one
+  // is dated too (MEDIC_TAX_RATES: 9 % until 2026-12-26, 9,975 % after); this value is the one
   // of the annex window's start, kept for reference.
   medicEmployeePerHour: 0.68,
   medicProvincialTaxRate: 0.09,
@@ -393,14 +393,12 @@ export const MEDIC_RATES = Object.freeze([
   Object.freeze({ effectiveFrom: "2027-04-25", effectiveTo: null, employeePerHour: 1.06, employerPerHour: 3.31, source: "Convention ICI 2025-2029, 27.03 A) 2)" }),
 ]);
 
-// Québec tax on insurance premiums, applied to the MÉDIC premium. It follows the QST: 9 % until
-// 2026-12-31, then 9,975 % from 2027-01-01 (budget 2025-2026; CCQ notice to employers of 2026-10-28:
-// « aucun changement à la cotisation, mais la taxe sur les cotisations facturées à compter du
-// 1er janvier 2027 »). Applied by pay week like MEDIC_RATES: the pay week that starts on or after
-// 2027-01-01 takes the new rate. The week of Dec 27 – Jan 2 is the construction holiday (no hours worked), so it bills nothing.
+// Québec tax on insurance premiums, applied to the MÉDIC premium: 9 %, then 9,975 % from the pay week of 2026-12-27.
+// The CCQ rate service (« Taxe sur assurance ») gives 9 % for 2026-12-26 and 9,975 % for 2026-12-27 (read 2026-12-27). Its notice
+// to employers of 2026-10-28 says « à compter du 1er janvier 2027 »; the owner chose the rate service's date (2026-12-27).
 export const MEDIC_TAX_RATES = Object.freeze([
-  Object.freeze({ effectiveFrom: "2000-01-01", effectiveTo: "2026-12-31", rate: 0.09, source: "Taxe sur les primes d'assurance, 9 %" }),
-  Object.freeze({ effectiveFrom: "2027-01-01", effectiveTo: null, rate: 0.09975, source: "CCQ 2026-10-28 (budget Québec 2025-2026)" }),
+  Object.freeze({ effectiveFrom: "2000-01-01", effectiveTo: "2026-12-26", rate: 0.09, source: "Taxe sur les primes d'assurance, 9 %" }),
+  Object.freeze({ effectiveFrom: "2026-12-27", effectiveTo: null, rate: 0.09975, source: "CCQ, service de taux, lu le 2026-12-27 (« Taxe sur assurance »)" }),
 ]);
 
 // The insurance tax rate in force on `date` (YYYY-MM-DD, the pay week); no date = today.
