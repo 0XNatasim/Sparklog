@@ -188,3 +188,60 @@ export function pickedWeeks(employees = [], keys = new Set()) {
   }
   return { weeks, jobIds: weeks.flatMap((week) => week.jobIds), people: people.size };
 }
+
+// Quick filters of À traiter (V2.4.464). They keep WHOLE employee-weeks, never part of one: « Approuver la semaine » and the
+// checked selection approve every submitted day of the week, so a filter must not hide any of them.
+export const INBOX_FILTERS = Object.freeze(["all", "current", "previous", "older", "alerts", "claims"]);
+
+const dayClaims = (day) => day.meals.length + day.parking.length;
+
+function weekMatches(week, filter, bounds) {
+  if (filter === "current") return week.start >= bounds.current;
+  if (filter === "previous") return week.start === bounds.previous;
+  if (filter === "older") return week.start < bounds.previous;
+  if (filter === "alerts") return week.anomalyDays > 0;
+  if (filter === "claims") return week.days.some((day) => dayClaims(day) > 0);
+  return true;
+}
+
+// The same inbox limited to the employee-weeks `filter` keeps; `today` (YYYY-MM-DD) says which week is the current one.
+export function filterInbox(inbox, filter, today) {
+  if (!inbox || !filter || filter === "all") return inbox;
+  const bounds = { current: weekStartSundayD(today).format("YYYY-MM-DD"), previous: previousWeekBounds(today).start };
+  const employees = [];
+  for (const emp of inbox.employees) {
+    const weeks = emp.weeks.filter((week) => weekMatches(week, filter, bounds));
+    if (!weeks.length) continue;
+    const kept = new Set(weeks.flatMap((week) => week.days));
+    employees.push({ ...emp, weeks, days: emp.days.filter((day) => kept.has(day)) });
+  }
+  const kept = new Set(employees.flatMap((emp) => emp.weeks.flatMap((week) => week.days)));
+  const cleanDays = employees.flatMap((emp) => emp.days);
+  // A claim waiting apart has no submitted day: it follows its own date, and never shows under « Avec alertes ».
+  const orphanClaims = inbox.orphanClaims.filter((claim) => filter === "claims" || (filter !== "alerts"
+    && weekMatches({ start: weekStartSundayD(claim.job_date).format("YYYY-MM-DD") }, filter, bounds)));
+  return {
+    ...inbox,
+    employees,
+    anomalyDays: inbox.anomalyDays.filter((day) => kept.has(day)),
+    orphanClaims,
+    cleanJobIds: cleanDays.flatMap((day) => day.jobs.map((job) => job.id)),
+    stats: { ...inbox.stats, cleanDays: cleanDays.length },
+  };
+}
+
+// Employee-weeks each filter keeps: { all, current, previous, older, alerts, claims }.
+export function filterCounts(inbox, today) {
+  return Object.fromEntries(INBOX_FILTERS.map((filter) => [filter, sumBy(filterInbox(inbox, filter, today)?.employees || [], (emp) => emp.weeks.length)]));
+}
+
+// Totals of one employee-week, for its line in the compact list.
+export function weekSummary(week) {
+  return {
+    days: week.days.length,
+    minutes: sumBy(week.days, (day) => day.minutes),
+    km: sumBy(week.days, (day) => day.km),
+    claims: sumBy(week.days, dayClaims),
+    alerts: week.anomalyDays,
+  };
+}

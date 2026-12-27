@@ -172,6 +172,7 @@ export function planPayrollWeek({ weekEnd, profiles = [], jobs = [], ledgerByUse
     rows,
     ready: rows.filter((row) => row.state === "ready"),
     totals: {
+      hours: sum("hours", counted),
       gross: sum("gross", counted),
       deductions: sum("deductions", counted),
       dasArc: sum("dasArc", counted),
@@ -269,4 +270,16 @@ export async function postPayrollWeek(supabase, rows, { weekEnd, weekNo }) {
     }
   }
   return { posted, failed };
+}
+
+// What a row of Paie de la semaine asks of the manager (its colour and its filter chip):
+//   blocked (red)   — a calculation error, or a job nobody submitted;
+//   check (orange)  — jobs to approve, another week to post first, or a posted talon that no longer matches;
+//   ready (green)   — can be posted; posted (blue) — done; none — no job, or a week paid by Dynacom.
+export const ROW_TONES = Object.freeze(["blocked", "check", "ready", "posted"]);
+export function rowTone(row) {
+  if (row.state === "error" || (row.state === "pending" && row.notSubmitted > 0)) return "blocked";
+  if (row.state === "pending" || row.state === "blockedEarlier" || row.state === "blockedLater" || row.stale) return "check";
+  if (row.state === "ready" || row.state === "posted") return row.state;
+  return "none";
 }

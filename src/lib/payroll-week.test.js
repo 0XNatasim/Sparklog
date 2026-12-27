@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastCompletedWeekEnd, ledgerRowFor, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds, weekEndOf } from "./payroll-week";
+import { lastCompletedWeekEnd, ledgerRowFor, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, rowTone, weekBounds, weekEndOf } from "./payroll-week";
 import { computeEmployeeWeekTalon } from "@/payroll/employee-week";
 
 const compagnon = (id, full_name) => ({ id, full_name, role: "employee", hourly_rate: 50.79, km_rate: 0.65, apprentice_level: "compagnon", union_association: "FTQ" });
@@ -206,5 +206,21 @@ describe("pay year (cumulatives restart in January)", () => {
     });
     expect(plan.rows[0].state).toBe("blockedEarlier");
     expect(plan.rows[0].earlierUnposted).toEqual(["2027-01-02"]); // not the December 2026 week
+  });
+});
+
+describe("rowTone", () => {
+  it("gives each row the colour of what it asks", () => {
+    const tone = (state, extra = {}) => rowTone({ state, notSubmitted: 0, stale: false, ...extra });
+    expect(tone("error")).toBe("blocked");
+    expect(tone("pending", { notSubmitted: 1 })).toBe("blocked");
+    expect(tone("pending", { toApprove: 2 })).toBe("check");
+    expect(tone("blockedEarlier")).toBe("check");
+    expect(tone("blockedLater")).toBe("check");
+    expect(tone("posted", { stale: true })).toBe("check");
+    expect(tone("posted")).toBe("posted");
+    expect(tone("ready")).toBe("ready");
+    expect(tone("empty")).toBe("none");
+    expect(tone("closed")).toBe("none");
   });
 });

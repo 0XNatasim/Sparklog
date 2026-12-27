@@ -4,7 +4,7 @@
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { dictionaries } from "@/lib/i18n";
 import { createFakeSupabase } from "@/test/fake-supabase";
 
@@ -41,5 +41,29 @@ describe("PayrollWeek rounding column", () => {
     // Mon 8h07 → 8h00 (−7), Tue 8h07 → 8h15 (+8): +1 for the week, counter +1.
     expect(await screen.findByText("+1 min")).toBeTruthy();
     expect(screen.getByText("compteur +1 min")).toBeTruthy();
+  });
+});
+
+describe("PayrollWeek overview and filters", () => {
+  it("shows the progress, filters by colour and keeps the posting button in the bottom bar", async () => {
+    state.fake = createFakeSupabase({
+      tables: {
+        profiles: [
+          { id: "e1", full_name: "Employé Test", role: "employee", hourly_rate: 40, apprentice_level: "compagnon", union_association: "FTQ" },
+          { id: "e2", full_name: "Personne Exemple", role: "employee", hourly_rate: 40, apprentice_level: "compagnon", union_association: "FTQ" },
+        ],
+        jobs: [job("a", "2026-10-19", "07:00", "15:00"), { ...job("b", "2026-10-20", "07:00", "15:00"), user_id: "e2", status: "saved" }],
+      },
+    });
+    render(<MemoryRouter><PayrollWeek /></MemoryRouter>);
+    const table = await screen.findByRole("table");
+    expect(screen.getByText(fr("payWeek.overview.progress", { posted: 0, total: 2 }))).toBeTruthy();
+    expect(within(table).getByText("Personne Exemple")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${fr("payWeek.filter.ready")}`) }));
+    expect(within(table).queryByText("Personne Exemple")).toBeNull();
+    expect(within(table).getByText("Employé Test")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${fr("payWeek.filter.blocked")}`) }));
+    expect(within(table).queryByText("Employé Test")).toBeNull();
+    expect(screen.getAllByRole("button", { name: fr("payWeek.postReady", { count: 1 }) })).toHaveLength(1);
   });
 });

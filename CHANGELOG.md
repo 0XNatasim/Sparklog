@@ -11,6 +11,21 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.464 — 2026-12-26
+
+**En clair.** **À traiter et Paie de la semaine plus rapides à lire.** *À traiter* : une ligne par employé et par semaine
+(heures, km, alertes, reçus) ; un clic sur la ligne ouvre ses journées. « Vue détaillée » ramène les grandes cartes, et
+l'appareil retient le choix. Des filtres en haut : Semaine en cours, Semaine précédente, Plus anciennes, Avec alertes, Avec
+reçus. Les boutons « Tout cocher » et « Tout approuver sans anomalie » ne touchent que ce que le filtre montre. Dès qu'une
+semaine est cochée, une barre reste en bas de l'écran avec « Approuver la sélection ». *Paie de la semaine* : un résumé en
+haut (progression, heures, brut, net), une couleur par employé (rouge = bloqué, orange = à vérifier, vert = prêt, bleu =
+comptabilisé) avec un filtre pour chacune, et le bouton de comptabilisation dans une barre fixe en bas. *Menu* : le groupe
+« Aujourd'hui » reste toujours ouvert. Aucun calcul de paie ne change.
+
+**Technique.** `src/lib/todo-inbox.js` : `filterInbox` (semaines entières seulement, pour ne jamais approuver une journée
+cachée), `filterCounts`, `weekSummary`. `src/lib/payroll-week.js` : `rowTone`, `ROW_TONES`, `totals.hours`. `TodoInbox.jsx`,
+`PayrollWeek.jsx`, `ManagerLayout.jsx`, `i18n.js`. Tests : `todo-inbox.test.js`, `payroll-week.test.js`,
+`TodoInbox.test.jsx`, `PayrollWeek.test.jsx`. Pas de migration, pas de fonction Edge.
 ## V2.4.463 — 2026-12-26
 
 **En clair.** Menus de Gestion plus simples (demande du 2026-12-21, « tout » sur la liste proposée).

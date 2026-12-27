@@ -66,6 +66,9 @@ const TAB_ICONS = {
   settings: Wrench, "ccq-rates": Percent, "pay-rules": Scale, forms: FileText, references: BookOpen, contacts: Contact, "ot-presets": ListChecks, "payroll-rates": Percent, "statutory-rates": Landmark,
 };
 
+// « Aujourd'hui » never folds: its counts (À traiter, Notes) stay in sight.
+const ALWAYS_OPEN_GROUP = "today";
+
 const GROUP_ICONS = { payroll: Wallet, config: SlidersHorizontal, advanced: ShieldCheck };
 
 function readFlag(key) {
@@ -113,11 +116,15 @@ function SidebarNav({ groups, collapsed, activePath, onNavigate, badges, tabBadg
     <nav aria-label={t("mgr.menu.label")} className="flex-1 space-y-1 overflow-y-auto p-2">
       {groups.map((group) => {
         const single = group.items.length === 1;
-        const expanded = collapsed || single || open.has(group.id);
+        const pinned = group.id === ALWAYS_OPEN_GROUP;
+        const expanded = collapsed || single || pinned || open.has(group.id);
         const GroupIcon = GROUP_ICONS[group.id];
         return (
           <div key={group.id} className={cn(collapsed && "border-b pb-1 last:border-b-0")}>
-            {!single && !collapsed && (
+            {pinned && !single && !collapsed && (
+              <div className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(group.labelKey)}</div>
+            )}
+            {!pinned && !single && !collapsed && (
               <button
                 type="button"
                 onClick={() => toggle(group.id)}
