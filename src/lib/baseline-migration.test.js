@@ -15,4 +15,9 @@ describe("0000_baseline_schema.sql", () => {
     expect(sql.search(/^create (or replace )?trigger /m)).toBeGreaterThan(lastFunction);
     expect(sql.search(/^create policy /m)).toBeGreaterThan(lastFunction);
   });
+
+  it("active les extensions que les migrations suivantes utilisent (cron.*, net.*)", () => {
+    expect(sql).toMatch(/^create extension if not exists pg_cron /m);
+    expect(sql).toMatch(/^create extension if not exists pg_net /m);
+  });
 });

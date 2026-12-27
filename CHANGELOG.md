@@ -17,7 +17,8 @@ initiales, des heures ou une paie d'une personne identifiable.
 partir du code : le contrôle « Supabase Preview » essaie donc les fichiers SQL avant que tu les colles.
 
 **Technique.** `0000_baseline_schema.sql` : la section des fonctions passe après les tables (`get_my_role()` lisait `profiles`
-avant sa création, erreur 42P01) ; aucune instruction changée, fichier déjà appliqué en production. Les 204 migrations
+avant sa création, erreur 42P01) et les extensions `pg_cron` et `pg_net` y sont créées (activées à la main en production) ;
+fichier déjà appliqué en production. Les 204 migrations
 rejouées sur un Postgres 16 vide donnent les mêmes colonnes, fonctions, règles d'accès et déclencheurs (noms) que la production,
 sauf 0194 pas encore appliquée. Test : `baseline-migration.test.js`.
 
