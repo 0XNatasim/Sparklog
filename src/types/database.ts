@@ -906,6 +906,70 @@ export type Database = {
         }
         Relationships: []
       }
+      expense_claims: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          expense_date: string
+          id: string
+          paid_period_end: string | null
+          receipt_paths: string[]
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewed_by_name: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          expense_date: string
+          id?: string
+          paid_period_end?: string | null
+          receipt_paths: string[]
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_by_name?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          expense_date?: string
+          id?: string
+          paid_period_end?: string | null
+          receipt_paths?: string[]
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_by_name?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_claims_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       foreman_report_reads: {
         Row: {
           manager_id: string
@@ -2424,6 +2488,45 @@ export type Database = {
           },
         ]
       }
+      payroll_bonuses: {
+        Row: {
+          amount: number
+          created_at: string
+          reason: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          week_end: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          reason: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          week_end: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          reason?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          week_end?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_bonuses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_employer_settings: {
         Row: {
           annual_payroll_estimate: number | null
@@ -2679,6 +2782,7 @@ export type Database = {
           ccq_taxable_benefit: number
           double_time: number
           ei_employee: number
+          expense_claim_ids: string[]
           federal_tax: number
           gross_income: number
           hours_ytd: number
@@ -2719,6 +2823,7 @@ export type Database = {
           ccq_taxable_benefit?: number
           double_time?: number
           ei_employee?: number
+          expense_claim_ids?: string[]
           federal_tax?: number
           gross_income?: number
           hours_ytd?: number
@@ -2758,6 +2863,7 @@ export type Database = {
           ccq_taxable_benefit?: number
           double_time?: number
           ei_employee?: number
+          expense_claim_ids?: string[]
           federal_tax?: number
           gross_income?: number
           hours_ytd?: number
@@ -3109,6 +3215,7 @@ export type Database = {
           email: string | null
           employee_number: string | null
           evidence_retention_days: number
+          expenses_enabled: boolean
           first_activated_at: string | null
           first_trip_unpaid: boolean
           foreman_from: string | null
@@ -3170,6 +3277,7 @@ export type Database = {
           email?: string | null
           employee_number?: string | null
           evidence_retention_days?: number
+          expenses_enabled?: boolean
           first_activated_at?: string | null
           first_trip_unpaid?: boolean
           foreman_from?: string | null
@@ -3230,6 +3338,7 @@ export type Database = {
           email?: string | null
           employee_number?: string | null
           evidence_retention_days?: number
+          expenses_enabled?: boolean
           first_activated_at?: string | null
           first_trip_unpaid?: boolean
           foreman_from?: string | null
@@ -3593,6 +3702,7 @@ export type Database = {
       }
       audit_actor_name: { Args: { uid: string }; Returns: string }
       auto_return_wrong_proof: { Args: { p_proof_id: string }; Returns: string }
+      bank_account_masked: { Args: { target: string }; Returns: string }
       broadcast_attachments_valid: {
         Args: { p_attachments: Json }
         Returns: boolean
@@ -3645,6 +3755,7 @@ export type Database = {
         Returns: undefined
       }
       delete_manager_entry: { Args: { p_job_id: string }; Returns: undefined }
+      delete_own_expense_claim: { Args: { p_id: string }; Returns: string[] }
       delete_payroll_rate: {
         Args: { p_effective_from: string; p_rate_key: string }
         Returns: undefined
@@ -3676,7 +3787,7 @@ export type Database = {
           total: number
         }[]
       }
-      bank_account_masked: { Args: { target: string }; Returns: string }
+      expenses_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
       export_ccq_nas: {
         Args: { p_reason: string; p_user_ids: string[] }
         Returns: {
@@ -3806,7 +3917,10 @@ export type Database = {
           user_id: string
         }[]
       }
-      next_deposit_file_number: { Args: Record<PropertyKey, never>; Returns: number }
+      next_deposit_file_number: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       normalized_ot: { Args: { p_ot: string }; Returns: string }
       notify_ccq_renewals: {
         Args: Record<PropertyKey, never>
@@ -3918,6 +4032,10 @@ export type Database = {
         }[]
       }
       reveal_nas: { Args: { target: string }; Returns: string }
+      review_expense_claim: {
+        Args: { p_id: string; p_note?: string; p_status: string }
+        Returns: undefined
+      }
       review_meal_claim: {
         Args: {
           p_claim_id: string
@@ -4020,6 +4138,15 @@ export type Database = {
         Returns: string
       }
       session_is_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_bank_account: {
+        Args: {
+          p_account: string
+          p_institution: string
+          p_transit: string
+          target: string
+        }
+        Returns: boolean
+      }
       set_employee_location: {
         Args: {
           p_effective_from?: string
@@ -4037,13 +4164,18 @@ export type Database = {
         Args: { p_days: number }
         Returns: undefined
       }
-      set_bank_account: {
-        Args: { p_account: string; p_institution: string; p_transit: string; target: string }
-        Returns: boolean
-      }
       set_nas: { Args: { p_nas: string; target: string }; Returns: boolean }
       set_own_proof_declared_ot: {
         Args: { p_evidence_id: string; p_ot: string }
+        Returns: undefined
+      }
+      set_payroll_bonus: {
+        Args: {
+          p_amount: number
+          p_reason: string
+          p_user_id: string
+          p_week_end: string
+        }
         Returns: undefined
       }
       set_payroll_hour_adjustment: {
@@ -4093,6 +4225,16 @@ export type Database = {
         Returns: number
       }
       sin_is_valid: { Args: { p_sin: string }; Returns: boolean }
+      submit_expense_claim: {
+        Args: {
+          p_amount: number
+          p_date: string
+          p_description: string
+          p_id: string
+          p_paths: string[]
+        }
+        Returns: string
+      }
       submit_job_for_employee: {
         Args: { p_job_id: string; p_reason: string }
         Returns: undefined
