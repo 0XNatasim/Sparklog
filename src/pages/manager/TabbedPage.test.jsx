@@ -56,10 +56,10 @@ describe("row of tabs of a page with many tabs", () => {
 });
 
 describe("Rapports › Semaine / Mois and Sommaire", () => {
-  it("names the tabs Coûts, Totaux and Exports (V2.4.463)", () => {
+  it("names the tabs Coûts, Statistiques, Totaux and Exports (V2.4.463)", () => {
     show(ReportsHubPage, "/manager/v3/reports?tab=costs", true);
     expect(screen.getAllByRole("tab").map((el) => el.textContent))
-      .toEqual([fr("mgr.nav.costs"), "Totaux", "Exports"]);
+      .toEqual([fr("mgr.nav.costs"), fr("mgr.nav3.stats"), "Totaux", "Exports"]);
     expect(screen.getByText(fr("mgr.reports.hint.costs"))).toBeTruthy();
   });
 

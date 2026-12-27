@@ -15,6 +15,7 @@ import { useConfigTabBadges } from "@/lib/payroll-rates";
 // Each page loads on first visit, so employees never download manager code and a
 // manager only fetches the pages they open (each shows its own fallback meanwhile).
 const LiveCrew = lazyPanel(() => import("@/components/LiveCrew"));
+const WeekSnapshot = lazyPanel(() => import("@/components/WeekSnapshot"));
 const TodoInbox = lazyPanel(() => import("@/components/manager/TodoInbox"));
 const PayrollWeek = lazyPanel(() => import("@/components/manager/PayrollWeek"));
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
@@ -86,9 +87,25 @@ function Narrow({ children }) {
   return <div className="max-w-3xl">{children}</div>;
 }
 
+// « Semaine de l'équipe » (V2.4.463): the week snapshot as a page (it was « Équipe en direct », the board of the day,
+// which the snapshot covers). An office admin with only the « Équipe en direct » grant keeps that board: the snapshot
+// reads pay data (fixed pay, rounding) that only managers may read.
 // Picking an employee opens their timesheet for that day (filters travel in the URL).
 export function LivePage() {
   const navigate = useNavigate();
+  const { role } = useAuth();
+  if (isManagerRole(role)) {
+    return (
+      <WeekSnapshot
+        onSelectEmployee={(userId, date) => {
+          const params = new URLSearchParams({ emp: userId });
+          if (date) params.set("date", date);
+          params.set("tab", "timesheets");
+          navigate(`/manager/v3/time?${params}`);
+        }}
+      />
+    );
+  }
   return (
     <LiveCrew
       onSelectEmployee={(userId, date) => {
@@ -121,7 +138,6 @@ export const PayRulesPage = () => <PayRulesReference />;
 export const TravelRulesPage = () => <TravelRulesManager />;
 export const NotesPage = () => <NotesPanel />;
 export const AccidentsPage = () => <AccidentRegister />;
-export const StatsPage = () => <FieldStats />;
 
 // ── Paie: Méthode (Messier / Référence) is a page-level choice kept in the URL ──
 const METHODS = ["messier", "book"];
@@ -425,6 +441,7 @@ function PeriodReport() {
 
 const REPORTS_TABS = {
   costs: () => <ReportHint which="costs"><CostsPage /></ReportHint>,
+  stats: () => <FieldStats />,
   period: PeriodReport,
   grid: () => <ReportHint which="grid"><WeekViewTab /></ReportHint>,
   // CCQ export only: the DAS (already in Historique paie) and the « bientôt » bank card are left out.

@@ -97,6 +97,8 @@ const MENU_ONLY_ITEMS = Object.freeze([
   ] },
   { id: "v3-reports", path: "v3/reports", grant: null, labelKey: "mgr.nav3.reports", tabs: [
     tab("costs", "reports-costs", "mgr.nav.costs"),
+    // Statistiques (V2.4.400): its own menu entry in Équipe before V2.4.463.
+    tab("stats", "stats", "mgr.nav3.stats"),
     group("period", "mgr.nav3.tab.totals", [
       tab("period", "reports-period", "mgr.nav3.tab.period"),
       tab("grid", "reports-period", "mgr.nav3.tab.grid"),
@@ -144,10 +146,11 @@ const entry = (id) => byId.get(id);
 // The menu: the day's work first (« Aujourd'hui »), the weekly payroll next; the rest closed.
 // `open` = group expanded by default (a one-entry group always shows its entry).
 export const MANAGER_NAV = Object.freeze([
-  { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("notes")] },
-  { id: "time", labelKey: "mgr.group.time", open: false, items: [entry("v3-time")] },
+  // « Semaine de l'équipe » (live) shows the week snapshot since V2.4.463; Feuilles de temps joined this group (the
+  // « Temps » group held only it).
+  { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("v3-time"), entry("notes")] },
   { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("v3-pay-history")] },
-  { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("stats"), entry("inventory"), entry("accidents"), entry("messages")] },
+  { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("inventory"), entry("accidents"), entry("messages")] },
   { id: "reports", labelKey: "mgr.group.reports", open: false, items: [entry("v3-reports")] },
   { id: "config", labelKey: "mgr.group.config", open: false, items: [entry("v3-config")] },
   { id: "advanced", labelKey: "mgr.nav3.group.admin", open: false, items: [
@@ -194,7 +197,8 @@ export function visibleLeafTabs(item, role, adminSections) {
 export const NESTED_TABS_MIN = 4;
 // Équipe keeps its row of tabs on top (Employés, Absences, Entrepôts, Zones, Groupes) whatever their number (V2.4.379);
 // so does À traiter (À approuver, Justificatifs, OCR, Dépenses: V2.4.394).
-export const HORIZONTAL_TABS_PAGES = new Set(["v3-team", "todo"]);
+// Rapports too since V2.4.463 (Coûts, Statistiques, Totaux, Exports: each a short row).
+export const HORIZONTAL_TABS_PAGES = new Set(["v3-team", "todo", "v3-reports"]);
 export const hasNestedTabs = (item) => !HORIZONTAL_TABS_PAGES.has(item?.id) && (item?.tabs?.length || 0) >= NESTED_TABS_MIN;
 
 // Sidebar children of an entry for this user: its allowed tabs when it nests them, else none.
@@ -285,6 +289,7 @@ export const OLD_PATHS = Object.freeze({
   "config/references": { path: "v3/config", tab: "references" },
   // Téléchargements: a section of Rapports › Exports since V2.4.463.
   downloads: { path: "v3/reports", tab: "downloads" },
+  stats: { path: "v3/reports", tab: "stats" },
 });
 
 // Where an old path + query lands now, keeping the other parameters (employee, day, filter, job,

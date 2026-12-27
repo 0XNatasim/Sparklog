@@ -28,9 +28,13 @@ describe("Gestion menu", () => {
     expect(new Set(MANAGER_NAV_ITEMS.map((i) => i.path)).size).toBe(MANAGER_NAV_ITEMS.length);
   });
 
-  it("has 16 entries, each once, the day's work first", () => {
+  it("has 15 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(16);
+    expect(entryIds).toHaveLength(15);
+    // V2.4.463: Feuilles de temps is in Aujourd'hui (no « Temps » group), Statistiques is a tab of Rapports.
+    expect(MANAGER_NAV.find((group) => group.id === "today").items.map((item) => item.id)).toEqual(["todo", "live", "v3-time", "notes"]);
+    expect(MANAGER_NAV.map((group) => group.id)).not.toContain("time");
+    expect(entryIds).not.toContain("stats");
     expect(new Set(entryIds).size).toBe(entryIds.length);
     expect(firstAllowedPath("owner", [])).toBe("todo");
     expect(firstAllowedPath("manager", [])).toBe("todo");
@@ -236,9 +240,9 @@ describe("tabs nested in the sidebar (4 tabs or more)", () => {
     expect(nestedTabs(byId("v3-pay-history"), "employee", [])).toEqual([]);
   });
 
-  it("gives Rapports and Configuration 3 tabs, each holding its former tabs as sections", () => {
+  it("gives Rapports 4 short tabs and Configuration 3, each holding its former tabs as sections", () => {
     const keys = (id) => byId(id).tabs.map((t) => [t.key, (t.sections || []).map((x) => x.key)]);
-    expect(keys("v3-reports")).toEqual([["costs", []], ["period", ["period", "grid"]], ["exports", ["downloads", "ccq", "sheet-resend"]]]);
+    expect(keys("v3-reports")).toEqual([["costs", []], ["stats", []], ["period", ["period", "grid"]], ["exports", ["downloads", "ccq", "sheet-resend"]]]);
     expect(keys("v3-config")).toEqual([
       ["pay", ["pay-conditions", "payroll-rates", "statutory-rates", "ccq-rates", "pay-rules"]],
       ["entry", ["settings", "ot-presets", "forms"]],
