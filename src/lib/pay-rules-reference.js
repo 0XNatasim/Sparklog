@@ -28,6 +28,7 @@ export const PAY_RULE_DOCS = {
   referenceIndex: { label: "sources/README.md (index des documents sources)", url: `${REPO}sources/README.md` },
   rules: { label: "docs/rules/compensation-rules.md", url: `${REPO}docs/rules/compensation-rules.md` },
   lntCnt: { label: "Loi sur les normes du travail (N-1.1), art. 39.0.1", url: `${REPO}sources/N-1.1.pdf` },
+  le3902: { label: "Revenu Québec — LE-39.0.2 (2027-01)", url: `${REPO}sources/LE-39.0.2(2027-01).pdf` },
   cnesstMax: { label: "CNESST — Salaire maximum annuel assurable", url: `${REPO}sources/cnesst-salaire-maximum-annuel-assurable.md` },
   cnesstWeekly: { label: "CNESST — Base hebdomadaire (construction)", url: `${REPO}sources/cnesst-base-hebdomadaire.md` },
   eiAct: { label: "Loi sur l'assurance-emploi (L.C. 1996, ch. 23)", url: "https://laws-lois.justice.gc.ca/fra/lois/e-5.6/" },
@@ -166,7 +167,9 @@ export function payRulesReference(lang = "fr", context = {}) {
           detail: L(`TD1 / TP-1015.3 saisis pour ${taxForms.filled} employé(s) sur ${taxForms.total} ; les autres prennent le montant personnel de base. ${where}`, `TD1 / TP-1015.3 entered for ${taxForms.filled} of ${taxForms.total} employee(s); the others get the basic personal amount. ${where}`),
           status: taxForms.total > 0 && taxForms.filled >= taxForms.total ? "source" : taxForms.filled > 0 ? "review" : "missing", sources: [["t4127", ""], ["t4127y27", "K2 / K2Q p. 10 et 14 : crédits AE / RRQ / RQAP au maximum annuel une fois atteint"], ["tp1015f", "CSA p. 13-14 : 2e cotisation RRQ déduite ; C2 p. 38"]] },
         { id: "fss", label: L("Fonds des services de santé (FSS)", "Health services fund (FSS)"), value: L(`${pct(FSS.general.lowRate)} à ${pct(FSS.general.highRate)} selon la masse salariale`, `${pct(FSS.general.lowRate)} to ${pct(FSS.general.highRate)} depending on payroll`), status: "source", sources: [["tp1015f", ""]] },
-        { id: "cnt", label: L("Normes du travail (CNT)", "Labour standards (CNT)"), value: L(`${pct(LABOUR_STANDARDS.rate)} jusqu'à ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} par employé`, `${pct(LABOUR_STANDARDS.rate)} up to ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} per employee`), status: "source", sources: [["tp1015g", "§ 7"], ["lntCnt", "39.0.1, 7°"], ["cnesstMax", "2027 : 106 000 $"]] },
+        { id: "cnt", label: L("Normes du travail (CNT)", "Labour standards (CNT)"), value: L(`${pct(LABOUR_STANDARDS.rate)} jusqu'à ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} par employé`, `${pct(LABOUR_STANDARDS.rate)} up to ${money(LABOUR_STANDARDS.maxAssessablePerEmployee, 0)} per employee`),
+          detail: L("Jamais sur la paie CCQ (Loi R-20) : seulement la paie fixe hors CCQ, le bureau, la direction et les bonis. Cotisation de l'employeur, payée une fois par année avec le sommaire 1 ; rien n'est retenu sur les talons.", "Never on CCQ pay (Act R-20): only fixed pay outside the CCQ, the office, management and bonuses. Employer contribution, paid once a year with the summary 1; nothing is withheld on the stubs."),
+          status: "source", sources: [["tp1015g", "§ 7"], ["lntCnt", "39.0.1, 1° et 7°"], ["le3902", "ligne 22"], ["cnesstMax", "2027 : 106 000 $"]] },
         { id: "fdrcmo", label: "FDRCMO", value: L(`${pct(WORKFORCE_FUND.rate, 0)} si la masse salariale dépasse ${money(WORKFORCE_FUND.payrollThreshold, 0)}`, `${pct(WORKFORCE_FUND.rate, 0)} when payroll exceeds ${money(WORKFORCE_FUND.payrollThreshold, 0)}`),
           detail: payroll == null
             ? L(`Il manque la masse salariale annuelle de Messier. ${where}`, `Messier's annual payroll is still needed. ${where}`)

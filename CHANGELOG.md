@@ -11,6 +11,18 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.470 — 2026-12-27
+
+**En clair.** **Normes du travail : plus de cotisation sur la paie CCQ.** Sparklog comptait 0,06 % sur la paie de tous les
+employés, alors que la loi exclut la paie de la construction (CCQ). Le coût d'employeur affiché dans Coûts, Rapports, DAS et
+Calcul baisse un peu. Aucun talon ne change : cette cotisation est payée par l'entreprise, une fois par année. Elle reste
+comptée sur la paie fixe hors CCQ, le bureau, la direction et les bonis. Rien à faire dans Supabase.
+
+**Technique.** `withoutR20LabourStandards` (`src/payroll/employer/labour-standards.js`) retire salaires, temps sup. et retour de
+la base CNT, dans `computeEmployeeWeekTalon` et « Calcul ». Sources : Loi sur les normes du travail, art. 39.0.1, 1° ; formulaire LE-39.0.2 (2027-01),
+ligne 22 (`sources/`). Le « Revenu (normes du travail) » cumulé des semaines déjà comptabilisées n'est pas réécrit ; il cesse
+d'augmenter pour la paie CCQ. Fiche des règles et `docs/rules/` à jour. Tests : `labour-standards.test.js`. Aucune migration.
+
 ## V2.4.469 — 2026-12-27
 
 **En clair.** Rien ne change dans l'app et il n'y a rien à faire dans Supabase. On peut de nouveau construire une base neuve à
