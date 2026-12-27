@@ -62,7 +62,7 @@ export async function loadOvertimeLines(client, { weekStart, holidayDates = [] }
   const days = weekDays(weekStart);
   const [people, jobs] = await Promise.all([
     client.from("profiles").select(OVERTIME_PROFILE_COLUMNS),
-    fetchAllRows(() => client.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status, sector").in("status", OVERTIME_JOB_STATUSES).gte("job_date", weekStart).lte("job_date", days[6]).order("id")),
+    fetchAllRows(() => client.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status, sector, shift").in("status", OVERTIME_JOB_STATUSES).gte("job_date", weekStart).lte("job_date", days[6]).order("id")),
   ]);
   if (people.error) throw people.error;
   if (jobs.error) throw jobs.error;

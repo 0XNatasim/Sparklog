@@ -1,7 +1,7 @@
 // A week validated through « Comptabiliser » in Calcul, rebuilt in the employer's stub layout
 // ({ header, transactions[], sommaire[] }, the same shape as an imported talon) so the Talons tab can
 // show exactly what Calcul computed instead of recalculating from the approved jobs. Pure.
-import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines, shiftPremium, SECTOR_LINE_LABEL } from "../payroll/earnings";
 import { printedBaseGains } from "../payroll/base-gains";
 import { getRules } from "../payroll/rules/index";
 import { payYearForWeek, resolveTaxYear } from "../payroll/rules/rule-overrides";
@@ -134,6 +134,7 @@ export function buildCalculTalon({ opening = {}, closing, result, ccq = null, re
     lines.ot150CcqPremium ? tx("Prime chef d'équipe CCQ — temps et demi", premiumHours.ot150Hours, round2(n(pay.ccqPremium) * 1.5), lines.ot150CcqPremium) : null,
     lines.ot200CcqPremium ? tx("Prime chef d'équipe CCQ — temps double", premiumHours.ot200Hours, round2(n(pay.ccqPremium) * 2), lines.ot200CcqPremium) : null,
     ...residential.lines.map((l) => tx(`Prime chef d'équipe${l.ccq ? " CCQ" : ""} — ${SECTOR_LINE_LABEL[l.sector]}`, l.hours, l.rate, l.amount)),
+    ...shiftPremium(pay).lines.map((l) => tx(l.label, l.hours, l.rate, l.amount)),
     phone ? tx("Remboursement données cellulaire", phoneUnits, phoneUnits === 1 ? phone : 7, phone) : null,
     n(reimb.storage) ? tx("Entreposage", 1, n(reimb.storage), reimb.storage) : null,
     n(reimb.expense) ? tx("Remboursement de dépenses", 1, n(reimb.expense), reimb.expense) : null,

@@ -98,6 +98,7 @@ The current deployment is intentionally limited to:
 
 - **Occupation:** Electrician (`220`)
 - **Sector:** Institutional and Commercial by default (`I` in exports; `C` for the CCQ wage-rate endpoint); a manager can mark a sheet industrial, light or heavy residential, or civil engineering, and pay, costs and the CCQ report then follow that sector
+- **Schedule:** day by default; a manager can mark a sheet second shift, third shift, moved schedule or out of hours, and its premium or overtime follows
 - **Week ending:** Saturday
 
 Approved daily jobs are preserved as source records. The Download section aggregates them by employee, Saturday week-ending date, trade, sector, region, and appendix, with separate regular, 50% overtime, and 100% overtime totals.

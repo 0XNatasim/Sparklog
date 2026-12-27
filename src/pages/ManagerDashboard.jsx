@@ -8,6 +8,7 @@ import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import { supabase } from "../supabaseClient";
 import { saveJobSector } from "@/lib/ccq-sectors";
+import { saveJobShift } from "@/lib/work-shifts";
 import { useAuth } from "../contexts/AuthContext";
 import { clockOrDash as fmtTimeHHmm, formatHM } from "../lib/time";
 import { Card, CardContent } from "@/components/ui/card";
@@ -948,16 +949,18 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
     }
   }
 
-  // CCQ sector of one sheet (migration 0180). Only the sector changes; the list keeps its place.
-  async function changeSector(jobId, sector) {
+  // CCQ sector (migration 0180) or work schedule (0195) of one sheet. Only that column changes; the list keeps its place.
+  const changeSector = (jobId, sector) => markSheet(jobId, () => saveJobSector(supabase, jobId, sector), "sectors");
+  const changeShift = (jobId, shift) => markSheet(jobId, () => saveJobShift(supabase, jobId, shift), "shifts");
+  async function markSheet(jobId, save, keys) {
     setActionLoadingId(jobId);
     setErr(""); setInfo("");
     try {
-      const row = await saveJobSector(supabase, jobId, sector);
+      const row = await save();
       setJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, ...row } : job)));
-      setInfo(t("sectors.saved"));
+      setInfo(t(`${keys}.saved`));
     } catch (e) {
-      setErr(e?.message || t("sectors.saveFailed"));
+      setErr(e?.message || t(`${keys}.saveFailed`));
     } finally {
       setActionLoadingId(null);
     }
@@ -1009,11 +1012,12 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
 
   // Stable handlers for the memoized JobCards: they always call the latest approve/unlock
   // without changing identity on every render.
-  const actionsRef = useRef({ approve, unlock, changeSector });
-  useLayoutEffect(() => { actionsRef.current = { approve, unlock, changeSector }; });
+  const actionsRef = useRef({ approve, unlock, changeSector, changeShift });
+  useLayoutEffect(() => { actionsRef.current = { approve, unlock, changeSector, changeShift }; });
   const approveStable = useCallback((jobId) => actionsRef.current.approve(jobId), []);
   const unlockStable = useCallback((jobId) => actionsRef.current.unlock(jobId), []);
   const sectorStable = useCallback((jobId, sector) => actionsRef.current.changeSector(jobId, sector), []);
+  const shiftStable = useCallback((jobId, shift) => actionsRef.current.changeShift(jobId, shift), []);
 
   async function approveWeekAll() {
     if (!selectedEmployee) return;
@@ -1155,6 +1159,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       onApprove: approveStable,
       onUnlock: unlockStable,
       onSectorChange: sectorStable,
+      onShiftChange: shiftStable,
       nameFirst,
       plainWords,
     };

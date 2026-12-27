@@ -21,6 +21,7 @@
  *   km_total?: number | string | null,
  *   return_time_minutes?: number | string | null,
  *   sector?: string | null,
+ *   shift?: string | null,
  * } & Record<string, any>} PayrollJob  A row of `jobs` (only the columns the engine reads are listed).
  *
  * @typedef {{
@@ -43,12 +44,15 @@
  * @property {number} [minDayMinutes]
  * @property {boolean} [noReturn]
  * @property {number} [dailyRegularMinutes]
+ * @property {boolean} [ignoreShift]  The work schedule of the sheets (jobs.shift) has no effect.
  *
  * @typedef {{ totalKm: number, returnKm: number, clientKm: number }} KilometreBreakdown
  *
  * @typedef {KilometreBreakdown & {
  *   job: PayrollJob,
  *   sector: string,
+ *   shift: string,
+ *   shiftPremiumMinutes: number,
  *   regularWorkMinutes: number,
  *   overtime50Minutes: number,
  *   overtime100Minutes: number,
@@ -71,7 +75,7 @@
  * }>} DayRounding
  */
 
-export const ENGINE_VERSION = "2.13.0";
+export const ENGINE_VERSION = "2.14.0";
 
 /**
  * @param {string | null | undefined} depart
@@ -171,7 +175,7 @@ export function overtimeOptionsFromProfile(profile) {
   // return-to-warehouse time is always at the simple rate. Enforce this regardless of the
   // stored toggles so the subcontractor rule always holds.
   if (profile?.role === "subcontractor_1") {
-    return { firstOtHourDouble: true, returnWithBenefitsTo8h: false, firstTripUnpaid: Boolean(profile?.first_trip_unpaid) };
+    return { ignoreShift: true, firstOtHourDouble: true, returnWithBenefitsTo8h: false, firstTripUnpaid: Boolean(profile?.first_trip_unpaid) };
   }
   // A foreman (contremaître, engine 2.8.0): at least FOREMAN_DAY_MINUTES paid for every weekday worked; overtime
   // beyond 8 h works as for anyone (same proof); no return-time treatment and no unpaid first trip.
@@ -451,12 +455,131 @@ export function isResidentialSector(sector) {
   return sector === "RES" || sector === "RESL";
 }
 
+// ── Evening / night work (engine 2.14.0, owner request 2026-12-27) ─────────────────────────────────
+// jobs.shift (migration 0195), marked by a manager; empty / unknown = JOUR. The hours alone cannot tell these cases apart (the
+// same 16:00–24:00 is overtime, a second shift or a moved schedule), so nothing is ever deduced from Départ / Fin.
+// Convention ICI 2025-2029 (same structure in the three other sectors):
+//   JOUR : day schedule, every rule as before.
+//   EQ2  : second shift (20.06 2), 3); regular hours, premium of 22.02 on every hour worked.
+//   EQ3  : third shift (20.06 3) a): 0:01–8:00 Tuesday to Saturday, so its Saturday morning is regular time.
+//   DEPL : moved schedule (22.04): regular hours, premium of 22.04 on every hour worked.
+//   HORS : work outside the time limits with no shift nor moved schedule (21.01 1): the whole sheet is overtime, no premium.
+// The premium is never majorée (22.01) and return time earns none. Its rate is in src/payroll/earnings.js (SHIFT_PREMIUM_RATES).
+export const DEFAULT_SHIFT = "JOUR";
+export const SHIFT_CODES = Object.freeze(["JOUR", "EQ2", "EQ3", "DEPL", "HORS"]);
+export const DAILY_REST_MINUTES = 480; // 20.07 2) a): 8 consecutive hours of rest in any 24 h
+const THIRD_SHIFT_STARTS_BEFORE = 480; // 20.06 3) a): the third shift is over at 8:00
+/**
+ * @param {PayrollJob | null | undefined} job
+ * @returns {string}
+ */
+export function jobShift(job) {
+  const code = String(job?.shift || "").toUpperCase();
+  return SHIFT_CODES.includes(code) ? code : DEFAULT_SHIFT;
+}
+
+/** @param {string} shift */
+const hasShiftPremium = (shift) => shift !== DEFAULT_SHIFT && shift !== "HORS";
+
+// Minutes since 1970 of a time of a work date (civil time: a night of clock change counts clock time, like the rest of the engine).
+/** @param {string} jobDate @param {string | null | undefined} time */
+function civilMinutes(jobDate, time) {
+  const [h, m] = String(time || "0:0").slice(0, 5).split(":").map(Number);
+  return (parseWorkDate(jobDate)?.getTime() || 0) / 60000 + (h || 0) * 60 + (m || 0);
+}
+/** @param {number} minutes */
+const civilDate = (minutes) => new Date(minutes * 60000).toISOString().slice(0, 10);
+
+/**
+ * The work of each sheet cut into pieces of one kind ("regular" | "overtime" | "double"), and the day whose regular hours it uses.
+ * A sheet with the day schedule is one piece of its date's kind, exactly as before 2.14.0, except the rest rule below.
+ * For a marked sheet:
+ *  - the pieces are cut at midnight: the hours of a Sunday or holiday are double, whatever the date of the sheet;
+ *  - a Saturday is regular when it completes a shift begun on a Friday (20.06 2) a), 22.04 2)) or for a third shift begun before 8:00;
+ *  - marked sheets with less than 8 h between them are one work period: they share the day of the first one.
+ * Rest (20.07 2) b): after overtime, the overtime rate goes on until 8 h of rest in a row. Applied only when one of the sheets of
+ * the 24 h before is marked: the pay of day schedules does not change.
+ * @param {PayrollJob[]} sorted
+ * @param {(jobDate: string) => string} dayKind
+ * @param {(job: PayrollJob) => { offset: number, work: number }} workOf
+ * @param {(job: PayrollJob) => number} dayLimit
+ * @returns {Map<JobId | undefined, { period: string, pieces: Array<{ kind: string, minutes: number }>, returnEligible: boolean }>}
+ */
+function shiftPlan(sorted, dayKind, workOf, dayLimit) {
+  /** @type {Map<JobId | undefined, { period: string, pieces: Array<{ kind: string, minutes: number }>, returnEligible: boolean }>} */
+  const plan = new Map();
+  /** @type {(date: string) => string} */
+  const kindOf = (date) => { const kind = dayKind(date); return kind === "saturday" ? "overtime" : kind; };
+  /** @type {Array<{ start: number, end: number, marked: boolean, period: string, premium: boolean, overtime: boolean }>} */
+  const done = [];
+  const periodWork = new Map();
+  for (const job of sorted) {
+    const date = job.job_date;
+    const shift = jobShift(job);
+    const marked = shift !== DEFAULT_SHIFT;
+    const { offset, work } = workOf(job);
+    if (!job.depart || !job.fin) {
+      plan.set(job.id, { period: date, pieces: [{ kind: kindOf(date), minutes: work }], returnEligible: kindOf(date) === "regular" });
+      continue;
+    }
+    const start = civilMinutes(date, job.depart);
+    const end = start + minutesBetween(job.depart, job.fin);
+    const prev = done[done.length - 1];
+    const premium = hasShiftPremium(shift);
+    const period = prev && premium && prev.premium && start - prev.end < DAILY_REST_MINUTES ? prev.period : date;
+
+    // Overtime still running: the last sheet ended in overtime and the 24 h before this one hold no 8 h of rest.
+    let mustRest = false;
+    if (prev?.overtime && start - prev.end < DAILY_REST_MINUTES) {
+      let from = start, rested = false, anyMarked = marked;
+      for (let i = done.length - 1; i >= 0 && done[i].end > start - 1440; i -= 1) {
+        anyMarked = anyMarked || done[i].marked;
+        rested = rested || from - done[i].end >= DAILY_REST_MINUTES;
+        from = Math.min(from, done[i].start);
+      }
+      rested = rested || from - (start - 1440) >= DAILY_REST_MINUTES;
+      mustRest = anyMarked && !rested;
+    }
+
+    /** @type {(day: string) => string} */
+    const pieceKind = (day) => {
+      const kind = dayKind(day);
+      if (kind === "double") return "double";
+      if (mustRest || shift === "HORS") return "overtime";
+      if (kind !== "saturday") return "regular";
+      const completesFriday = day !== period && dayKind(period) === "regular";
+      const thirdShift = shift === "EQ3" && day === date && start - civilMinutes(date, "00:00") < THIRD_SHIFT_STARTS_BEFORE;
+      return completesFriday || thirdShift ? "regular" : "overtime";
+    };
+    const pieces = [];
+    if (!marked) {
+      pieces.push({ kind: mustRest && kindOf(date) === "regular" ? "overtime" : kindOf(date), minutes: work });
+    } else {
+      let at = start + offset;
+      const stop = at + work;
+      while (at < stop) {
+        const day = civilDate(at);
+        const next = Math.min(stop, civilMinutes(day, "00:00") + 1440);
+        pieces.push({ kind: pieceKind(day), minutes: next - at });
+        at = next;
+      }
+      if (!pieces.length) pieces.push({ kind: pieceKind(civilDate(at)), minutes: 0 });
+    }
+    plan.set(job.id, { period, pieces, returnEligible: marked ? pieces[pieces.length - 1].kind === "regular" : kindOf(date) === "regular" });
+    const total = (periodWork.get(period) || 0) + (shift === "HORS" ? 0 : work);
+    periodWork.set(period, total);
+    done.push({ start, end, marked, period, premium, overtime: pieces[pieces.length - 1].kind !== "regular" || total > dayLimit(job) });
+  }
+  return plan;
+}
+
 /**
  * @param {PayrollJob[]} jobs
  * @param {PayrollOptions} [options]
  * @returns {Map<JobId | undefined, PayrollEntry>}
  */
-export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, returnWithBenefitsTo8h = false, returnWithBenefitsFrom = RETURN_WITH_BENEFITS.startDate, messierMethod = false, firstTripUnpaid = false, holidayDates = [], rounding = null, minDayMinutes = 0, noReturn = false, dailyRegularMinutes = DAILY_REGULAR_MINUTES } = {}) {
+export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, returnWithBenefitsTo8h = false, returnWithBenefitsFrom = RETURN_WITH_BENEFITS.startDate, messierMethod = false, firstTripUnpaid = false, holidayDates = [], rounding = null, minDayMinutes = 0, noReturn = false, dailyRegularMinutes = DAILY_REGULAR_MINUTES, ignoreShift = false } = {}) {
+  if (ignoreShift) jobs = jobs.map((job) => (jobShift(job) === DEFAULT_SHIFT ? job : { ...job, shift: DEFAULT_SHIFT }));
   if (noReturn) {
     jobs = jobs.map((job) => ({ ...job, return_time_minutes: 0 }));
     firstTripUnpaid = false;
@@ -489,9 +612,18 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   // with benefits fills it first, then (Façon Messier) the return without benefits.
   // Regular minutes a sheet can still take in its day: the daily limit of its sector minus the day's work so far.
   /** @param {PayrollJob} job @param {number} priorDayWork */
-  const dayRoom = (job, priorDayWork) => dayKind(job.job_date) === "regular"
-    ? Math.max(0, Math.max(dailyRegularMinutes, SECTOR_OVERTIME[jobSector(job)].dailyRegularMinutes || 0) - priorDayWork) : 0;
-  const cappedWeeks = new Set(sorted.filter((job) => SECTOR_OVERTIME[jobSector(job)].weekCap).map((job) => payrollWeekKey(job.job_date)));
+  const dayRoom = (job, priorDayWork) => Math.max(0, dayLimit(job) - priorDayWork);
+  /** @param {PayrollJob} job */
+  const dayLimit = (job) => Math.max(dailyRegularMinutes, SECTOR_OVERTIME[jobSector(job)].dailyRegularMinutes || 0);
+  // Pieces of each sheet (regular / overtime / double) and the day whose regular hours it uses: see shiftPlan.
+  const plan = shiftPlan(sorted, dayKind, (job) => {
+    const span = paidSpan(job);
+    return { offset: unpaidTrip.get(job.id) || 0, work: span - jobReturnMinutes(job, span) + (roundingAdjust.work.get(job.id) || 0) };
+  }, dayLimit);
+  /** @param {PayrollJob} job */
+  const planOf = (job) => /** @type {NonNullable<ReturnType<typeof plan.get>>} */ (plan.get(job.id));
+  // Weeks limited to 40 h of regular work: a residential sheet, or a sheet with another schedule than the day one (20.02 1)).
+  const cappedWeeks = new Set(sorted.filter((job) => SECTOR_OVERTIME[jobSector(job)].weekCap || jobShift(job) !== DEFAULT_SHIFT).map((job) => payrollWeekKey(job.job_date)));
   const weekRegularWork = new Map(); // week key -> regular work minutes of the week
   for (const [date, work] of dayWorkTotal) {
     if (dayKind(date) !== "regular") continue;
@@ -499,17 +631,17 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     if (cappedWeeks.has(wk)) continue;
     weekRegularWork.set(wk, (weekRegularWork.get(wk) || 0) + Math.min(dailyRegularMinutes, Math.max(0, work)));
   }
-  // A week with a residential sheet: sheet by sheet (the daily limit depends on the sector), at most 40 h.
+  // Such a week: sheet by sheet (the daily limit depends on the sector), at most 40 h.
   const cappedDayWork = new Map();
   for (const job of sorted) {
     const wk = payrollWeekKey(job.job_date);
-    if (!cappedWeeks.has(wk) || dayKind(job.job_date) !== "regular") continue;
-    const span = paidSpan(job);
-    const work = span - jobReturnMinutes(job, span) + (roundingAdjust.work.get(job.id) || 0);
-    const prior = cappedDayWork.get(job.job_date) || 0;
-    const regular = Math.max(0, Math.min(work, dayRoom(job, prior)));
-    weekRegularWork.set(wk, Math.min(WEEK_REGULAR_CAP_MINUTES, (weekRegularWork.get(wk) || 0) + regular));
-    cappedDayWork.set(job.job_date, prior + work);
+    if (!cappedWeeks.has(wk)) continue;
+    const { period, pieces } = planOf(job);
+    for (const { kind, minutes } of pieces) {
+      const prior = cappedDayWork.get(period) || 0;
+      if (kind === "regular") weekRegularWork.set(wk, Math.min(WEEK_REGULAR_CAP_MINUTES, (weekRegularWork.get(wk) || 0) + Math.max(0, Math.min(minutes, dayRoom(job, prior)))));
+      if (jobShift(job) !== "HORS") cappedDayWork.set(period, prior + minutes);
+    }
   }
   /** @param {string} wk */
   const weekCapMinutes = (wk) => {
@@ -529,16 +661,13 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   // per WEEK at 1.5x, everything beyond that is 2x. Jobs are processed chronologically
   // so the earliest overtime of the week consumes the 1.5x allowance first. When the
   // employee's policy is "first hour at double time", the 1.5x allowance is 0.
-  const dayWorkMinutes = new Map();      // job_date -> WORK minutes so far that day (return carved out)
+  const dayWorkMinutes = new Map();      // work day -> WORK minutes so far that day (return carved out)
   const weekOvertimeMinutes = new Map(); // week key -> overtime minutes so far that week
-  const weekWorkRegular = new Map();     // week key -> regular WORK minutes so far (weeks with a residential sheet)
+  const weekWorkRegular = new Map();     // week key -> regular WORK minutes so far (weeks limited to 40 h)
   const entries = new Map();
 
   for (const job of sorted) {
     const wk = payrollWeekKey(job.job_date);
-    const priorDayWork = dayWorkMinutes.get(job.job_date) || 0;
-    const priorWeekOvertime = weekOvertimeMinutes.get(wk) || 0;
-
     const workRounding = roundingAdjust.work.get(job.id) || 0;
     const returnRounding = roundingAdjust.ret.get(job.id) || 0;
     const roundingMinutes = workRounding + returnRounding;
@@ -546,29 +675,40 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     const declaredReturn = jobReturnMinutes(job, spanMinutes);
     const workMinutes = spanMinutes - declaredReturn + workRounding;
     const returnMinutes = declaredReturn + returnRounding;
-    const kind = dayKind(job.job_date);
-    const returnEligible = kind === "regular";
+    const { period, pieces, returnEligible } = planOf(job);
+    const shift = jobShift(job);
     const benefitRoom = returnWithBenefitsTo8h && returnEligible && String(job.job_date) >= String(returnWithBenefitsFrom || "")
       ? (weekRoom.get(wk) || 0) : 0;
     const returnWithBenefitMinutes = Math.min(returnMinutes, benefitRoom);
     if (returnWithBenefitMinutes) weekRoom.set(wk, (weekRoom.get(wk) || 0) - returnWithBenefitMinutes);
     let returnNoBenefitMinutes = returnMinutes - returnWithBenefitMinutes;
 
-    const priorWeekRegular = weekWorkRegular.get(wk) || 0;
-    const regularRoom = cappedWeeks.has(wk)
-      ? Math.min(dayRoom(job, priorDayWork), Math.max(0, WEEK_REGULAR_CAP_MINUTES - priorWeekRegular))
-      : dayRoom(job, priorDayWork);
-    const workRegularMinutes = Math.min(workMinutes, regularRoom);
-    weekWorkRegular.set(wk, priorWeekRegular + workRegularMinutes);
-    const overtimeWorkMinutes = workMinutes - workRegularMinutes;
-    // Return time with benefits is paid as regular time; the pre-pass keeps it within the week's cap.
-    let regularWorkMinutes = workRegularMinutes + returnWithBenefitMinutes;
     const sector = jobSector(job);
     const allOvertimeAt = SECTOR_OVERTIME[sector].allOvertimeAt;
-    const overtime50Room = allOvertimeAt === 1.5 ? overtimeWorkMinutes
-      : allOvertimeAt === 2 || firstOtHourDouble || kind === "double" ? 0 : Math.max(0, 60 - priorWeekOvertime);
-    let overtime50Minutes = Math.min(overtimeWorkMinutes, overtime50Room);
-    let overtime100Minutes = overtimeWorkMinutes - overtime50Minutes;
+    let workRegularMinutes = 0, overtime50Minutes = 0, overtime100Minutes = 0;
+    for (const { kind, minutes } of pieces) {
+      const priorDayWork = dayWorkMinutes.get(period) || 0;
+      const priorWeekRegular = weekWorkRegular.get(wk) || 0;
+      const priorWeekOvertime = weekOvertimeMinutes.get(wk) || 0;
+      let regularRoom = kind === "regular" ? dayRoom(job, priorDayWork) : 0;
+      if (cappedWeeks.has(wk)) regularRoom = Math.min(regularRoom, Math.max(0, WEEK_REGULAR_CAP_MINUTES - priorWeekRegular));
+      const regular = Math.min(minutes, regularRoom);
+      const overtime = minutes - regular;
+      const overtime50Room = allOvertimeAt === 1.5 ? overtime
+        : allOvertimeAt === 2 || firstOtHourDouble || kind === "double" ? 0 : Math.max(0, 60 - priorWeekOvertime);
+      const overtime50 = Math.min(overtime, overtime50Room);
+      workRegularMinutes += regular;
+      overtime50Minutes += overtime50;
+      overtime100Minutes += overtime - overtime50;
+      weekWorkRegular.set(wk, priorWeekRegular + regular);
+      // Work outside the time limits is overtime already: it does not use the regular hours of the day.
+      if (shift !== "HORS") dayWorkMinutes.set(period, priorDayWork + minutes);
+      // Sunday/holiday double time does not use the week's 1.5× hour.
+      weekOvertimeMinutes.set(wk, priorWeekOvertime + (kind === "double" ? 0 : overtime));
+    }
+    const overtimeWorkMinutes = overtime50Minutes + overtime100Minutes;
+    // Return time with benefits is paid as regular time; the pre-pass keeps it within the week's cap.
+    let regularWorkMinutes = workRegularMinutes + returnWithBenefitMinutes;
     // Façon Messier: the return time with no CCQ benefits becomes regular CCQ time, up to the
     // week's cap (regular work first, then the return that already keeps its benefits). What does
     // not fit stays non-CCQ. Overtime (1.5× / double) is not touched.
@@ -588,6 +728,8 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     entries.set(job.id, {
       job,
       sector,
+      shift,
+      shiftPremiumMinutes: hasShiftPremium(shift) ? workMinutes : 0,
       regularWorkMinutes,
       overtime50Minutes,
       overtime100Minutes,
@@ -599,9 +741,6 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
       roundingMinutes,
       ...kilometres,
     });
-    dayWorkMinutes.set(job.job_date, priorDayWork + workMinutes);
-    // Sunday/holiday double time does not use the week's 1.5× hour.
-    weekOvertimeMinutes.set(wk, priorWeekOvertime + (kind === "double" ? 0 : overtimeWorkMinutes));
   }
   // Minimum day (foreman): a weekday worked is paid at least `minDayMinutes` as regular time; the shortfall goes
   // to the day's first job. Saturday, Sunday and holidays keep their overtime rules (no top-up).

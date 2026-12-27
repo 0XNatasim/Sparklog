@@ -11,6 +11,20 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.471 — 2026-12-27
+
+**En clair.** **Sparklog sait calculer le travail de soir et de nuit.** Sur chaque fiche, à côté du secteur, un menu « Horaire » :
+Jour (par défaut), 2e équipe, 3e équipe, Déplacé, Hors horaire. En 2e ou 3e équipe, l'employé reçoit 12 % de plus sur chaque heure ; à
+horaire déplacé, 10 % de plus ; hors horaire, toute la fiche est en temps supplémentaire. La prime a sa ligne sur le talon et compte dans
+le 13 %. Calcul a deux cases pour l'essayer. Rien ne change tant qu'aucune fiche n'est marquée. **À faire avant la fusion : coller le
+fichier SQL 0195 dans Supabase.**
+
+**Technique.** Moteur 2.14.0 : `jobShift`, `shiftPlan` (morceaux coupés à minuit, quart du vendredi fini le samedi, 3e équipe du samedi,
+repos de 8 h de 20.07 2) b), semaine de 40 h), option `ignoreShift` (sous-traitants) ; 40 000 semaines tirées au hasard sans fiche marquée
+donnent les mêmes minutes que 2.13.0. `earnings.js` : `SHIFT_PREMIUM_RATES` (4 secteurs), `shiftHoursOf`, `shiftPremium`, branchés au
+talon, au 13 %, au PDF, à Calcul (`CalculShiftFields`). Migration 0195 (`jobs.shift`, déclencheur `jobs_set_shift`), à appliquer **avant** le
+déploiement : les écrans de paie lisent la colonne. Fonction Edge à redéployer : `classify_week`. Tests : `shift-work.test.js`, `work-shifts.test.js`.
+
 ## V2.4.469 — 2026-12-27
 
 **En clair.** Rien ne change dans l'app et il n'y a rien à faire dans Supabase. On peut de nouveau construire une base neuve à

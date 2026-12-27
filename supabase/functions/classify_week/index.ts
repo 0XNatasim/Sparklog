@@ -60,7 +60,7 @@ serve(async (req) => {
 
     let q = admin
       .from("jobs")
-      .select("id, user_id, job_date, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status, sector")
+      .select("id, user_id, job_date, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, status, sector, shift")
       .eq("user_id", employeeId)
       .order("job_date", { ascending: true });
     if (from) q = q.gte("job_date", from);

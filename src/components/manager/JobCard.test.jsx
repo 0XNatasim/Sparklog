@@ -56,3 +56,14 @@ describe("JobCard CCQ sector", () => {
     expect(onSectorChange).toHaveBeenCalledWith("j1", "GCV");
   });
 });
+
+describe("JobCard work schedule", () => {
+  it("shows the day schedule by default and sends the one a manager picks", () => {
+    const onShiftChange = vi.fn();
+    render(<JobCard {...props} onShiftChange={onShiftChange} />);
+    const menu = screen.getByRole("combobox", { name: fr("shifts.label") });
+    expect(menu.value).toBe("JOUR");
+    fireEvent.change(menu, { target: { value: "EQ2" } });
+    expect(onShiftChange).toHaveBeenCalledWith("j1", "EQ2");
+  });
+});
