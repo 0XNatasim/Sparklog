@@ -69,7 +69,7 @@ function weekKeyFromDate(dateStr) {
   return ccqWeek(dateStr).key;
 }
 
-const ANOMALY_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector";
+const ANOMALY_COLUMNS = "id, user_id, job_date, status, shift, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector";
 
 const NOTIFICATION_FILTERS = ["overtime", "meals", "parking"];
 
@@ -854,6 +854,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       fin: String(anomaly.fin || "").slice(0, 5),
       others: otReuseOthersText(anomaly.others, { t, formatDate: (d) => dayjs(d).format("DD MMM") }),
       details: proofDetailsText(anomaly, t),
+      times: anomaly.times,
     });
   }
 
@@ -959,6 +960,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       const row = await save();
       setJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, ...row } : job)));
       setInfo(t(`${keys}.saved`));
+      if (keys === "shifts") runAnomalies(); // « Heures en dehors du jour » goes away once the schedule is set
     } catch (e) {
       setErr(e?.message || t(`${keys}.saveFailed`));
     } finally {

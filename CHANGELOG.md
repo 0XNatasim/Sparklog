@@ -11,19 +11,48 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
-## V2.4.471 — 2026-12-27
+## V2.4.474 — 2026-12-27
 
 **En clair.** **Sparklog sait calculer le travail de soir et de nuit.** Sur chaque fiche, à côté du secteur, un menu « Horaire » :
 Jour (par défaut), 2e équipe, 3e équipe, Déplacé, Hors horaire. En 2e ou 3e équipe, l'employé reçoit 12 % de plus sur chaque heure ; à
 horaire déplacé, 10 % de plus ; hors horaire, toute la fiche est en temps supplémentaire. La prime a sa ligne sur le talon et compte dans
-le 13 %. Calcul a deux cases pour l'essayer. Rien ne change tant qu'aucune fiche n'est marquée. **À faire avant la fusion : coller le
-fichier SQL 0195 dans Supabase.**
+le 13 %. Calcul a deux cases pour l'essayer. Rien ne change tant qu'aucune fiche n'est marquée. **Nouvelle alerte** : une fiche marquée « Jour » avec des
+heures avant 6 h ou après 18 h, sans preuve de temps supplémentaire, ou qui passe minuit, apparaît dans « À regarder d'abord » et dans la cloche. C'est
+souvent une erreur de saisie : aucune prime ni heure supplémentaire n'est ajoutée à cause de l'heure. Le SQL 0195 est déjà appliqué.
 
 **Technique.** Moteur 2.14.0 : `jobShift`, `shiftPlan` (morceaux coupés à minuit, quart du vendredi fini le samedi, 3e équipe du samedi,
 repos de 8 h de 20.07 2) b), semaine de 40 h), option `ignoreShift` (sous-traitants) ; 40 000 semaines tirées au hasard sans fiche marquée
 donnent les mêmes minutes que 2.13.0. `earnings.js` : `SHIFT_PREMIUM_RATES` (4 secteurs), `shiftHoursOf`, `shiftPremium`, branchés au
 talon, au 13 %, au PDF, à Calcul (`CalculShiftFields`). Migration 0195 (`jobs.shift`, déclencheur `jobs_set_shift`), à appliquer **avant** le
-déploiement : les écrans de paie lisent la colonne. Fonction Edge à redéployer : `classify_week`. Tests : `shift-work.test.js`, `work-shifts.test.js`.
+déploiement : les écrans de paie lisent la colonne. Fonction Edge à redéployer : `classify_week`. Tests : `shift-work.test.js`, `work-shifts.test.js`. Alerte :
+`out_of_hours` dans `detectJobAnomalies` (`job-anomalies.js`), `shift` lu par les trois écrans d'alertes ; tests : `job-anomalies.test.js`.
+
+## V2.4.473 — 2026-12-27
+
+**En clair.** **Une recherche à gauche de la cloche.** Dans Gestion, une barre « Rechercher… » (une loupe sur le téléphone), ou Ctrl + K
+au clavier. On y tape ce qu'on cherche : une **fonction** (« absences », « talons », « vacances »), un **employé** (nom, numéro ou téléphone),
+une **job** (numéro d'OT, « 12 décembre », « un nom + 12 décembre »), une note, un contact, un formulaire, un entrepôt ou une règle de paie.
+Choisir un employé montre tout sur lui : sa fiche, ses feuilles de temps, sa semaine, son historique, ses talons, ses conditions de paie et
+ses 6 dernières jobs. « Un nom + talon » ouvre directement ses talons. Un administrateur de bureau ne trouve que ce que son accès lui permet. Rien à faire.
+
+**Technique.** `src/lib/global-search.js` (pages tirées de `manager-nav.js` avec les mêmes règles d'accès, mots-clés, dates, cibles) et
+`src/components/GlobalSearch.jsx` (boîte de dialogue, clavier, `useLatestRequest`), dans `ManagerLayout` et, à partir de la tablette, `AppShell`
+(chargée à la demande, jamais envoyée aux employés). Lectures sous RLS, plafonnées dans `query-budgets.js` ; ni NAS ni montant de paie n'est lu. `?emp=` ouvre
+la fiche d'un employé (Équipe › Employés) et filtre Talons ; `?q=` préremplit Règles de paie. Une page déjà ouverte est remontée
+quand un résultat s'y ouvre (elle lit l'URL au montage). Tests : `global-search.test.js`, `GlobalSearch.test.jsx`. Aucune migration, aucune fonction Edge.
+
+## V2.4.472 — 2026-12-27
+
+**En clair.** **Taux de la CCQ du 27 décembre vérifiés.** La retraite et l'avantage imposable suivaient déjà la CCQ sur les talons.
+Trois corrections. **Taxe MÉDIC** : 9,975 % dès la semaine du 27 décembre 2026 (et non le 1er janvier), comme l'outil de taux de la CCQ. **Apprentis du local 568** : leur cotisation se calcule sur le taux du **compagnon** (25,40 $ par semaine + 0,05 $/h,
+montant publié par la CCQ), et non sur leur propre taux ; aucun employé actif n'est touché. **Calcul** : l'avantage
+imposable, la taxe MÉDIC et le niveau d'apprenti suivent maintenant la semaine et la fiche choisies, comme le talon. Rien à faire.
+
+**Technique.** `MEDIC_TAX_RATES` : 9,975 % dès 2026-12-27 (décision du propriétaire, service de taux de la CCQ). `CCQ_UNIONS.international_568` : `journeymanBasis` + `roundRatePart` (service de taux de la CCQ, « CPQMC (Local 0568) » :
+33,01 $ compagnon, 25,40 $ apprentis 1 à 4) ; `industrialJourneymanRateOn(date)` (`multi-sector.js`) passé par le talon et Calcul ;
+partie taux arrondie au cent avant le 0,05 $/h (écart possible d'un cent pour un compagnon). `PayrollEngineTester.jsx` : hors taux d'essai,
+`taxableBenefitPerHourOn` / `medicTaxRateOn` de la semaine au lieu des constantes 3,377 $ et 9 % ; niveau lu par `levelToStatus`
+(`Number("apprenti_1")` donnait toujours compagnon). Tests : `ccq-benefits.test.js`, `multi-sector-talon.test.js`. Aucune migration, aucune fonction Edge.
 
 ## V2.4.469 — 2026-12-27
 

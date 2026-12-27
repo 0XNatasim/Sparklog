@@ -187,10 +187,10 @@ computes the weekly dues from each union's own formula:
 | Union | Compagnon | Apprentis | En vigueur |
 |-------|-----------|-----------|-----------|
 | **FTQ-FIPOE** | 55 % × 1 h + 0,05 $/h | 55 % × 1 h (taux apprenti, ICI-I) + 0,05 $/h | 2024-06-30 |
-| International (FIPOE 568) | 65 % × 1 h + 0,05 $/h | 50 % × 1 h + 0,05 $/h | 2023-12-31 |
+| International (FIPOE 568) | 65 % × 1 h au taux du compagnon industriel (annexe B) + 0,05 $/h | 50 % × 1 h **au même taux du compagnon** + 0,05 $/h (25,40 $/sem pour les périodes 1 à 4, montant publié par la CCQ, lu le 2026-12-27) | 2023-12-31 |
 | CSD | 50 % × 1 h décl. + 0,035 $/h décl. | idem | 2024-12-29 |
 | CSN | 50 % × 1 h travaillée | flat 9,90 / 10,45 / 11,70 $/sem (P3+) | **2026-06-28** |
-| SQC | flat 15,25 $/sem | flat 9,95 / 10,75 / 11,95 $/sem (P3-P5) | **2026-06-28** |
+| SQC | flat 15,60 $/sem | flat 9,95 / 11,10 / 12,30 $/sem (P3-P5) | **2026-12-27** |
 
 Source officielle (taux actuels) : CCQ — « Cotisations syndicales »,
 <https://www.ccq.org/fr-CA/avantages-sociaux/salaire-taux/cotisations-syndicales>.

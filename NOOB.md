@@ -10,8 +10,6 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
-- [ ] **Soir et nuit (V2.4.471)** : appliquer la migration 0195 dans Supabase (SQL Editor) **avant** de fusionner. Sans elle, les
-  écrans de paie ne chargent plus les fiches. Rien ne change pour les fiches de jour.
 - [ ] **Résidentiel (V2.4.467)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne
   s'enregistre pas et le souper d'une fiche résidentielle reste à 30 $. Rien ne change pour les fiches normales.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.
@@ -223,7 +221,7 @@ ce que l'option vaudra au départ pour tout le monde (rien ne change tant que tu
 - [ ] **Assurance MÉDIC** : part salariale **0,68 $/h** et part patronale **2,93 $/h**, maintenues jusqu'au
   **24 avril 2027** (décision du CASIC). À partir du **25 avril 2027**, la convention prévoit **1,06 $** (salariale)
   et **3,31 $** (patronale). Confirmer auprès de la CCQ avant cette date que le gel n'est pas prolongé.
-  La taxe provinciale s'ajoute aux deux parts (9 % jusqu'au 31 décembre 2026, 9,975 % ensuite : déjà dans l'app). L'app passe **toute seule** à 1,06 $ dès la semaine du
+  La taxe provinciale s'ajoute aux deux parts (9 % jusqu'au 26 décembre 2026, 9,975 % ensuite : déjà dans l'app). L'app passe **toute seule** à 1,06 $ dès la semaine du
   25 avril 2027 ; si le gel est prolongé, le dire à Claude. À cette date, toute la grille de salaires CCQ change
   aussi : fournir la nouvelle grille ACQ. Une **pastille** sur Configuration t'avertit 4 semaines, 2 semaines et 1 semaine avant
   (donc dès le 28 mars 2027) ; le nouveau montant se change dans **Configuration › Paie › Taux** sans passer par Claude.

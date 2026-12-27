@@ -14,7 +14,7 @@ import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
 import { printedPayLines, residentialPremium, sectorBaseLines, shiftHoursOf, shiftPremium } from "./earnings.js";
-import { talonSectorSplit, sectorBenefitsOn } from "./multi-sector.js";
+import { talonSectorSplit, sectorBenefitsOn, industrialJourneymanRateOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
@@ -280,6 +280,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     caisseEducationSyndicale: levies.caisseEducationSyndicale,
     ccqPremiumPay,
     sectorParts,
+    journeymanHourlyWage: industrialJourneymanRateOn(payWeekDate),
     ...(split ? { pensionHourlyWage: base, unionHourlyWage: unionDuesWageOf({ union, date: payWeekDate, icRate: base, sectors: split.sectors }) } : {}),
     ...(icPublished ? { pensionDeductionPerHour: icPublished.pensionPerHour } : {}),
   });

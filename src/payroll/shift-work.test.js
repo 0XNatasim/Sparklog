@@ -1,4 +1,4 @@
-// Travail de soir et de nuit (V2.4.471, moteur 2.14.0) : convention ICI 2025-2029, 20.06, 20.07 2), 21.01, 22.01, 22.02, 22.04.
+// Travail de soir et de nuit (V2.4.474, moteur 2.14.0) : convention ICI 2025-2029, 20.06, 20.07 2), 21.01, 22.01, 22.02, 22.04.
 // Personne inventée ; taux = relevés publics de la CCQ (C3 50,79 ; R 47,85).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../supabaseClient", () => ({ supabase: {} }));

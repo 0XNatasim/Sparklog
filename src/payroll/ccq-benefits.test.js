@@ -25,7 +25,7 @@ describe("computeCcqBenefits", () => {
   });
 
   it("computes MÉDIC + provincial tax as a net withholding, separate from the pension", () => {
-    const b = computeCcqBenefits({ hours: 40, hourlyWage: 50.79, employeePensionRate: 0.09 });
+    const b = computeCcqBenefits({ hours: 40, hourlyWage: 50.79, employeePensionRate: 0.09, date: "2026-10-11" });
     expect(b.medicWithholding).toBe(29.65); // premium 27,20 + tax 2,45 (2,448 → 2,45), each printed to the cent
     // Take-home withholding = pension + MÉDIC + union dues; none of MÉDIC is a tax deduction.
     expect(b.netWithholdings).toBeCloseTo(b.pensionDeduction + b.medicWithholding + b.unionDues, 6);
@@ -52,7 +52,7 @@ describe("computeCcqBenefits", () => {
   it("assembles the complete stub gross-up and net (REF-A)", () => {
     const hours = 40, base = 50.79, prem = 4.06;
     const wages = hours * (base + prem); // 2194.00 cash earnings (salaire + prime)
-    const b = computeCcqBenefits({ hours, hourlyWage: base, employeePensionRate: 0.09, union: "ftq_fipoe", level: "journeyman", prelevementCcq: 17.22, caisseEducationSyndicale: 0.80 });
+    const b = computeCcqBenefits({ hours, hourlyWage: base, employeePensionRate: 0.09, union: "ftq_fipoe", level: "journeyman", prelevementCcq: 17.22, caisseEducationSyndicale: 0.80, date: "2026-10-11" });
     // Gross-up = cash + vacation + MÉDIC benefit + employer social benefit + safety equip.
     const grossUp = wages + b.vacation + b.taxableBenefit + b.employerSocialBenefit + b.safetyEquipment;
     expect(grossUp).toBeCloseTo(2980.19, 1); // matches the stub's printed "Gains"
@@ -205,8 +205,16 @@ describe("computeUnionDues (per union)", () => {
     expect(computeUnionDues({ union: "ftq_fipoe", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.55 * wage + 0.05 * hours, 2);
   });
   it("International (FIPOE 568): 65 % compagnon, 50 % apprenti, + 0,05 $/h", () => {
-    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.65 * wage + 0.05 * hours, 6);
-    expect(computeUnionDues({ union: "international_568", level: "apprentice1", hourlyWage: 25.40, hours })).toBeCloseTo(0.50 * 25.40 + 0.05 * hours, 6);
+    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(33.01 + 0.05 * hours, 6);
+  });
+  it("International 568, montants publiés par la CCQ (lus le 2026-12-27) : 25,40 $ par semaine pour les apprentis 1 à 4, jamais 50 % de leur propre taux", () => {
+    for (const [level, own] of [["apprentice1", 25.40], ["apprentice2", 30.47], ["apprentice3", 35.55], ["apprentice4", 43.17]]) {
+      expect(computeUnionDues({ union: "international_568", level, hourlyWage: own, hours: 0 })).toBe(25.40);
+      expect(computeUnionDues({ union: "international_568", level, hourlyWage: own, hours })).toBeCloseTo(27.40, 6);
+    }
+    // the compagnon's industriel rate of the week wins over the member's own rate (annexe C6 : 53,20 $/h, CCQ : 33,01 $)
+    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: 53.20, hours: 0, journeymanHourlyWage: 50.79 })).toBe(33.01);
+    expect(computeUnionDues({ union: "international_568", level: "apprentice1", hourlyWage: 26, hours: 0, journeymanHourlyWage: 52 })).toBe(26);
   });
   it("CSD: 50 % + 0,035 $/h", () => {
     expect(computeUnionDues({ union: "csd", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.50 * wage + 0.035 * hours, 6);
@@ -401,7 +409,7 @@ describe("MÉDIC rate by pay week (CASIC freeze, then the agreement on 2027-04-2
   });
   it("the withholding follows the pay week unless a rate is given", () => {
     const med = (date, extra = {}) => computeCcqBenefits({ hours: 40, hourlyWage: 50.79, date, ...extra }).medicWithholding;
-    // From 2027-01-01 the insurance tax is 9,975 % (it was 9 %).
+    // From 2026-12-27 the insurance tax is 9,975 % (it was 9 %).
     expect(med("2027-04-18")).toBe(29.91); // 40 × 0,68 = 27,20 + 9,975 % 2,71
     expect(med("2027-04-25")).toBe(46.63); // 40 × 1,06 = 42,40 + 9,975 % 4,23
     expect(med("2027-04-25", { medicEmployeePerHour: 0.68 })).toBe(29.91);
@@ -409,19 +417,19 @@ describe("MÉDIC rate by pay week (CASIC freeze, then the agreement on 2027-04-2
   });
 });
 
-describe("MÉDIC insurance tax follows the QST (9 % → 9,975 % on 2027-01-01)", () => {
+describe("MÉDIC insurance tax (9 % → 9,975 % on 2026-12-27, CCQ rate service)", () => {
   it("is dated by pay week", () => {
     expect(medicTaxRateOn("2026-10-11")).toBe(0.09);
-    expect(medicTaxRateOn("2026-12-31")).toBe(0.09);
-    expect(medicTaxRateOn("2027-01-01")).toBe(0.09975);
+    expect(medicTaxRateOn("2026-12-26")).toBe(0.09);
+    expect(medicTaxRateOn("2026-12-27")).toBe(0.09975);
     expect(medicTaxRateOn("2027-04-25")).toBe(0.09975);
     expect(MEDIC_TAX_RATES.at(-1).effectiveTo).toBeNull();
   });
 
-  it("keeps the printed amounts before 2027 and applies 9,975 % from the first pay week of 2027", () => {
+  it("keeps the printed amounts before 2026-12-27 and applies 9,975 % from the first pay week of 2027", () => {
     // 37,5 h × 0,68 = 25,50 ; tax 9 % = 2,295 → 2,30 (the printed rounding) ; 9,975 % = 2,5436 → 2,54.
     const before = computeCcqBenefits({ hours: 37.5, hourlyWage: 45.36, date: "2026-10-11" });
-    const after = computeCcqBenefits({ hours: 37.5, hourlyWage: 45.36, date: "2027-01-03" });
+    const after = computeCcqBenefits({ hours: 37.5, hourlyWage: 45.36, date: "2026-12-27" });
     expect(before.medicWithholding).toBeCloseTo(27.8, 2);
     expect(after.medicWithholding).toBeCloseTo(28.04, 2);
   });
