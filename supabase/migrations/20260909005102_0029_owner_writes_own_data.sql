@@ -1,7 +1,7 @@
 -- 0029: finish the ownership-based write sweep for personal data.
 --
 -- Several "own data" write policies were gated by is_active_employee() (role =
--- 'employee'), so a manager who also works in the field (e.g. Simon B.) was blocked
+-- 'employee'), so a manager who also works in the field was blocked
 -- from writing their OWN records — even though every one of these policies already
 -- restricts the row to the caller (user_id/employee_id = auth.uid(), or folder =
 -- auth.uid(), plus a job-ownership EXISTS check). The role gate added nothing but the

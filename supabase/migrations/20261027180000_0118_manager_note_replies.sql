@@ -1,6 +1,6 @@
 -- 0118: replies on shared notes (V2.4.190).
 --
--- A shared note (0111) becomes a small conversation between the managers (the owner and Karine): under the
+-- A shared note (0111) becomes a small conversation between the managers (the owner and another one): under the
 -- note, each manager writes replies, shown as chat bubbles (mine on the right, the others' on the left in
 -- another colour, with the name). A reply can only be added to a SHARED note; it is visible to whoever sees
 -- the note (manager_notes RLS: the author, or every manager while it is shared). Its author may delete it;

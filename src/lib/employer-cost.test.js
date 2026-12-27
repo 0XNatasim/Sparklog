@@ -8,7 +8,7 @@ import { periodsFromWeeklyCosts } from "./period-costs";
 const employer = { annualPayrollEstimate: 0, fssCategory: "general", cnesstRate: 0.0317, workforceSkillsFundApplicable: false };
 const alice = { id: "a", full_name: "Alice", role: "employee", hourly_rate: 50.79, km_rate: 0.65, apprentice_level: "compagnon", union_association: "FTQ", phone_data_reimbursement: 7 };
 const office = { id: "o", full_name: "Odile", role: "admin", hourly_rate: 30, km_rate: 0.5 };
-const owner = { id: "k", full_name: "Karine", role: "owner", hourly_rate: 51 };
+const owner = { id: "k", full_name: "Personne", role: "owner", hourly_rate: 51 };
 const job = (id, user_id, job_date, depart, fin, km, status = "approved") => ({ id, user_id, job_date, ot: "1234", depart, arrivee: depart, fin, km_total: km, status });
 const jobs = [
   job("a1", "a", "2026-09-28", "07:00", "15:00", 40),

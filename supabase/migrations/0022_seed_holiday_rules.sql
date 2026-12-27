@@ -15,7 +15,7 @@ values
   'Dates congés / vacances; FAQ fériés',
   '{"working":false,"entry_blocked":true,"treated_like":"weekend","calendar_source":"company_holidays (CCQ calendar, populated through 2029)"}'::jsonb,
   '[{"input":"job_date is in company_holidays","expected":"no work entered (blocked); 0 regular, 0 overtime"}]'::jsonb,
-  '[]'::jsonb, 1, 'approved', 'simon1984bjeux@gmail.com (interim authority)', now()
+  '[]'::jsonb, 1, 'approved', 'propriétaire du produit (interim authority)', now()
 ),
 (
   'HOLIDAY_INDEMNITY', 'Holiday + vacation indemnity (SparkLog to compute)', 'C', '220', null,

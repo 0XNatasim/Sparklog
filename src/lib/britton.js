@@ -9,7 +9,7 @@ import { withTimeout } from "./utils";
 
 export const BRITTON_IMPORT_CHUNK = 500; // the database takes at most 1000 lines per call
 
-// « Vanessa Mcgraw-robichaud » / « vanessa  mcgraw robichaud » → "vanessa mcgraw robichaud" (same key on both sides).
+// « Exemple Mcmodele-essai » / « exemple  mcmodele essai » → "exemple mcmodele essai" (same key on both sides).
 export const nameKey = (value) => String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
   .replace(/[^a-z0-9]+/g, " ").trim().slice(0, 120);
 

@@ -88,21 +88,21 @@ function ledgerRowToSnapshot(row) {
 
 const money = (n) => (n == null ? "—" : `$${Number(n).toFixed(2)}`);
 
-// Primary sources behind the 2026 rule set + the D0033-0007 reconciliation, shown in
+// Primary sources behind the 2026 rule set + the REF-A reconciliation, shown in
 // the "Sources" modal. `draft: true` marks a figure still to confirm.
 const SOURCES = [
   {
     group: "Fédéral (ARC)",
     items: [
       { name: "T4127 — Formules pour le calcul des retenues sur la paie (123ᵉ édition, en vigueur le 1ᵉʳ juillet 2026)", note: "Impôt fédéral (Option 1), AE (taux QC), crédit K2, abattement Québec 16,5 %." },
-      { name: "PDOC — Calculateur en ligne des retenues sur la paie (ARC)", note: "Validation : impôt fédéral 259,95 $ + AE 31,96 $ (talon D0033-0007), à la cent." },
+      { name: "PDOC — Calculateur en ligne des retenues sur la paie (ARC)", note: "Validation : impôt fédéral 259,95 $ + AE 31,96 $ (talon REF-A), à la cent." },
     ],
   },
   {
     group: "Québec (Revenu Québec)",
     items: [
       { name: "TP-1015.F — Formules pour le calcul des retenues à la source et des cotisations", note: "Impôt du Québec, déduction pour travailleur, crédits personnels." },
-      { name: "WebRAS — Calculateur officiel des retenues à la source", note: "Validation : impôt QC 352,25 $, RRQ 159,13 $, RQAP 10,57 $ (talon D0033-0007)." },
+      { name: "WebRAS — Calculateur officiel des retenues à la source", note: "Validation : impôt QC 352,25 $, RRQ 159,13 $, RQAP 10,57 $ (talon REF-A)." },
       { name: "RRQ 2026 (revenuquebec.ca)", note: "MGA 74 600 $, exemption 3 500 $, base 5,30 % + 1ʳᵉ suppl. 1 %, MSGA 85 000 $ (2ᵉ suppl. 4 %)." },
       { name: "RQAP 2026 (revenuquebec.ca)", note: "Max assurable 103 000 $, 0,430 % (employé) / 0,602 % (employeur). Avantage en nature non assujetti." },
     ],
@@ -119,7 +119,7 @@ const SOURCES = [
   {
     group: "Terrain & registre",
     items: [
-      { name: "Talon de paie réel D0033-0007 — la propriétaire, semaine 37 (2026-08-30 → 09-05)", note: "Compagnon C3, FTQ-FIPOE, 40 h. Reproduit à la cent des deux côtés." },
+      { name: "Talon de paie réel, semaine 37 (2026-08-30 → 09-05)", note: "Compagnon C3, FTQ-FIPOE, 40 h. Reproduit à la cent des deux côtés." },
       { name: "docs/rules/2026-das-payroll.md (dépôt)", note: "Registre des règles + notes de réconciliation." },
     ],
   },

@@ -11,7 +11,7 @@
 
 update public.payroll_rules
    set effective_from = date '2026-10-04',
-       source_document = 'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-14 (start moved from CCQ week 41 to week 42, 2026-10-04). Messier practice: days rounded to 15 minutes on the pay stub.'
+       source_document = 'Interim authority decision (propriétaire du produit), 2026-10-14 (start moved from CCQ week 41 to week 42, 2026-10-04). Messier practice: days rounded to 15 minutes on the pay stub.'
  where rule_code = 'DAY_ROUNDING' and version = 1;
 
 insert into public.payroll_rules
@@ -20,9 +20,9 @@ insert into public.payroll_rules
 select
   'RETURN_WITH_BENEFITS_TO_8H', 'Return-to-warehouse time with benefits up to 8 h (Messier bonus option)', 'C', '220', 'standard_8h',
   date '2026-10-04', null,
-  'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-14: option checked for every employee, effective CCQ week 42. Default rule: convention collective ICI 2025-2029, art. 23.04 2) a), 23.15.',
+  'Interim authority decision (propriétaire du produit), 2026-10-14: option checked for every employee, effective CCQ week 42. Default rule: convention collective ICI 2025-2029, art. 23.04 2) a), 23.15.',
   '{"option":"profiles.return_with_benefits_to_8h","effect":"return time paid as regular time with benefits while the day''s work + return stays within 8 h; the rest without benefits","before_start":"return time at the base rate without benefits"}'::jsonb,
   '[{"input":"6h30 work + 1h return on 2026-10-05, option checked","expected":"7h30 regular with benefits"},{"input":"same day on 2026-10-02 (week 41)","expected":"6h30 regular + 1h return without benefits"}]'::jsonb,
   '[{"case":"Saturday, Sunday, holiday, subcontractor","treatment":"return without benefits"}]'::jsonb,
-  1, 'approved', 'simon1984bjeux@gmail.com (interim authority)', now()
+  1, 'approved', 'propriétaire du produit (interim authority)', now()
 where not exists (select 1 from public.payroll_rules where rule_code = 'RETURN_WITH_BENEFITS_TO_8H' and version = 1);

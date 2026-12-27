@@ -62,7 +62,7 @@ export const CCQ_ELECTRICIAN_IC_C3 = {
   medicProvincialTaxRate: 0.09,
 
   // Safety-equipment allowance — a NON-taxable amount paid on top (like KM). Per hour.
-  // Source: stub D0033-0007 transaction line "Équipement de sécurité" @ 0,8000 $/h.
+  // Source: stub REF-A transaction line "Équipement de sécurité" @ 0,8000 $/h.
   safetyEquipmentPerHour: 0.80,
 
   // Salaires C3 en vigueur le 26 avril 2026, taux de cotisation retraite salariale, et
@@ -154,7 +154,7 @@ export function employerSocialBenefitRateFor(level, date) {
 // partial. Confirm per member's local/annexe before finalized use.
 // CCQ prélèvement (regulatory levy) rate: 0,75 % of the CCQ-reportable wage (base
 // wage, EXCLUDING the team-leader premium) + the vacation indemnity. The 0,75 % rate
-// is documented (ccq.org); the base was derived from stub D0033-0007
+// is documented (ccq.org); the base was derived from stub REF-A
 // (0,0075 × (2 031,60 + 264,11) = 17,22 $, to the cent). Draft — confirm the base
 // (premium in/out) against the CCQ prélèvement rule before finalized use.
 export const CCQ_PRELEVEMENT_RATE = 0.0075;
@@ -192,7 +192,7 @@ export const CCQ_UNIONS = {
         effectiveFrom: "2024-06-30",
         // Électricien : 55 % du taux horaire (apprenti selon sa période, basé sur ICI-I)
         // + 0,05 $/h travaillée. Formule du syndicat/métier, pas un taux unique. Confirmé
-        // vs le talon de Simon B. (0,55 × 50,79 + 0,05 × 40 = 29,93 $).
+        // vs un vrai talon (0,55 × 50,79 + 0,05 × 40 = 29,93 $).
         // Imprimé au cent : la partie taux est arrondie AVANT d'ajouter 0,05 $/h
         // (0,55 × 50,79 = 27,93 ; + 0,05 × 34,25 = 29,64). 23 talons sur 23 (S3–S25 2026).
         dues: { rateOfHourlyWage: 0.55, perHour: 0.05, roundRatePart: true },
@@ -357,7 +357,7 @@ export function computeUnionDues({ union = "ftq_fipoe", level = "journeyman", ho
 // Union dues on a DECLARED hourly rate (the CCQ scale rate). Before 2026-04-26 the stubs split the
 // scale into a fixed 45,36 $/h + 3,00 $/h, so the declared rate there is base + 3 (48,36); the
 // default calculation keeps using the base wage only (a premium above the scale is not declared:
-// D0033-0007, 4,06 $ premium, dues on 50,79). Used by the test mode that reproduces past stubs.
+// REF-A, 4,06 $ premium, dues on 50,79). Used by the test mode that reproduces past stubs.
 export function computeUnionDuesAsPrinted({ union = "ftq_fipoe", level = "journeyman", declaredHourlyWage = 0, hours = 0, date } = {}) {
   return computeUnionDues({ union, level, hourlyWage: declaredHourlyWage, hours, date });
 }
@@ -481,7 +481,7 @@ export function computeCcqBenefits({
   const pensionableHourlyBase = round2((pensionHourlyWage == null ? wage : Number(pensionHourlyWage) || 0) * (1 + vacationHolidaySickRate));
   // The employer rounds the HOURLY pension to the mill (0,001 $/h) and multiplies by the hours:
   // 57,39 × 9 % = 5,1651 → 5,165 $/h ; 38,25 h × 5,165 = 197,56 (not 197,57 — stub S21). Matches
-  // S19–S25 and D0033-0007 (40 h → 206,60). Computed in integer mills so half-cents stay exact.
+  // S19–S25 and REF-A (40 h → 206,60). Computed in integer mills so half-cents stay exact.
   // Verified for the journeyman rate (9 %) and for stated per-hour amounts; other rates keep the plain
   // rounding of the total (no stub to verify them).
   const roundHourlyPension = pensionDeductionPerHour != null || Math.abs(employeePensionRate - 0.09) < 1e-9;

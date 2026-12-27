@@ -31,6 +31,17 @@ prop `v2` (un seul composant, donc une seule logique de paie), `talonItem`, `pos
 (talon dans un cadre isolé, sans script). Route `payroll/week-v2`, entrée `payroll-week-v2` (gestionnaire / propriétaire).
 Tests : `todo-inbox`, `payroll-week`, `manager-nav`, `TodoInbox`, `PayrollWeek`. Pas de migration, pas de fonction Edge.
 
+## V2.4.465 — 2026-12-27
+
+**En clair.** Plus aucune information personnelle dans le dépôt : noms, courriels et téléphones remplacés par des exemples
+inventés (code, tests, documents, anciennes migrations). Le message modèle « Inventaire » dit maintenant « Appeler un
+contremaître ». Le PDF de la formation Hilo est retiré, son texte reste. Un contrôle bloque tout nouveau téléphone, courriel,
+NAS ou clé. Rien à faire dans Supabase ; l'historique Git garde encore les anciennes versions.
+
+**Technique.** `scripts/forbidden-patterns.js` et `src/lib/forbidden-patterns.test.js` (repris de Sparklog-Gestion) ; seules les
+données d'exemple, les commentaires et les libellés changent dans les migrations déjà appliquées (rien à réappliquer) ;
+`DEFAULT_PRESET_LABELS` : libellé de repli sans prénom (la liste de la base est inchangée) ; talons réels nommés REF-A / REF-B.
+
 ## V2.4.464 — 2026-12-27
 
 **En clair.** Rien ne change dans l'app. Le fichier qui décrit la base de données dans le code est mis à jour, maintenant
@@ -800,11 +811,11 @@ regrossissent pas. Aucune migration, aucune fonction Edge.
 
 ## V2.4.382 — 2026-12-10
 
-**En clair.** **Majuscules dans les noms.** Quand vous ajoutez un employé (ou qu'une personne s'inscrit), le nom est écrit automatiquement avec une majuscule à chaque partie : « alex simard » devient « Alex Simard », « Jean-Marc » et « McGraw » restent bien écrits, « de », « des » et « du » restent en minuscules. Les noms déjà dans l'app ne changent pas (ils ont été corrigés à la main). Aucune migration.
+**En clair.** **Majuscules dans les noms.** Quand vous ajoutez un employé (ou qu'une personne s'inscrit), le nom est écrit automatiquement avec une majuscule à chaque partie : « alex modele » devient « Alex Modele », « Jean-Marc » et « McModele » restent bien écrits, « de », « des » et « du » restent en minuscules. Les noms déjà dans l'app ne changent pas (ils ont été corrigés à la main). Aucune migration.
 
-**Summary.** **Capital letters in names.** A name typed when adding an employee or signing up is now written with a capital on each part (« alex simard » → « Alex Simard », « Jean-Marc », « McGraw » kept; « de », « des », « du » stay in lowercase). Existing names are not changed. No migration.
+**Summary.** **Capital letters in names.** A name typed when adding an employee or signing up is now written with a capital on each part (« alex modele » → « Alex Modele », « Jean-Marc », « McModele » kept; « de », « des », « du » stay in lowercase). Existing names are not changed. No migration.
 
-**Technique.** Majuscules dans les noms (demande du 2026-12-10 : « ça doit toujours être en majuscule la première lettre des noms »). `src/lib/person-name.js` : `formatPersonName(value)` (espaces réduits ; un mot tout en minuscules ou tout en majuscules devient « Xxxx » ; un mot en casse mixte comme « McGraw » est gardé ; majuscule après un trait d'union et une apostrophe ; particules `de` / `des` / `du` / `d'` / `la` / `le` / `van` / `von` en minuscules sauf en tête). Appliqué à la saisie : `AddEmployeeCard.jsx` (corps de `create_employee`), `Login.jsx` (inscription et `ensureProfile`). Pas de déclencheur en base ni de changement de la fonction Edge `create_employee` : un nom modifié directement en SQL n'est pas reformaté. **Données corrigées le 2026-12-10 par SQL (accord du propriétaire) :** `profiles.full_name` de deux employés, copies de nom du journal d'audit (`target_name`), du journal d'activité (`user_name`) et de `britton_overtime.employee_name` (`name_key` intact) ; l'onglet Data du Google Sheet par remplacement de cellule entière. Non touchés : `foreman_reports.audited_name` (texte libre) et le compte de test du développeur. Aucune migration. Test : `person-name.test.js`.
+**Technique.** Majuscules dans les noms (demande du 2026-12-10 : « ça doit toujours être en majuscule la première lettre des noms »). `src/lib/person-name.js` : `formatPersonName(value)` (espaces réduits ; un mot tout en minuscules ou tout en majuscules devient « Xxxx » ; un mot en casse mixte comme « McModele » est gardé ; majuscule après un trait d'union et une apostrophe ; particules `de` / `des` / `du` / `d'` / `la` / `le` / `van` / `von` en minuscules sauf en tête). Appliqué à la saisie : `AddEmployeeCard.jsx` (corps de `create_employee`), `Login.jsx` (inscription et `ensureProfile`). Pas de déclencheur en base ni de changement de la fonction Edge `create_employee` : un nom modifié directement en SQL n'est pas reformaté. **Données corrigées le 2026-12-10 par SQL (accord du propriétaire) :** `profiles.full_name` de deux employés, copies de nom du journal d'audit (`target_name`), du journal d'activité (`user_name`) et de `britton_overtime.employee_name` (`name_key` intact) ; l'onglet Data du Google Sheet par remplacement de cellule entière. Non touchés : `foreman_reports.audited_name` (texte libre) et le compte de test du développeur. Aucune migration. Test : `person-name.test.js`.
 
 ## V2.4.381 — 2026-12-09
 
@@ -1424,7 +1435,7 @@ regrossissent pas. Aucune migration, aucune fonction Edge.
 
 ## V2.4.301 — 2026-11-21
 
-**En clair.** **Importer Britton reconnaît ton vrai fichier** : la colonne de date de ton fichier s'appelle **« Date installation »** et l'import ne connaissait que « Date » : corrigé. Si des colonnes sont introuvables, le message dit lesquelles. Vérifié avec ton tableau du 19-20 novembre : 38 lignes lues ; la ligne dont la **date d'installation est vide** (11/16, Vanessa) est ignorée et listée, jamais devinée. Dans Drive, un Google Sheets doit être **téléchargé en .xlsx ou .csv** avant l'import. Rien à appliquer dans la base.
+**En clair.** **Importer Britton reconnaît ton vrai fichier** : la colonne de date de ton fichier s'appelle **« Date installation »** et l'import ne connaissait que « Date » : corrigé. Si des colonnes sont introuvables, le message dit lesquelles. Vérifié avec ton tableau du 19-20 novembre : 38 lignes lues ; la ligne dont la **date d'installation est vide** (16 novembre) est ignorée et listée, jamais devinée. Dans Drive, un Google Sheets doit être **téléchargé en .xlsx ou .csv** avant l'import. Rien à appliquer dans la base.
 
 **Summary.** **Britton import: the real titles are recognised.** The work-date column of the real file is « Date installation » (the import only knew « Date »): it now accepts « Date » and « Date … » (not « Date de fin »). When the columns are not found, the message now lists which ones are missing. Checked against the real 19-20 November table: header found, 38 lines read, the line without an installation date listed as skipped.
 
@@ -1630,7 +1641,7 @@ regrossissent pas. Aucune migration, aucune fonction Edge.
 
 ## V2.4.276 — 2026-11-17
 
-**En clair.** **onglet « OCR »** : dans **À traiter**, à côté de « À approuver » et « Justificatifs », un nouvel onglet **OCR** montre un **tableau** : une ligne par capture de preuve de temps supp., avec la date, l'employé, l'OT de la fiche, ce que le lecteur a **lu** sur la capture (OT, minutes chez le client, minutes de retour) à côté de ce que la fiche **attend**, un résultat (conforme / écart / illisible / pas lue) et un bouton « œil » pour voir la capture. Les écarts sont en rouge ; on peut filtrer (à vérifier, conformes, anciennes) et chercher un employé, un OT ou une date. Rien ne se modifie à partir de cet onglet. **À confirmer avec Karine :** « minutes chez le client » = les minutes de cet OT au-delà de 8 h (retour exclu) ; si ce n'est pas ça, les « attendus » seront faux. Aucune migration.
+**En clair.** **onglet « OCR »** : dans **À traiter**, à côté de « À approuver » et « Justificatifs », un nouvel onglet **OCR** montre un **tableau** : une ligne par capture de preuve de temps supp., avec la date, l'employé, l'OT de la fiche, ce que le lecteur a **lu** sur la capture (OT, minutes chez le client, minutes de retour) à côté de ce que la fiche **attend**, un résultat (conforme / écart / illisible / pas lue) et un bouton « œil » pour voir la capture. Les écarts sont en rouge ; on peut filtrer (à vérifier, conformes, anciennes) et chercher un employé, un OT ou une date. Rien ne se modifie à partir de cet onglet. **À confirmer avec la propriétaire :** « minutes chez le client » = les minutes de cet OT au-delà de 8 h (retour exclu) ; si ce n'est pas ça, les « attendus » seront faux. Aucune migration.
 
 **Summary.** **« OCR » tab in À traiter.** Next to « À approuver » and « Justificatifs », a new **OCR** tab lists every overtime proof screenshot as one table line: date, employee, the work order's OT, and what the reader found (OT, minutes at the client, return minutes) next to what the work order expects, with a result (matching / difference / unreadable / not read) and a button to see the screenshot. Differences are in red; filter by state and search by employee, OT or date. Read only: nothing here changes a work order. Expected values are now worked out **per work order** (each proof stays on its own work order). No migration.
 
@@ -2289,7 +2300,7 @@ lu par le moteur (§6.1 D) : en attendant, l'option + ce seuil sont toute la rè
 
 **Summary.** **Pre-made work orders** (migration 0124). Under the OT field of the time entry (and of the manager's manual
   timesheet), a drop-down « Ou choisir un OT prédéfini… » lists the entries that come back every day: PAUSE SÉCURITÉ,
-  FORMATION HILO EMBAUCHE, FORMATION BRITTON, FORMATION HQ, OK KARINE. Picking one writes its label as the OT (plain text, like a
+  FORMATION HILO EMBAUCHE, FORMATION BRITTON, FORMATION HQ, OK BUREAU. Picking one writes its label as the OT (plain text, like a
   typed one); a real OT number is typed as before. The list is kept in Gestion › Configuration › OT prédéfinis (add, rename,
   reorder, hide, remove; manager / owner only) and everybody signed in reads it. It is saved on the phone and falls back to
   the five labels when it cannot be read. A label may not be a number of 4 digits or more (the « OT déjà utilisé » check

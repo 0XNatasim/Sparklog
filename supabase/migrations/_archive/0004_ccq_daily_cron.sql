@@ -20,7 +20,7 @@ select cron.schedule(
   '0 9 * * *',
   $cron$
   select net.http_post(
-    url     := 'https://sqpsjmyycxxwfstmpgom.supabase.co/functions/v1/ccq_rates_daily_sync',
+    url     := 'https://REFERENCE-DU-PROJET.supabase.co/functions/v1/ccq_rates_daily_sync',
     headers := jsonb_build_object(
       'Content-Type',  'application/json',
       'Authorization', 'Bearer YOUR_SERVICE_ROLE_KEY'

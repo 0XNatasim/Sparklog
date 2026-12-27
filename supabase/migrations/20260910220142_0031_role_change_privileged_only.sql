@@ -2,8 +2,8 @@
 --
 -- The role picker is a boss/dev-only control in the UI (EmployeesPanel). This guard
 -- makes that privilege real instead of cosmetic: a plain manager — or an admin, which
--- is manager-tier — cannot change anyone's role through a direct API call; only Karine
--- (owner) and Simon (dev) can, exactly the two accounts is_privileged() covers.
+-- is manager-tier — cannot change anyone's role through a direct API call; only the owner
+-- (owner) and developer account can, exactly the two accounts is_privileged() covers.
 --
 -- The service role is unaffected: it runs with auth.uid() = null (handle_new_user
 -- seeding a new profile, edge functions, the Supabase SQL/table editor), so role can

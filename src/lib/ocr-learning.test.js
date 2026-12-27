@@ -22,7 +22,7 @@ describe("reading cases replayed offline", () => {
 
 describe("radioTrace keeps only what the reading needs", () => {
   const raw = [
-    { text: "Jean Tremblay", top: 10, height: 20 },
+    { text: "Jean Exemple", top: 10, height: 20 },
     { text: "OT-270185", top: 60, height: 20 },
     { text: "2. Durée réelle du temps supplémentaire (Minutes)", top: 100, height: 30 },
     { text: "60 minutes = 1h, 75 minutes = 1h15", top: 140, height: 20 },
@@ -35,7 +35,7 @@ describe("radioTrace keeps only what the reading needs", () => {
     const texts = trace.lines.map((line) => line.text);
     expect(texts).toHaveLength(5); // heading, hint, two choices, and the word « commentaire » alone (not the rest of that line)
     expect(texts).toContain("commentaire");
-    expect(texts.join("|")).not.toMatch(/Tremblay|270185|personnel|écrit par/);
+    expect(texts.join("|")).not.toMatch(/Exemple|270185|personnel|écrit par/);
     expect(trace.circles).toEqual([[50, 261, null, 20]]);
   });
   it("replays to the same answer as the live reading", () => {

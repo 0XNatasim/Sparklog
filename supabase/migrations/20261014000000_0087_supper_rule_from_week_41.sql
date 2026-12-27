@@ -21,7 +21,7 @@ update public.payroll_rules
 
 update public.payroll_rules
    set effective_from = date '2026-09-27',
-       source_document = 'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-13 (revised; applies from CCQ week 41, 2026-09-27); convention collective ICI 2025-2029, art. 20.07 3) c) i.'
+       source_document = 'Interim authority decision (propriétaire du produit), 2026-10-13 (revised; applies from CCQ week 41, 2026-09-27); convention collective ICI 2025-2029, art. 20.07 3) c) i.'
  where rule_code = 'SUPPER' and version = 3;
 
 select public.reconcile_overtime_meal(d.user_id, d.job_date)

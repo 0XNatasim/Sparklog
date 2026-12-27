@@ -56,11 +56,11 @@ describe("requestState", () => {
 describe("monthEndZipNames", () => {
   it("puts each picture in the day's folder, numbered per person, accents and symbols cleaned", () => {
     const names = monthEndZipNames([
-      { date: "2026-11-30", person: "Émilie Tremblay" },
-      { date: "2026-11-30", person: "Émilie Tremblay" },
+      { date: "2026-11-30", person: "Émilie Exemple" },
+      { date: "2026-11-30", person: "Émilie Exemple" },
       { date: "2026-11-30", person: "../../etc" },
     ]);
-    expect(names).toEqual(["2026-11-30/Emilie-Tremblay_1.jpg", "2026-11-30/Emilie-Tremblay_2.jpg", "2026-11-30/etc_1.jpg"]);
+    expect(names).toEqual(["2026-11-30/Emilie-Exemple_1.jpg", "2026-11-30/Emilie-Exemple_2.jpg", "2026-11-30/etc_1.jpg"]);
     expect(names.some((name) => name.includes(".."))).toBe(false);
   });
 });

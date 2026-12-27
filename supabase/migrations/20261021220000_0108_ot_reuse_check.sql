@@ -5,7 +5,7 @@
 -- (À traiter, Feuilles de temps) ask, for the submitted jobs they show, which OTHER jobs carry the same
 -- OT number, any employee, any date, any status, and flag them before approval.
 -- Only real OT numbers count (4 digits or more, spaces trimmed): free text such as
--- « FORMATION SECOURISME » or « OK KARINE » repeats normally and is ignored.
+-- « FORMATION SECOURISME » or « OK BUREAU » repeats normally and is ignored.
 
 create or replace function public.normalized_ot(p_ot text)
 returns text language sql immutable set search_path to '' as $$

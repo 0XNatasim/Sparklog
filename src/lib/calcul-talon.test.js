@@ -59,7 +59,7 @@ describe("buildCalculTalon — talon gardé depuis Calcul (S40)", () => {
   });
 });
 
-describe("buildCalculTalon — paie fixe (talon D0038-0002, Personne Alpha)", () => {
+describe("buildCalculTalon — paie fixe", () => {
   it("prints one « Régulier à taux horaire » line and only the Sommaire lines of the real stub", async () => {
     const { computeEmployeeWeekTalon } = await import("@/payroll/employee-week");
     const { buildClosing } = await import("./payroll-closing");

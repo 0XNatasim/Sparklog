@@ -23,7 +23,7 @@ export function weekStartSundayD(date) {
 // decision 2026-12-20): the week is paid the Thursday after its Saturday (+5 days, payDateFor) and week 1 is the
 // one paid on the FIRST THURSDAY of the year. Work week 2026-12-27 → 2027-01-02 is paid 2027-01-07: week 1 of 2027;
 // work week 2026-12-20 → 12-26 is paid 2026-12-31: week 53 of 2026 (2026 has 53 Thursdays).
-// Same numbers as before for every week of 2026 (D0033-0007: 2026-08-30 → 09-05 is week 37).
+// Same numbers as before for every week of 2026 (REF-A: 2026-08-30 → 09-05 is week 37).
 function firstThursdayOf(year) {
   const jan1 = dayjs(new Date(year, 0, 1));
   return jan1.add((4 - jan1.day() + 7) % 7, "day");

@@ -136,7 +136,7 @@ function ReminderChip({ note, state, compact = false }) {
   );
 }
 
-// Who wrote / finished a shared note: « Karine » for someone else, « toi » for me.
+// Who wrote / finished a shared note: « Exemple » for someone else, « toi » for me.
 function PersonName({ id, me, names }) {
   const t = useT();
   if (id === me) return t("notes.you");

@@ -20,7 +20,7 @@ const base = { type_confirmed: true, is_paused: false, departure_status: null, a
 const PROFILES = [
   { ...base, id: "zelie", role: "employee", full_name: "Zélie Exemple", email: "zelie@test.ca", apprentice_level: "compagnon", wage_schedule: "C3", hourly_rate: 40, start_date: "2026-04-05" },
   { ...base, id: "bob", role: "employee", full_name: "Bob Ancien", is_paused: true, departure_status: "depart" },
-  { ...base, id: "owner-1", role: "owner", full_name: "Karine Propriétaire" },
+  { ...base, id: "owner-1", role: "owner", full_name: "Personne Propriétaire" },
   { ...base, id: "alex", role: "employee", full_name: "Alex Nouveau", is_paused: true, type_confirmed: false },
   { ...base, id: "nora", role: "employee", full_name: "Nora Bientôt", start_date: "2026-11-02" },
   { ...base, id: "office", role: "admin", full_name: "Annie Bureau" },
@@ -65,7 +65,7 @@ describe("EmployeesPanel", () => {
   it("lists owner, office, then crew: new sign-ups, people waiting to start, active, then inactive", async () => {
     setup();
     await screen.findByText("Zélie Exemple");
-    expect(cardNames()).toEqual(["Karine Propriétaire", "Annie Bureau", "Alex Nouveau", "Nora Bientôt", "Zélie Exemple", "Bob Ancien"]);
+    expect(cardNames()).toEqual(["Personne Propriétaire", "Annie Bureau", "Alex Nouveau", "Nora Bientôt", "Zélie Exemple", "Bob Ancien"]);
     expect(screen.getByText(fr("employees.status.pending"))).toBeTruthy();
     expect(screen.getByText(fr("employees.status.depart"))).toBeTruthy();
   });
@@ -177,7 +177,7 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
     setup({ tabbed: true, onlyId: "zelie" });
     await screen.findByText("Zélie Exemple");
     expect(screen.queryByText("Bob Ancien")).toBeNull();
-    expect(screen.queryByText("Karine Propriétaire")).toBeNull();
+    expect(screen.queryByText("Personne Propriétaire")).toBeNull();
     expect(screen.queryByPlaceholderText(fr("employees.search"))).toBeNull();
     expect(screen.getAllByRole("tab").length).toBeGreaterThan(0); // the card is open: its tabs are there
   });
@@ -198,7 +198,7 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
     expect(cardNames()).toEqual(["Zélie Exemple"]);
     fireEvent.change(search, { target: { value: "5550101" } });
     expect(cardNames()).toEqual(["Zélie Exemple"]);
-    fireEvent.change(search, { target: { value: "personne" } });
+    fireEvent.change(search, { target: { value: "introuvable" } });
     expect(screen.getByText(fr("employees.noMatch"))).toBeTruthy();
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: fr("employees.filter.leaders") }));
@@ -262,7 +262,7 @@ describe("EmployeesPanel (V3, one card with tabs)", () => {
   it("keeps role, pause and two-factor state in the Accès tab", async () => {
     setup({ tabbed: true });
     await screen.findByText("Zélie Exemple");
-    const card = await openCard("Karine Propriétaire");
+    const card = await openCard("Personne Propriétaire");
     await openTab(card, "access");
     expect(within(card).getByText(fr("employees.roleLabel"))).toBeTruthy();
     expect(within(card).getByText(fr("employees.pauseAccount"))).toBeTruthy();

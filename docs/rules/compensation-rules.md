@@ -1,6 +1,6 @@
 # Compensation rules (approved — interim authority)
 
-- **Source of values:** interim CCQ/payroll authority `simon1984bjeux@gmail.com`,
+- **Source of values:** interim CCQ/payroll authority propriétaire du produit,
   confirmed 2026-09-04. **CCQ primary-source citation still pending** — a qualified
   specialist should review these against the collective-agreement text before any
   output is treated as finalized payroll (per ADR 0001).
@@ -187,7 +187,7 @@ Sources, filed in `sources/`:
 
 ## TEAM_LEADER_PREMIUM — premium application (owner decisions 2026-10-13)
 Two separate per-employee premiums ($/h, Règles de temps › Chef d'équipe):
-- **Non-CCQ premium** (`team_leader_premium`, e.g. 4,06 $/h on stub D0033-0007): paid on
+- **Non-CCQ premium** (`team_leader_premium`, e.g. 4,06 $/h on stub REF-A): paid on
   regular hours at the flat rate (« Régulier à taux horaire »); **outside** the 13 % indemnity
   and the CCQ prélèvement, as Messier's stubs print it.
 - **CCQ team-leader premium** (`team_leader_premium_ccq`, convention 22.03, V2.4.103): paid
@@ -200,11 +200,8 @@ Two separate per-employee premiums ($/h, Règles de temps › Chef d'équipe):
   Départ→Fin entries (owner confirmation 2026-10-13); nothing to deduct in the app.
 
 ## FIXED_WEEKLY_PAY — owner's fixed pay and EI exclusion (owner decision 2026-10-15, V2.4.132)
-The owner (Karine Messier, Présidente) is paid the same pay every week without entering jobs.
-Reference stub **D0038-0002** (week 2026-10-04 → 2026-10-10): « Régulier à taux horaire »
-40,00 h × 51,0000 = 2 040,00 $; federal tax 234,91, Québec tax 275,28, RRQ 124,28, RQAP 8,77,
-**no AE**; net 1 396,76 $; record-only « Vacances » 81,60 (4 % of the line). Reproduced to the
-cent by `src/payroll/employee-week.test.js`.
+A person on fixed pay is paid the same pay every week without entering jobs.
+One « Régulier à taux horaire » line, no AE, record-only « Vacances » (4 % of the line). Checked to the cent by `src/payroll/employee-week.test.js`.
 - Per employee, Paramètres › Paie (`employee_tax_profiles`, migration 0091): `fixed_weekly_hours`
   and `fixed_pay_start`. Every CCQ week from the week holding the start date pays those hours at
   `profiles.hourly_rate` on one « Régulier à taux horaire » line, whatever the jobs (the jobs' km

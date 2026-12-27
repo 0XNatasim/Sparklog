@@ -87,8 +87,8 @@ insert into public.payroll_rules
 select
   'SUPPER', 'Supper / meal eligibility', 'C', '220', 'standard_8h',
   date '2026-10-13', null,
-  'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-13 (revised); convention collective ICI 2025-2029, art. 20.07 3) c) i.',
+  'Interim authority decision (propriétaire du produit), 2026-10-13 (revised); convention collective ICI 2025-2029, art. 20.07 3) c) i.',
   '{"min_overtime_minutes":135,"min_daily_work_minutes":615,"overtime_rates_counted":["1.5x","2x"],"return_time_counts":false,"weekdays_only":true,"weekend_worked":false}'::jsonb,
   '[{"input":"weekday, 10 h 15 of work without return (2 h 15 of overtime, 1.5x or 2x)","expected":"supper eligible"},{"input":"weekday, 10 h 14 of work without return","expected":"not eligible"},{"input":"weekday, 9 h of work + 1 h 30 of return","expected":"not eligible (return never counts)"},{"input":"weekend","expected":"not applicable - no weekend work"}]'::jsonb,
-  '[]'::jsonb, 3, 'approved', 'simon1984bjeux@gmail.com (interim authority)', now()
+  '[]'::jsonb, 3, 'approved', 'propriétaire du produit (interim authority)', now()
 where not exists (select 1 from public.payroll_rules where rule_code = 'SUPPER' and version = 3);
