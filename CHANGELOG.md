@@ -11,6 +11,20 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.473 — 2026-12-27
+
+**En clair.** **Une recherche à gauche de la cloche.** Dans Gestion, une barre « Rechercher… » (une loupe sur le téléphone), ou Ctrl + K
+au clavier. On y tape ce qu'on cherche : une **fonction** (« absences », « talons », « vacances »), un **employé** (nom, numéro ou téléphone),
+une **job** (numéro d'OT, « 12 décembre », « un nom + 12 décembre »), une note, un contact, un formulaire, un entrepôt ou une règle de paie.
+Choisir un employé montre tout sur lui : sa fiche, ses feuilles de temps, sa semaine, son historique, ses talons, ses conditions de paie et
+ses 6 dernières jobs. « Un nom + talon » ouvre directement ses talons. Un administrateur de bureau ne trouve que ce que son accès lui permet. Rien à faire.
+
+**Technique.** `src/lib/global-search.js` (pages tirées de `manager-nav.js` avec les mêmes règles d'accès, mots-clés, dates, cibles) et
+`src/components/GlobalSearch.jsx` (boîte de dialogue, clavier, `useLatestRequest`), dans `ManagerLayout` et, à partir de la tablette, `AppShell`
+(chargée à la demande, jamais envoyée aux employés). Lectures sous RLS, plafonnées dans `query-budgets.js` ; ni NAS ni montant de paie n'est lu. `?emp=` ouvre
+la fiche d'un employé (Équipe › Employés) et filtre Talons ; `?q=` préremplit Règles de paie. Une page déjà ouverte est remontée
+quand un résultat s'y ouvre (elle lit l'URL au montage). Tests : `global-search.test.js`, `GlobalSearch.test.jsx`. Aucune migration, aucune fonction Edge.
+
 ## V2.4.472 — 2026-12-27
 
 **En clair.** **Taux de la CCQ du 27 décembre vérifiés.** La retraite et l'avantage imposable suivaient déjà la CCQ sur les talons.
