@@ -13,7 +13,7 @@ const talon = {
     { key: "hoursYtd", description: "Heures", periode: 20, cumulatif: 20 },
   ],
 };
-const employer = stubEmployerFromSettings({ stub_address: "1, rue Exemple,\nVille, Québec A1A 1A1\n\nCanada", stub_phone: "555 555-5555", rbq_number: "0000-0000-00" });
+const employer = stubEmployerFromSettings({ stub_address: "1, rue Exemple,\nVille, Québec A1A 1A1\n\nCanada", stub_phone: "514 555-0100", rbq_number: "0000-0000-00" });
 
 describe("talon in the employer's layout", () => {
   it("prints the cheque date the way the employer does", () => {
@@ -27,7 +27,7 @@ describe("talon in the employer's layout", () => {
     expect(html.match(/class="stub"/g)).toHaveLength(2);
     expect(html).toContain("NON-NÉGOCIABLE DOLLARS");
     expect(html).toContain("7-janv-2027");
-    expect(html).toContain("1, rue Exemple,<br>Ville, Québec A1A 1A1<br>Canada<br>Tél.: 555 555-5555");
+    expect(html).toContain("1, rue Exemple,<br>Ville, Québec A1A 1A1<br>Canada<br>Tél.: 514 555-0100");
     expect(html.match(/D0001-0003/g).length).toBeGreaterThanOrEqual(5);
     expect(html).not.toContain("Aperçu");
   });

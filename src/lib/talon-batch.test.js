@@ -6,8 +6,8 @@ const employees = [
   { id: "erika", full_name: "Erika Exemple", employee_number: "12" },
   { id: "pascal", full_name: "Pascal Exemple", employee_number: "14" },
   { id: "jc", full_name: "Jean-Claude Exemple", employee_number: "" },
-  { id: "steeve-d", full_name: "Sacha Dumont" },
-  { id: "steeve-s", full_name: "Sacha Simon" },
+  { id: "sacha-d", full_name: "Sacha Dumont" },
+  { id: "sacha-s", full_name: "Sacha Samson" },
 ];
 
 describe("matchStubEmployee", () => {
@@ -21,7 +21,7 @@ describe("matchStubEmployee", () => {
   });
 
   it("never guesses between two people with the same first name", () => {
-    expect(matchStubEmployee({ name: "Sacha D" }, employees)).toEqual({ userId: "steeve-d", how: "name" });
+    expect(matchStubEmployee({ name: "Sacha D" }, employees)).toEqual({ userId: "sacha-d", how: "name" });
     expect(matchStubEmployee({ name: "Sacha" }, employees).userId).toBe("");
   });
 

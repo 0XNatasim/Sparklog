@@ -215,7 +215,7 @@ export function otReuseAnomalies(rows, jobs) {
   }));
 }
 
-// « Patrick D. · 19 oct. (soumis) ; … » for the anomaly line; at most `max` other jobs, then « +N ».
+// « Personne E. · 19 oct. (soumis) ; … » for the anomaly line; at most `max` other jobs, then « +N ».
 export function otReuseOthersText(others, { t, formatDate, max = 3 }) {
   const list = (others || []).slice(0, max).map((o) => `${o.name || "?"} · ${formatDate(o.date)} (${t(`status.${o.status}`)})`);
   if ((others || []).length > max) list.push(`+${others.length - max}`);

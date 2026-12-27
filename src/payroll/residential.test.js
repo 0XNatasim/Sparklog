@@ -1,4 +1,4 @@
-// Règles du résidentiel (étape 5, V2.4.465) : convention 2025-2029, art. 18.02, 18.05 3), 19.02, 22.08.
+// Règles du résidentiel (étape 5, V2.4.467) : convention 2025-2029, art. 18.02, 18.05 3), 19.02, 22.08.
 // Personnes inventées ; taux = relevés publics de la CCQ du 2026-12-11 (C3 50,79 ; R 47,85 ; R1 50,20).
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

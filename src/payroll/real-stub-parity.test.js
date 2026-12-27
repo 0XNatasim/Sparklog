@@ -23,7 +23,7 @@ describe("« Vacances » record line: 4 % of every « Régulier à taux horaire 
     expect(hourlyLinesVacation({ baseOnlyHours: 40, baseRate: 50.79, fixedPremium: 4.06, fixedPay: true })).toBe(87.76);
     // Calcul keeps the premium in pay.premium on a fixed week (its regular hours are 0).
     expect(hourlyLinesVacation({ baseOnlyHours: 40, baseRate: 50.79, premium: 4.06, fixedPay: true })).toBe(87.76);
-    // The owner's fixed pay has no premium (stub D0038-0002: 40 × 51 → 81,60).
+    // The owner's fixed pay has no premium.
     expect(hourlyLinesVacation({ baseOnlyHours: 40, baseRate: 51, fixedPay: true })).toBe(81.6);
   });
 });

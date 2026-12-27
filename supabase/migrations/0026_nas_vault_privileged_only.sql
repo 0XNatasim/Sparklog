@@ -4,8 +4,8 @@
 create or replace function public.is_privileged()
 returns boolean language sql stable security definer set search_path to 'public' as $fn$
   select auth.uid() in (
-    '38034202-cd04-4666-b7d0-3c24ae906afd'::uuid,  -- Karine (owner)
-    '5f834c60-532d-4c17-b77e-df257c5b66b3'::uuid   -- Simon (dev)
+    '38034202-cd04-4666-b7d0-3c24ae906afd'::uuid,  -- owner account
+    '5f834c60-532d-4c17-b77e-df257c5b66b3'::uuid   -- developer account
   );
 $fn$;
 revoke all on function public.is_privileged() from public, anon;

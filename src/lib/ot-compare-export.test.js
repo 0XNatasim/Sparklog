@@ -97,8 +97,8 @@ describe("row colours", () => {
 
 describe("what the row shows: the Britton line's day and name", () => {
   it("writes the day and the name of the Britton line when the row has one, else the sheet's", () => {
-    const withLine = comparisonTable([entry({ verdict: "brittonGap", job: { id: "j1" }, day: "2026-11-20", shownName: "Alexandre Brouillard", ots: { britton: "OT-231731", form: "", sparklog: "OT-231731" }, jobDate: "2026-11-19" })], t).rows[0];
-    expect(withLine.slice(0, 5)).toEqual(["2026-11-20", { v: "Alexandre Brouillard", style: "green" }, { v: "OT-231731", style: "green" }, "", { v: "OT-231731", style: "green" }]);
+    const withLine = comparisonTable([entry({ verdict: "brittonGap", job: { id: "j1" }, day: "2026-11-20", shownName: "Personne Omega", ots: { britton: "OT-231731", form: "", sparklog: "OT-231731" }, jobDate: "2026-11-19" })], t).rows[0];
+    expect(withLine.slice(0, 5)).toEqual(["2026-11-20", { v: "Personne Omega", style: "green" }, { v: "OT-231731", style: "green" }, "", { v: "OT-231731", style: "green" }]);
     expect(comparisonFileName([{ day: "2026-11-20", jobDate: "2026-11-19" }])).toBe("comparaison temps supp 2026-11-20.xlsx");
   });
 });

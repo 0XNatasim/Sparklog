@@ -15,9 +15,9 @@ insert into public.payroll_rules
 select
   'DAY_ROUNDING', 'Day rounding to 15 minutes with a carried counter', 'C', '220', 'standard_8h',
   date '2026-09-27', null,
-  'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-14. Messier practice: days rounded to 15 minutes on the pay stub.',
+  'Interim authority decision (propriétaire du produit), 2026-10-14. Messier practice: days rounded to 15 minutes on the pay stub.',
   '{"step_minutes":15,"round":"nearest (7 down, 8 up)","counter":"per employee, carried day to day, never reset","worked":"Depart-Fin spans, return included, unpaid first trip removed","adjusted_minutes":"return time first when the day has some, else the end of the day''s work (overtime past 8 h)"}'::jsonb,
   '[{"input":"Monday 8h07, counter 0","expected":"paid 8h00, counter -7"},{"input":"Tuesday 7h53, counter -7","expected":"paid 8h00, counter 0"},{"input":"8h08, counter 0","expected":"paid 8h15, counter +7"}]'::jsonb,
   '[{"case":"overtime-proof and supper thresholds, anomalies","treatment":"real minutes, not rounded"}]'::jsonb,
-  1, 'approved', 'simon1984bjeux@gmail.com (interim authority)', now()
+  1, 'approved', 'propriétaire du produit (interim authority)', now()
 where not exists (select 1 from public.payroll_rules where rule_code = 'DAY_ROUNDING' and version = 1);

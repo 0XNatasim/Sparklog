@@ -1,6 +1,6 @@
 // Capital letter on each part of a person's name, applied when a name is typed (new employee, sign-up).
-// A word typed all in lowercase or all in capitals is rewritten ("alex simard" → "Alex Simard", "DUPONT" → "Dupont");
-// a word that already mixes cases is kept ("McGraw"). After a hyphen or an apostrophe the next letter is a capital
+// A word typed all in lowercase or all in capitals is rewritten ("alex modele" → "Alex Modele", "DUPONT" → "Dupont");
+// a word that already mixes cases is kept ("McModele"). After a hyphen or an apostrophe the next letter is a capital
 // ("Jean-Marc", "O'Brien"). The particles de, des, du, d', la, le stay in lowercase except as the first word.
 const PARTICLES = new Set(["de", "des", "du", "d", "la", "le", "van", "von"]);
 

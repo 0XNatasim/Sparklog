@@ -5,7 +5,7 @@ const FORM = (ot, client, back) => `
 automatiquement vos détails, tels que le nom et l'adresse de courriel, sauf si vous le fournissez vous-même.
 * Obligatoire
 1. Prénom Nom
-Pascal
+Exemple
 2. Entreprise *
 Messier Connexion
 3. Numéro du OT-XXXXXX *

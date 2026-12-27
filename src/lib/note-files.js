@@ -140,7 +140,7 @@ export const noteDays = (files) => [...new Set((files || []).map((file) => file.
 // The pictures of one day (`from` = `to`) or one week.
 export const selectNotePictures = (files, { from, to }) => (files || []).filter((file) => (!from || file.date >= from) && (!to || file.date <= to));
 
-// Names inside the ZIP: « 2026-11-26_Karine_OT 270825_1.jpg » (date first so a folder sorts by day).
+// Names inside the ZIP: « 2026-11-26_Exemple_OT 270825_1.jpg » (date first so a folder sorts by day).
 export function noteZipNames(files) {
   const used = new Map();
   return (files || []).map((file) => {

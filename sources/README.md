@@ -13,7 +13,7 @@ cumulatif, un relevé de masse salariale ni rien qui contienne un NAS, un nom ou
 | `TP-1015.G(2026-01).pdf` | Revenu Québec — guide de l'employeur | FSS, FDRCMO, CNT, versements |
 | `t4127-01-27f.pdf` | ARC — T4127, **janvier 2027** | facteur K2 / K2Q (crédits AE, RRQ, RQAP au maximum annuel, p. 10 et 14), F5Q (p. 12), chiffres 2027 (MGAP 76 700 $, RRQ, AE, RQAP, tableau 8.1) |
 | `ccq-industry-calendar-2026.pdf` / `.md` | CCQ — calendrier de l'industrie 2026 | fériés et congés de la construction |
-| `formation-hilo-field-2024-08-20.pdf` / `.md`, `explications-des-defis-hilo.pdf` | documents tiers (Hilo) | formation des installateurs (pas une règle de paie) |
+| `formation-hilo-field-2024-08-20.md`, `explications-des-defis-hilo.pdf` | documents tiers (Hilo) | formation des installateurs (pas une règle de paie) |
 
 
 Suite (anciennement dans `tests/`, déplacés ici en V2.4.368) :

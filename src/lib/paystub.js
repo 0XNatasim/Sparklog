@@ -131,7 +131,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
 
   const line = (label, per, cum, group, opts = {}) => ({ label, per, cum, group, ...opts });
   // Record-only « Vacances » line (4 % of the « Régulier à taux horaire » lines), shown for fixed pay
-  // as on stub D0038-0002.
+  // as on stub REF-B.
   const vacationRecord = pay.fixedPay ? hourlyLinesVacation(pay) : 0;
   const allLines = [
     line("Salaire régulier", cash, n(ytd.regularEarnings) + cash, "gain"),

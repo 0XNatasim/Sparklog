@@ -356,7 +356,7 @@ describe("firstTripUnpaid — a first job of 65 km or more keeps its first trip"
     expect(dayFirstTripUnpaidMinutes([first(70)])).toBe(0);
   });
 
-  it("pays a whole week like the owner expects: Guillaume's Tuesday (67 minutes, 78 km) is no longer lost", () => {
+  it("pays a whole week like the owner expects: a Tuesday (67 minutes, 78 km) is no longer lost", () => {
     let n = 0;
     const j = (job_date, depart, arrivee, fin, km = 5) => ({ id: `j${String(++n).padStart(2, "0")}`, job_date, depart, arrivee, fin, km_total: km, km_aller: km, km_retour: 0, return_time_minutes: 0 });
     const week = [

@@ -15,8 +15,8 @@ const migrationSql = readFileSync(fileURLToPath(new URL(
 describe("safeUrl", () => {
   it("allows only http(s), tel and mailto", () => {
     expect(safeUrl(" https://example.com/a?b=1 ")).toBe("https://example.com/a?b=1");
-    expect(safeUrl("tel:+15145551234")).toBe("tel:+15145551234");
-    expect(safeUrl("mailto:a@b.ca")).toBe("mailto:a@b.ca");
+    expect(safeUrl("tel:+15145550110")).toBe("tel:+15145550110");
+    expect(safeUrl("mailto:a@test.ca")).toBe("mailto:a@test.ca");
   });
   it.each(["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>", "//evil.com", "ftp://x.y", "https://a b.com", "", null, undefined])(
     "rejects %s", (value) => expect(safeUrl(value)).toBeNull()
@@ -40,13 +40,13 @@ describe("sanitizeBlocks / validateReference", () => {
     const blocks = sanitizeBlocks([
       { type: "heading", text: "  Titre " }, { type: "text", text: "   " }, { type: "script", text: "x" },
       { type: "link", label: "", url: "javascript:alert(1)" }, { type: "link", label: "", url: "https://a.ca" },
-      { type: "contact", name: "", phone: "", email: "" }, { type: "contact", name: "Ann", phone: "514-555-1234", evil: 1 },
+      { type: "contact", name: "", phone: "", email: "" }, { type: "contact", name: "Ann", phone: "514-555-0110", evil: 1 },
       { type: "callout", tone: "bogus", text: "ok" },
     ]);
     expect(blocks).toEqual([
       { type: "heading", text: "Titre" },
       { type: "link", label: "https://a.ca", url: "https://a.ca" },
-      { type: "contact", name: "Ann", role: "", phone: "514-555-1234", email: "", note: "" },
+      { type: "contact", name: "Ann", role: "", phone: "514-555-0110", email: "", note: "" },
       { type: "callout", tone: "info", text: "ok" },
     ]);
   });
@@ -66,8 +66,8 @@ describe("sanitizeBlocks / validateReference", () => {
 
 describe("helpers", () => {
   it("formats phone links", () => {
-    expect(phoneHref("438-289-4456")).toBe("tel:+14382894456");
-    expect(phoneHref("1 438 289 4456")).toBe("tel:+14382894456");
+    expect(phoneHref("438-555-0106")).toBe("tel:+14385550106");
+    expect(phoneHref("1 438 555 0106")).toBe("tel:+14385550106");
     expect(phoneHref("")).toBeNull();
   });
   it("opens a single-link reference directly", () => {
@@ -90,7 +90,7 @@ describe("managed forms", () => {
     expect(validateManagedForm({ name_en: "Absence", url: "http://x.ca" })).toEqual([]);
     expect(validateManagedForm({ name_fr: " ", name_en: "", url: "https://x.ca" })).toEqual(["name"]);
     expect(validateManagedForm({ name_fr: "A", url: "javascript:1" })).toEqual(["url"]);
-    expect(isHttpUrl("mailto:a@b.ca")).toBe(false);
+    expect(isHttpUrl("mailto:a@test.ca")).toBe(false);
   });
   it("normalizes the row to write", () => {
     expect(buildFormRow({ name_fr: " A ", name_en: "", url: " https://x.ca ", employee_specific: 1 }))

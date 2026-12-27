@@ -10,7 +10,7 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
-- [ ] **Résidentiel (V2.4.465)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne
+- [ ] **Résidentiel (V2.4.467)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne
   s'enregistre pas et le souper d'une fiche résidentielle reste à 30 $. Rien ne change pour les fiches normales.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.
 - [ ] **Migration 0189 — comptes de dépenses** (V2.4.455) : à appliquer dans le SQL Editor **avant de publier le code** (sinon « Comptabiliser » échoue). Ensuite, coche « Compte de dépenses » dans la fiche des employés qui en ont besoin.
@@ -86,7 +86,7 @@ d'avril.
 
 À savoir sur le cumul de l'année (fait le 2026-10-16, à partir du « Cumulatif des employés » de Dynacom jusqu'à la
 semaine 42) :
-- Karine : paie fixe 40 h × 51 $ par semaine depuis le 4 octobre, **exclue de l'AE** (si tu veux son coût
+- Paie fixe de la propriétaire : active depuis le 4 octobre, **exclue de l'AE** (si tu veux son coût
   d'avril à septembre dans les rapports, change « Paie fixe depuis le » pour le 2026-04-05).
 - **Exclu du RRQ** (case de la fiche de l'employé › onglet Impôts) : cochée pour l'employé à qui Dynacom ne
   retient aucun RRQ. À cocher aussi pour tout autre employé qui a cessé de cotiser (garder la preuve au dossier).
@@ -133,7 +133,7 @@ Claude peut les faire quand tu veux. Ça ne bloque pas la paie.
   - **Ménage de l'écran** : le code de l'ancienne V2 qui reste caché derrière des options (fiche employé, feuilles de
     temps, déblocage, paramètres, rapport CCQ), 2 vieux écrans jamais affichés (annonces, soupers) et 2 paquets
     inutilisés. App plus légère, moins de risques d'erreur.
-  - **Notification sur le téléphone** quand Karine répond à une note partagée ou quand un rappel arrive (aujourd'hui :
+  - **Notification sur le téléphone** quand la gestion répond à une note partagée ou quand un rappel arrive (aujourd'hui :
     dans l'app seulement).
   - **Deux gestionnaires approuvent la même fiche en même temps** : prévenir le second que la fiche a changé depuis
     qu'il l'a ouverte.

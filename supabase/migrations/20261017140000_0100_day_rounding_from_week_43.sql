@@ -9,5 +9,5 @@
 
 update public.payroll_rules
    set effective_from = date '2026-10-11',
-       source_document = 'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-17 (start moved from CCQ week 42, 2026-10-04, to week 43, 2026-10-11: first week paid by Sparklog, counter at 0). Messier practice: days rounded to 15 minutes on the pay stub.'
+       source_document = 'Interim authority decision (propriétaire du produit), 2026-10-17 (start moved from CCQ week 42, 2026-10-04, to week 43, 2026-10-11: first week paid by Sparklog, counter at 0). Messier practice: days rounded to 15 minutes on the pay stub.'
  where rule_code = 'DAY_ROUNDING' and version = 1;

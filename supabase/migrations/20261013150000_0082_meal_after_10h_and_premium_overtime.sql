@@ -87,10 +87,10 @@ insert into public.payroll_rules
 select
   'SUPPER', 'Supper / meal eligibility', 'C', '220', 'standard_8h',
   date '2026-10-13', null,
-  'Interim authority decision (simon1984bjeux@gmail.com), 2026-10-13; convention collective ICI 2025-2029, art. 20.07 3) c) i.',
+  'Interim authority decision (propriétaire du produit), 2026-10-13; convention collective ICI 2025-2029, art. 20.07 3) c) i.',
   '{"min_daily_worked_minutes":601,"weekdays_only":true,"weekend_worked":false}'::jsonb,
   '[{"input":"weekday, more than 600 paid minutes (past 10 h)","expected":"supper eligible"},{"input":"weekday, exactly 600 paid minutes","expected":"not eligible"},{"input":"weekend","expected":"not applicable - no weekend work"}]'::jsonb,
-  '[]'::jsonb, 2, 'approved', 'simon1984bjeux@gmail.com (interim authority)', now()
+  '[]'::jsonb, 2, 'approved', 'propriétaire du produit (interim authority)', now()
 where not exists (select 1 from public.payroll_rules where rule_code = 'SUPPER' and version = 2);
 
 alter table public.profiles
