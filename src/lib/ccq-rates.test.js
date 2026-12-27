@@ -17,7 +17,7 @@ describe("parseCcqAmount", () => {
 describe("CCQ rate sectors", () => {
   it("maps each Sparklog sector to the sector of the CCQ service", () => {
     expect(CCQ_SECTORS.map((s) => [s.code, s.rateSector, s.defaultAnnex])).toEqual([
-      ["IC", "C", "C3"], ["IND", "B", "B3"], ["RES", "D", "R"], ["GCV", "A", "D3"],
+      ["IC", "C", "C3"], ["IND", "B", "B3"], ["RES", "D", "R"], ["RESL", "D", "R1"], ["GCV", "A", "D3"],
     ]);
     expect(ccqRateSectorOf("")).toBe("C");
     expect(sectorDefaultAnnex("nope")).toBe("C3");

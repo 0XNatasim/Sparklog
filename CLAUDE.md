@@ -159,6 +159,7 @@ d'essai `requires_review` (`RULE_VERSION.status = "draft"`, `src/payroll/rules/`
 - [#717](https://github.com/0XNatasim/Sparklog/issues/717) Heures payées la nuit d'un changement d'heure
 - [#719](https://github.com/0XNatasim/Sparklog/issues/719) Méthode « Messier » : écart de 1,44 $ sur le talon de la semaine 42
 - [#720](https://github.com/0XNatasim/Sparklog/issues/720) Deuxième repas (art. 20.07, « quatre autres heures »)
+- [#751](https://github.com/0XNatasim/Sparklog/issues/751) Résidentiel : règles de la convention pas encore codées
 - [#721](https://github.com/0XNatasim/Sparklog/issues/721) MÉDIC et annexe C3 au 2027-04-25 : confirmer avec la CCQ
 
 **Technique, conformité, documentation, à fournir**
@@ -207,6 +208,8 @@ Déjà tranché et codé (référence ; détail et historique dans `docs/rules/c
 - **Samedi / dimanche / fériés** (moteur 2.3.0) : samedi tout en temps sup. (1,5× si libre, puis 2×), dimanche et
   fériés à 2× ; la liste des fériés (`company_holidays`) est passée à tous les appels. Saisie employé bloquée ces jours-là.
 - **Fériés et 13 %** : un férié n'est pas payé sur le talon, il l'est par la part de 5,5 % du 13 % (`weekCongesIndemnity`).
+- **Résidentiel** (moteur 2.13.0, 0194) : `RES` léger (10 h/jour, 1,5×, annexe R), `RESL` lourd (8 h/jour, 2×, R1), 40 h/semaine,
+  souper 17 $ sur reçu, chef d'équipe 5 % / 7 %. Réserve d'heures volontairement non codée ([#751](https://github.com/0XNatasim/Sparklog/issues/751)).
 - **Dîner** : les employés l'enlèvent eux-mêmes de leur saisie.
 
 ---

@@ -184,6 +184,8 @@ export const CCQ_UNION_DUES_SOURCE = "https://www.ccq.org/fr-CA/avantages-sociau
 //   • apprenticeRateOfHourlyWage — the apprentice % where it differs
 //   • perHour                  — added per hour worked
 //   • flatByLevel              — a fixed weekly amount that REPLACES the formula for a level
+//   • firstHourWage            — the % is taken on the week's first hour, at the rate of the sector it was worked in; otherwise
+//                                on the institutionnel-commercial / industriel rate, whatever the sector worked (CCQ page above)
 export const CCQ_UNIONS = {
   ftq_fipoe: {
     label: "FTQ-FIPOE",
@@ -217,7 +219,7 @@ export const CCQ_UNIONS = {
       {
         effectiveFrom: "2024-12-29", // inchangé depuis déc. 2024 (NON touché par le 28 juin 2026)
         // 50 % de la 1re heure déclarée + 0,035 $ × heures déclarées (tous les membres).
-        dues: { rateOfHourlyWage: 0.50, perHour: 0.035 },
+        dues: { rateOfHourlyWage: 0.50, perHour: 0.035, firstHourWage: true },
       },
     ],
   },
@@ -233,7 +235,7 @@ export const CCQ_UNIONS = {
         effectiveFrom: "2026-06-28", // nouveau mode de calcul (rapport de juillet 2026)
         // Compagnon/occupation 50 % de la 1re heure travaillée; apprenti P1 9,90 $/sem,
         // P2 10,45 $/sem, P3+ 11,70 $/sem.
-        dues: { rateOfHourlyWage: 0.50, perHour: 0, flatByLevel: { apprentice1: 9.90, apprentice2: 10.45, apprentice3: 11.70, apprentice4: 11.70 } },
+        dues: { rateOfHourlyWage: 0.50, perHour: 0, firstHourWage: true, flatByLevel: { apprentice1: 9.90, apprentice2: 10.45, apprentice3: 11.70, apprentice4: 11.70 } },
       },
     ],
   },
@@ -280,6 +282,15 @@ export function unionDuesRuleFor(union, date) {
   // Outside every window: clamp to the nearest edge.
   if (d < String(rules[0].effectiveFrom || "")) return rules[0];
   return current;
+}
+
+// Hourly wage the union dues of a week split by sector are computed on (never the week's average). `sectors` = pay.sectors;
+// the row marked `firstOfWeek` is the sector of the week's first sheet (a single worked sector needs no mark).
+export function unionDuesWageOf({ union = "ftq_fipoe", date, icRate = 0, sectors = [] } = {}) {
+  if (!unionDuesRuleFor(union, date)?.dues?.firstHourWage) return Number(icRate) || 0;
+  const worked = (sectors || []).filter((s) => (Number(s.regularHours) || 0) + (Number(s.ot150Hours) || 0) + (Number(s.ot200Hours) || 0) > 0);
+  const first = worked.find((s) => s.firstOfWeek) || (worked.length === 1 ? worked[0] : null);
+  return Number(first?.rate) || Number(icRate) || 0;
 }
 
 // Base for the 13 % indemnité de congés (and the prélèvement): the wage EARNED at the
@@ -454,6 +465,8 @@ export function computeCcqBenefits({
   // Hourly wage the IC part's pension is computed on (null = hourlyWage). A split week passes the IC rate here, because
   // hourlyWage is then the average wage of the week (for the 13 %).
   pensionHourlyWage = null,
+  // Hourly wage the union dues are computed on (null = hourlyWage), from unionDuesWageOf on a split week.
+  unionHourlyWage = null,
 } = {}) {
   const round2 = (x) => Math.round(x * 100) / 100; // to the cent
   const h = Math.max(0, Number(hours) || 0);
@@ -505,7 +518,7 @@ export function computeCcqBenefits({
   // Union dues (per the member's union) — withheld from pay AND a federal income-tax
   // deduction (U1); a Québec credit (not a base deduction).
   const unionDues = unionDuesOverride == null
-    ? computeUnionDues({ union, level, hourlyWage: wage, hours: h, date })
+    ? computeUnionDues({ union, level, hourlyWage: unionHourlyWage == null ? wage : Number(unionHourlyWage) || 0, hours: h, date })
     : Number(unionDuesOverride);
   // Safety-equipment allowance — a NON-taxable amount paid on top of net (like KM).
   // Paid on `safetyEquipmentHours` when given (includes return time), else on `hours`.

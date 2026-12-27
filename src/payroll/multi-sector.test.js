@@ -27,8 +27,8 @@ const hours = (pay, sector) => {
 beforeEach(() => setCcqWageSnapshots(SNAPS));
 afterEach(() => setCcqWageSnapshots([]));
 
-describe("moteur 2.12.0 : règle de temps supp. du secteur de chaque fiche", () => {
-  it("version du moteur", () => expect(ENGINE_VERSION).toBe("2.12.0"));
+describe("moteur 2.12.0 et suivants : règle de temps supp. du secteur de chaque fiche", () => {
+  it("version du moteur", () => expect(ENGINE_VERSION).toBe("2.13.0"));
 
   it("une semaine sans secteur, en IC ou avec un secteur inconnu donne exactement le même calcul qu'avant", () => {
     const base = [...days(WEEKDAYS, "07:00", "16:30"), job(SAT, "07:00", "12:00"), job(SUN, "08:00", "10:00")];

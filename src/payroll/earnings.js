@@ -129,4 +129,32 @@ export function sectorBaseLines(sectors) {
   }));
 }
 
-export const SECTOR_LINE_LABEL = Object.freeze({ IC: "IC", IND: "industriel", RES: "résidentiel", GCV: "génie civil" });
+export const SECTOR_LINE_LABEL = Object.freeze({ IC: "IC", IND: "industriel", RES: "résidentiel léger", RESL: "résidentiel lourd", GCV: "génie civil" });
+
+// Team-leader premium of the residential hours (convention résidentielle 22.08 1)): 5 % of the trade rate in léger, 7 % in
+// lourd, for EVERY hour worked as team leader, never majorée. It replaces the employee's $/h premium (8 % of the IC rate) on
+// those hours.
+export const RESIDENTIAL_TEAM_LEADER_RATES = Object.freeze({ RES: 0.05, RESL: 0.07 });
+
+// Premium hours of a week. `pay` = { sectors, premium, ccqPremium, regularHours, ot150Hours, ot200Hours }.
+// Returns { hours: the hours the usual $/h premium is paid on, lines: [{ sector, hours, rate, amount, ccq }], pay, ccqPay }.
+// `ccq` follows the employee's own premium: in the 13 % and the prélèvement only when theirs is the CCQ one.
+// No residential sector or no team leader: the week's hours, unchanged, and no line.
+export function residentialPremium(pay) {
+  const n = (v) => Number(v) || 0;
+  const hours = { regularHours: n(pay?.regularHours), ot150Hours: n(pay?.ot150Hours), ot200Hours: n(pay?.ot200Hours) };
+  const ccq = n(pay?.ccqPremium) > 0;
+  if (!ccq && !(n(pay?.premium) > 0)) return { hours, lines: [], pay: 0, ccqPay: 0 };
+  const lines = [];
+  for (const s of Array.isArray(pay?.sectors) ? pay.sectors : []) {
+    const share = RESIDENTIAL_TEAM_LEADER_RATES[s?.sector];
+    if (!share) continue;
+    // Whole cents, half a cent up, like the majored rates of printedPayLines.
+    const rate = Math.round(Math.round(n(s.rate) * share * 1e6) / 1e4) / 100;
+    const worked = n(s.regularHours) + n(s.ot150Hours) + n(s.ot200Hours);
+    for (const key of Object.keys(hours)) hours[key] = Math.max(0, hours[key] - n(s[key]));
+    if (worked) lines.push({ sector: s.sector, hours: worked, rate, amount: printedLineAmount(worked, rate), ccq });
+  }
+  const total = Math.round(lines.reduce((sum, l) => sum + l.amount, 0) * 100) / 100;
+  return { hours, lines, pay: total, ccqPay: ccq ? total : 0 };
+}

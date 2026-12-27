@@ -71,7 +71,7 @@
  * }>} DayRounding
  */
 
-export const ENGINE_VERSION = "2.12.0";
+export const ENGINE_VERSION = "2.13.0";
 
 /**
  * @param {string | null | undefined} depart
@@ -415,18 +415,22 @@ function roundingAdjustments(sortedJobs, paidSpan, rounding) {
 }
 
 // Overtime rate of each CCQ sector for the electrician (conventions 2025-2029; spec docs/rules/ccq-electricien-4-secteurs.md,
-// PR #520). jobs.sector (migration 0180) picks the rule of each sheet; empty / unknown = IC. Day and week limits (8 h / 40 h)
-// and the counters are the same for every sector and CUMULATIVE across sectors (GCV def. 1.01 17.1; IC / IND not written:
-// to confirm with the CCQ). The rate of an overtime hour is the one of the sector where it is worked.
+// PR #520). jobs.sector (migrations 0180, 0194) picks the rule of each sheet; empty / unknown = IC. The day / week counters are
+// CUMULATIVE across sectors (GCV def. 1.01 17.1; IC / IND not written: to confirm with the CCQ). The daily limit and the rate
+// of an overtime hour are the ones of the sector where it is worked.
 //   IC  (21.02)    : 1st overtime hour of the week at 1.5×, then 2× ; Saturday all overtime ; Sunday / holiday 2× from the 1st hour.
 //   IND (21.02)    : same as IC (Saturday to confirm).
-//   RES (19.02 2a) : résidentiel léger, every overtime hour at 1.5× (Saturday, Sunday and holiday too). Reserve of hours not coded.
+//   RES (18.02 2, 19.02 2a)  : résidentiel léger, normal day up to 10 h, every overtime hour at 1.5× (Saturday, Sunday, holiday too).
+//   RESL (18.02 1, 19.02 1)  : résidentiel lourd, 8 h day for the electrician (not in the 10 h list of 18.02 1d), overtime at 2×.
+//   A week with a RES or RESL sheet is also limited to 40 h of regular work (18.02): five 10 h days would pass it.
+//   The reserve of hours (19.04, optional for the employer) is not coded (owner decision 2026-12-27).
 //   GCV (22.02 1)  : every overtime hour at 2×.
-/** @type {Readonly<Record<string, Readonly<{ allOvertimeAt: number | null }>>>} */
+/** @type {Readonly<Record<string, Readonly<{ allOvertimeAt: number | null, dailyRegularMinutes?: number, weekCap?: boolean }>>>} */
 export const SECTOR_OVERTIME = Object.freeze({
   IC: Object.freeze({ allOvertimeAt: null }),
   IND: Object.freeze({ allOvertimeAt: null }),
-  RES: Object.freeze({ allOvertimeAt: 1.5 }),
+  RES: Object.freeze({ allOvertimeAt: 1.5, dailyRegularMinutes: 600, weekCap: true }),
+  RESL: Object.freeze({ allOvertimeAt: 2, weekCap: true }),
   GCV: Object.freeze({ allOvertimeAt: 2 }),
 });
 /**
@@ -436,6 +440,15 @@ export const SECTOR_OVERTIME = Object.freeze({
 export function jobSector(job) {
   const code = String(job?.sector || "").toUpperCase();
   return SECTOR_OVERTIME[code] ? code : "IC";
+}
+
+// The two residential sectors: résidentiel léger (RES) and lourd (RESL).
+/**
+ * @param {string | null | undefined} sector
+ * @returns {boolean}
+ */
+export function isResidentialSector(sector) {
+  return sector === "RES" || sector === "RESL";
 }
 
 /**
@@ -474,11 +487,29 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   // Room left under the WEEK's regular cap once all of its regular work is counted: 40 h minus
   // 8 h per Monday–Friday holiday, minus the week's regular work (≤ 8 h per weekday). The return
   // with benefits fills it first, then (Façon Messier) the return without benefits.
+  // Regular minutes a sheet can still take in its day: the daily limit of its sector minus the day's work so far.
+  /** @param {PayrollJob} job @param {number} priorDayWork */
+  const dayRoom = (job, priorDayWork) => dayKind(job.job_date) === "regular"
+    ? Math.max(0, Math.max(dailyRegularMinutes, SECTOR_OVERTIME[jobSector(job)].dailyRegularMinutes || 0) - priorDayWork) : 0;
+  const cappedWeeks = new Set(sorted.filter((job) => SECTOR_OVERTIME[jobSector(job)].weekCap).map((job) => payrollWeekKey(job.job_date)));
   const weekRegularWork = new Map(); // week key -> regular work minutes of the week
   for (const [date, work] of dayWorkTotal) {
     if (dayKind(date) !== "regular") continue;
     const wk = payrollWeekKey(date);
+    if (cappedWeeks.has(wk)) continue;
     weekRegularWork.set(wk, (weekRegularWork.get(wk) || 0) + Math.min(dailyRegularMinutes, Math.max(0, work)));
+  }
+  // A week with a residential sheet: sheet by sheet (the daily limit depends on the sector), at most 40 h.
+  const cappedDayWork = new Map();
+  for (const job of sorted) {
+    const wk = payrollWeekKey(job.job_date);
+    if (!cappedWeeks.has(wk) || dayKind(job.job_date) !== "regular") continue;
+    const span = paidSpan(job);
+    const work = span - jobReturnMinutes(job, span) + (roundingAdjust.work.get(job.id) || 0);
+    const prior = cappedDayWork.get(job.job_date) || 0;
+    const regular = Math.max(0, Math.min(work, dayRoom(job, prior)));
+    weekRegularWork.set(wk, Math.min(WEEK_REGULAR_CAP_MINUTES, (weekRegularWork.get(wk) || 0) + regular));
+    cappedDayWork.set(job.job_date, prior + work);
   }
   /** @param {string} wk */
   const weekCapMinutes = (wk) => {
@@ -500,6 +531,7 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
   // employee's policy is "first hour at double time", the 1.5x allowance is 0.
   const dayWorkMinutes = new Map();      // job_date -> WORK minutes so far that day (return carved out)
   const weekOvertimeMinutes = new Map(); // week key -> overtime minutes so far that week
+  const weekWorkRegular = new Map();     // week key -> regular WORK minutes so far (weeks with a residential sheet)
   const entries = new Map();
 
   for (const job of sorted) {
@@ -522,8 +554,12 @@ export function calculatePayrollEntries(jobs, { firstOtHourDouble = false, retur
     if (returnWithBenefitMinutes) weekRoom.set(wk, (weekRoom.get(wk) || 0) - returnWithBenefitMinutes);
     let returnNoBenefitMinutes = returnMinutes - returnWithBenefitMinutes;
 
-    const regularRoom = kind === "regular" ? Math.max(0, dailyRegularMinutes - priorDayWork) : 0;
+    const priorWeekRegular = weekWorkRegular.get(wk) || 0;
+    const regularRoom = cappedWeeks.has(wk)
+      ? Math.min(dayRoom(job, priorDayWork), Math.max(0, WEEK_REGULAR_CAP_MINUTES - priorWeekRegular))
+      : dayRoom(job, priorDayWork);
     const workRegularMinutes = Math.min(workMinutes, regularRoom);
+    weekWorkRegular.set(wk, priorWeekRegular + workRegularMinutes);
     const overtimeWorkMinutes = workMinutes - workRegularMinutes;
     // Return time with benefits is paid as regular time; the pre-pass keeps it within the week's cap.
     let regularWorkMinutes = workRegularMinutes + returnWithBenefitMinutes;
@@ -657,9 +693,14 @@ export function dailyTotalsFromEntries(entries) {
 export const MEAL_OVERTIME_MINUTES = 135;
 export const MEAL_AFTER_DAILY_WORK_MINUTES = 480 + MEAL_OVERTIME_MINUTES;
 // « 4 jours de 10 h » (regular day above 8 h, engine 2.10.0, owner decision 2026-11-13): no supper at all.
-/** @param {{ jobDate: string | null | undefined, dailyWorkMinutes: number | string | null | undefined, dailyRegularMinutes?: number }} input */
-export function isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes = DAILY_REGULAR_MINUTES }) {
+// Residential (18.05 3) b)): 17 $ on receipt for any day of more than 10 h of work, léger or lourd, weekend included.
+export const MEAL_AMOUNT = 30;
+export const RESIDENTIAL_MEAL_AMOUNT = 17;
+export const RESIDENTIAL_MEAL_OVER_MINUTES = 600;
+/** @param {{ jobDate: string | null | undefined, dailyWorkMinutes: number | string | null | undefined, dailyRegularMinutes?: number, residential?: boolean }} input */
+export function isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes = DAILY_REGULAR_MINUTES, residential = false }) {
   const weekday = dayOfWeek(jobDate);
+  if (residential) return weekday !== null && (Number(dailyWorkMinutes) || 0) > RESIDENTIAL_MEAL_OVER_MINUTES;
   if (dailyRegularMinutes > DAILY_REGULAR_MINUTES) return false;
   return weekday !== null && weekday !== 0 && weekday !== 6 && (Number(dailyWorkMinutes) || 0) >= dailyRegularMinutes + MEAL_OVERTIME_MINUTES;
 }

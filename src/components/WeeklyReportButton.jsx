@@ -27,7 +27,7 @@ async function loadReport(week) {
   const taxYear = week.end.add(5, "day").year();
   const [profiles, jobs, meals, parking, contributions, seeds, ledger, settingsRow, taxProfiles, holidayDates, rounding] = await Promise.all([
     supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
-    fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status").in("status", REPORT_JOB_STATUSES).gte("job_date", start).lte("job_date", end).order("id")).then(unwrap),
+    fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, ot, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status, sector").in("status", REPORT_JOB_STATUSES).gte("job_date", start).lte("job_date", end).order("id")).then(unwrap),
     fetchAllRows(() => supabase.from("meal_claims").select("id, user_id, job_date, amount").in("status", COUNTED_CLAIM_STATUSES).gte("job_date", start).lte("job_date", end).order("id")).then(unwrap),
     fetchAllRows(() => supabase.from("parking_receipts").select("id, user_id, job_date, amount").in("status", COUNTED_CLAIM_STATUSES).gte("job_date", start).lte("job_date", end).order("id")).then(unwrap),
     supabase.from("employer_contributions").select("*").eq("active", true).order("sort_order", { ascending: true }).then(unwrap),

@@ -14,11 +14,12 @@ export const CCQ_REPORT_SECTOR_NAMES = Object.freeze({
   IC: "Institutionnel et commercial",
   IND: "Industriel",
   RES: "Résidentiel",
+  RESL: "Résidentiel", // same sector, annex R-1: its own line
   GCV: "Génie civil et voirie",
 });
 
 // Annex and CCQ rate of a sector for the report: IC = the employee's annex and payrollBaseRate (unchanged); another
-// sector = the annex of its general rule (B3, R, D3) and the CCQ rate of that sector (null when unknown, never guessed).
+// sector = the annex of its general rule (B3, R, R1, D3) and the CCQ rate of that sector (null when unknown, never guessed).
 function sectorAnnexAndRate(profile, sector, date) {
   if (sector === "IC") return { annexe: formatAppendixCode(profile.wage_schedule), tauxHoraire: payrollBaseRate(profile, date).rate || null };
   return { annexe: formatAppendixCode(sectorDefaultAnnex(sector)), tauxHoraire: sectorRateOn(profile, sector, date).rate || null };
@@ -67,7 +68,7 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
     const dateSFL = weekEndingSaturday(job.job_date);
     const sector = sectorOf(job.sector);
     const secteur = ccqRateSectorOf(sector);
-    const key = [job.user_id, dateSFL, ELECTRICIAN_TRADE_CODE, secteur, profile.work_region, profile.wage_schedule].join("|");
+    const key = [job.user_id, dateSFL, ELECTRICIAN_TRADE_CODE, sector, profile.work_region, profile.wage_schedule].join("|");
     if (!groups.has(key)) {
       const { annexe, tauxHoraire } = sectorAnnexAndRate(profile, sector, job.job_date);
       groups.set(key, {
@@ -103,13 +104,13 @@ export function buildCcqWeeklyRecords(jobs, profilesById, { messierMethod = fals
     // Weekly overtime: hours beyond 40 regular/week are overtime. Normally the first
     // hour of the week is 1.5x, but an employee whose policy pays the first hour at
     // double time gets this weekly overflow at 2x as well. The overflow follows the sheet's
-    // sector like the engine (SECTOR_OVERTIME): génie civil all at 2x, résidentiel all at 1.5x.
+    // sector like the engine (SECTOR_OVERTIME): génie civil and résidentiel lourd all at 2x, résidentiel léger all at 1.5x.
     const weekKey = `${job.user_id}|${dateSFL}`;
     const counted = weekRegular.get(weekKey) || 0;
     const weeklyRegularRoom = Math.max(0, 40 * 60 - counted);
     if (regularWork > weeklyRegularRoom) {
       const overflow = regularWork - weeklyRegularRoom;
-      const double = sector === "GCV" || (sector !== "RES" && profile.overtime_first_hour_double);
+      const double = sector === "GCV" || sector === "RESL" || (sector !== "RES" && profile.overtime_first_hour_double);
       if (double) sup100 += overflow;
       else sup50 += overflow;
       regularWork = weeklyRegularRoom;

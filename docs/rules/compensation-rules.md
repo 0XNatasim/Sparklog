@@ -232,3 +232,30 @@ One « Régulier à taux horaire » line, no AE, record-only « Vacances » (4 %
 - Not decided (do not guess): a 5th day in the week (the CCQ export already moves regular hours beyond 40 h/week to overtime;
   the other screens do not), and the 8 h removed from the week's regular cap by a weekday holiday.
 - Not signed off by a payroll specialist (ADR 0001).
+
+## RESIDENTIAL — résidentiel léger and lourd (owner decision 2026-12-27, engine 2.13.0)
+
+Source: *Convention collective du secteur résidentiel 2025-2029* (CCQ PD5147, and
+[ccq.org](https://www.ccq.org/fr-CA/loi-r20/conventions-collectives/conventions-collectives/residentiel), sections 1, 18, 19 and 22, read
+2026-12-27). Applies to a sheet a manager marks `RES` (léger) or `RESL` (lourd, migration 0194). Every week with such a sheet stays
+`requires_review` (ADR 0001).
+
+| Rule | Léger (`RES`, annex R) | Lourd (`RESL`, annex R1) | Article |
+|---|---|---|---|
+| Definition | residential building that is not lourd | new building above 4 storeys; work on an existing one above 6 | 1.01 9), 10) |
+| Normal day (electrician) | up to 10 h | 8 h (electrician not in the 10 h list) | 18.02 1) b) d), 2) b) |
+| Normal week | 40 h | 40 h | 18.02 1) a), 2) a) |
+| Overtime | 1.5×, every day of the week | 2×, every day of the week | 19.02 |
+| Supper | 17 $ on receipt, day above 10 h of work | same | 18.05 3) b) |
+| Team leader | 5 % of the trade rate, every hour | 7 % of the trade rate, every hour | 22.08 1) |
+
+- Mixed day or week: hours are cumulated across sectors; each sheet follows the daily limit and the overtime rate of its own
+  sector, and a week with a residential sheet has at most 40 h of regular work. Cumulation outside civil engineering: to confirm (CCQ).
+- Supper: the sector of the day's **last** sheet decides (`isResidentialDay`, `reconcile_overtime_meal`). Marking the sector
+  creates, re-prices or removes the claim; a reviewed claim is never changed. Every other day keeps the 30 $ rule.
+- Team-leader premium: replaces the employee's $/h premium on residential hours, never majorée; in the 13 % and the prélèvement only
+  when the employee's own premium is the CCQ one (`residentialPremium`).
+- Union dues of any split week (`unionDuesWageOf`): on the IC / industriel rate for FTQ-FIPOE and local 568, on the week's first
+  hour for CSD and CSN compagnons, fixed amounts for SQC (CCQ page « Cotisations syndicales », read 2026-12-27). Before V2.4.465 they used the
+  week's average rate.
+- Not coded: [#751](https://github.com/0XNatasim/Sparklog/issues/751) (reserve of hours 19.04, make-up time 18.02 3), group leader, etc.).

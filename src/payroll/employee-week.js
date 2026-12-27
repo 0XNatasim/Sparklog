@@ -9,11 +9,11 @@
 // file, and the cycle breaks chunk ordering once pages are code-split.
 import { calculatePayroll } from "./engine/calculatePayroll.js";
 import { payrollBaseRate } from "./ccq-wages.js";
-import { computeCcqBenefits, computeCcqLevies, vacationableWage, employeePensionRateFor, CCQ_ELECTRICIAN_IC_C3 } from "./ccq-benefits.js";
+import { computeCcqBenefits, computeCcqLevies, vacationableWage, unionDuesWageOf, employeePensionRateFor, CCQ_ELECTRICIAN_IC_C3 } from "./ccq-benefits.js";
 import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
-import { printedPayLines, sectorBaseLines } from "./earnings.js";
+import { printedPayLines, residentialPremium, sectorBaseLines } from "./earnings.js";
 import { talonSectorSplit, sectorBenefitsOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
@@ -108,18 +108,19 @@ export function weekCongesIndemnity({ profile, jobs, messierMethod = false, holi
     regMin += e.regularWorkMinutes; ot50 += e.overtime50Minutes; ot100 += e.overtime100Minutes;
   }
   const regularHours = regMin / 60, ot150Hours = ot50 / 60, ot200Hours = ot100 / 60;
-  const printed = printedPayLines({
-    regularHours, ot150Hours, ot200Hours, baseRate: base,
-    premium: Number(profile?.team_leader_premium) || 0,
-    ccqPremium: Number(profile?.team_leader_premium_ccq) || 0,
-    premiumOnOvertime: Boolean(profile?.team_leader_premium_overtime),
-  });
   // A week with a sheet outside the IC: each sector's hours at the rate of its sector (same as the talon).
   const split = talonSectorSplit({ entries, profile, date: weekDate, icRate: base, jobs: jobs || [] });
+  const premium = Number(profile?.team_leader_premium) || 0;
+  const ccqPremium = Number(profile?.team_leader_premium_ccq) || 0;
+  const residential = residentialPremium({ sectors: split?.sectors, premium, ccqPremium, regularHours, ot150Hours, ot200Hours });
+  const printed = printedPayLines({
+    ...residential.hours, baseRate: base, premium, ccqPremium,
+    premiumOnOvertime: Boolean(profile?.team_leader_premium_overtime),
+  });
   const wageBase = (split
     ? split.sectors.reduce((sum, l) => sum + vacationableWage({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, hourlyWage: l.rate, overtime150Hours: l.ot150Hours, overtime200Hours: l.ot200Hours }), 0)
     : vacationableWage({ hours: regularHours + ot150Hours + ot200Hours, hourlyWage: base, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours }))
-    + printed.ccqPremiumPay;
+    + printed.ccqPremiumPay + residential.ccqPay;
   const r2 = (x) => Math.round(x * 100) / 100;
   const total = r2(wageBase * CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate);
   const vacation = r2(wageBase * CONGES_INDEMNITY_RATES.vacation);
@@ -212,8 +213,11 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   };
 
   const earnings = [];
-  const printed = printedPayLines({ regularHours, ot150Hours, ot200Hours, returnNbHours, baseRate: split ? 0 : base, premium: prem, ccqPremium, premiumOnOvertime });
-  let regular = printed.regular;
+  // Team leader on residential hours: 5 % / 7 % of the sector's rate instead of the $/h premium (22.08).
+  const residential = residentialPremium(pay);
+  const printed = printedPayLines({ ...residential.hours, returnNbHours, baseRate: split ? 0 : base, premium: prem, ccqPremium, premiumOnOvertime });
+  const ccqPremiumPay = roundCents(printed.ccqPremiumPay + residential.ccqPay);
+  let regular = printed.regular + residential.pay;
   let overtime = printed.overtime;
   let returnNoBenefit = printed.returnNoBenefit; // base rate, no premium, no social benefits
   // Wage the 13 % and the prélèvement are computed on, as an hourly rate: the base rate, or for a split week the
@@ -240,7 +244,7 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const levies = computeCcqLevies({
     hours: totalHours, hourlyWage: levyWage, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
     vacationHolidaySickRate: CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate,
-    ccqPremiumPay: printed.ccqPremiumPay,
+    ccqPremiumPay,
     date: payWeekDate,
   });
   const pensionRate = employeePensionRateFor(status, payWeekDate);
@@ -262,9 +266,9 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     date: payWeekDate,
     prelevementCcq: levies.prelevementCcq,
     caisseEducationSyndicale: levies.caisseEducationSyndicale,
-    ccqPremiumPay: printed.ccqPremiumPay,
+    ccqPremiumPay,
     sectorParts,
-    ...(split ? { pensionHourlyWage: base } : {}),
+    ...(split ? { pensionHourlyWage: base, unionHourlyWage: unionDuesWageOf({ union, date: payWeekDate, icRate: base, sectors: split.sectors }) } : {}),
     ...(icPublished ? { pensionDeductionPerHour: icPublished.pensionPerHour } : {}),
   });
   const unionDuesFederalAnnual = (ccqAmounts.federalDeduction || 0) * (PAY_PERIODS_PER_YEAR[frequency] || 52);

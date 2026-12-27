@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
 import { installedCount } from "@/lib/work-order-items";
-import { CCQ_SECTORS, sectorOf, sectorPaidAsCommercial } from "@/lib/ccq-sectors";
+import { CCQ_SECTORS, isOtherSector, sectorHintKey, sectorOf } from "@/lib/ccq-sectors";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
 // the row's own objects and stable callbacks, so approving, filtering or loading one
@@ -153,16 +153,16 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
               {t(`status.${jobStatusKey(j)}`)}
             </Badge>
 
-            {/* CCQ sector (migration 0180): IC by default, a manager marks the rare sheet done in another sector. */}
+            {/* CCQ sector (migrations 0180, 0194): IC by default, a manager marks the rare sheet done in another sector. */}
             {onSectorChange && (
-              <label className="flex items-center gap-1 text-xs text-muted-foreground" title={sectorPaidAsCommercial(j.sector) ? t("sectors.paidAsCommercial") : undefined}>
+              <label className="flex items-center gap-1 text-xs text-muted-foreground" title={sectorHintKey(j.sector) ? t(sectorHintKey(j.sector)) : undefined}>
                 <span>{t("sectors.label")}</span>
                 <select
                   aria-label={t("sectors.label")}
                   value={sectorOf(j.sector)}
                   disabled={busy}
                   onChange={(e) => onSectorChange(j.id, e.target.value)}
-                  className={cn("h-7 rounded-md border bg-background px-1 text-xs", sectorPaidAsCommercial(j.sector) && "border-warning font-semibold text-warning")}
+                  className={cn("h-7 rounded-md border bg-background px-1 text-xs", isOtherSector(j.sector) && "border-warning font-semibold text-warning")}
                 >
                   {CCQ_SECTORS.map((sector) => <option key={sector.code} value={sector.code}>{t(sector.shortKey)}</option>)}
                 </select>

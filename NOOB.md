@@ -10,7 +10,8 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
-- [ ] **Colonne « Secteur » du Google Sheet (V2.4.440)** : après la fusion, je redéploie `push_approved_batch` (dis « Redéploie »), puis tu recolles le `doPost` dans Google (nouvelle version de déploiement). Sans ça, rien ne casse : le Sheet n'a juste pas la colonne.
+- [ ] **Résidentiel (V2.4.467)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne
+  s'enregistre pas et le souper d'une fiche résidentielle reste à 30 $. Rien ne change pour les fiches normales.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.
 - [ ] **Migration 0189 — comptes de dépenses** (V2.4.455) : à appliquer dans le SQL Editor **avant de publier le code** (sinon « Comptabiliser » échoue). Ensuite, coche « Compte de dépenses » dans la fiche des employés qui en ont besoin.
 - [ ] **Migration 0190 — boni sur la paie** (V2.4.456) : à appliquer dans le SQL Editor juste après la 0189, avant de publier.

@@ -36,7 +36,7 @@ import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { companyDate } from "@/lib/company-time";
 import { QUERY_BUDGETS, shouldLoadAllMatchingManagerJobs } from "@/lib/query-budgets";
 import { isAbortError, useLatestRequest } from "@/lib/latest-request";
-import { mealBreakdownText, mealDayBreakdown } from "@/lib/meal-eligibility";
+import { mealAmountFor, mealBreakdownText, mealDayBreakdown, mealThresholdKey } from "@/lib/meal-eligibility";
 import { loadManualEntryJobIds, onlyManualEntries } from "@/lib/entry-source";
 import EvidenceAlertBanner from "@/components/manager/EvidenceAlertBanner";
 import EvidenceDownload from "@/components/manager/EvidenceDownload";
@@ -68,7 +68,7 @@ function weekKeyFromDate(dateStr) {
   return ccqWeek(dateStr).key;
 }
 
-const ANOMALY_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured";
+const ANOMALY_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector";
 
 const NOTIFICATION_FILTERS = ["overtime", "meals", "parking"];
 
@@ -576,7 +576,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
         const users = [...new Set(orderedRows.map((job) => job.user_id))];
         const dates = [...new Set(orderedRows.map((job) => job.job_date))];
         const { data: dayRows } = users.length
-          ? await withRetry(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour").in("user_id", users).in("job_date", dates), 12000)
+          ? await withRetry(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, return_time_minutes, km_total, km_aller, km_retour, sector").in("user_id", users).in("job_date", dates), 12000)
           : { data: [] };
         const byDay = new Map();
         for (const row of dayRows || []) {
@@ -1198,13 +1198,13 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
           <span className="rounded-full border bg-muted px-2 py-1">{t("history.end")}: <b>{fmtTimeHHmm(job.fin)}</b></span>
           {evidence?.daily_minutes ? <span className="rounded-full border border-destructive/30 bg-destructive/10 px-2 py-1">{t("manager.overtime.dailyTotal")}: <b>{formatHM(evidence.daily_minutes / 60)}</b></span> : null}
           {receipt ? <span className="rounded-full border border-info/30 bg-info/10 px-2 py-1">{t("manager.parking.amount")}: <b>${Number(receipt.amount || 0).toFixed(2)}</b>{parkingReceiptPaths(receipt).length > 1 ? ` · ${t("manager.parking.pictures", { count: parkingReceiptPaths(receipt).length })}` : ""}</span> : null}
-          {hasMeal ? <span className="rounded-full border border-success/30 bg-success/10 px-2 py-1">{t("manager.notifications.supper")}: <b>$30.00</b></span> : null}
+          {hasMeal ? <span className="rounded-full border border-success/30 bg-success/10 px-2 py-1">{t("manager.notifications.supper")}: <b>${mealAmountFor(mealDayJobs.get(`${job.user_id}|${job.job_date}`) || [job]).toFixed(2)}</b></span> : null}
           {job.status === "submitted" && <Button type="button" size="sm" className="ml-auto" disabled={actionLoadingId === job.id} onClick={() => approve(job.id)}>{actionLoadingId === job.id ? t("common.working") : t("manager.notifications.approveJob")}</Button>}
         </div>
         {hasMeal && (
           <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-xs">
             <span className="font-semibold">{t("meal.check.title")} : </span>
-            {mealBreakdownText(t, mealDayBreakdown(mealDayJobs.get(`${job.user_id}|${job.job_date}`) || [job], job.job_date, employee), formatHM)} · {t("meal.check.threshold")}
+            {mealBreakdownText(t, mealDayBreakdown(mealDayJobs.get(`${job.user_id}|${job.job_date}`) || [job], job.job_date, employee), formatHM)} · {t(mealThresholdKey(mealDayJobs.get(`${job.user_id}|${job.job_date}`) || [job]))}
           </div>
         )}
         {isParkingVisible && <div className="space-y-3 rounded-lg border p-3">{receipt?.imageUrls?.some(Boolean) ? receipt.imageUrls.map((url, index) => url

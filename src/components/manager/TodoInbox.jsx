@@ -28,13 +28,13 @@ import { DYNACOM_CUMULATIVE_END } from "@/lib/payroll-opening";
 import { TODO_EVENT } from "@/lib/todo-count";
 import { notifyBroadcastPush, pushOutcome } from "@/lib/push";
 import { dailyRegularMinutesFor, getKilometreBreakdown } from "@/lib/payroll-calculations";
-import { mealBreakdownText, mealDayBreakdown } from "@/lib/meal-eligibility";
+import { mealBreakdownText, mealDayBreakdown, mealThresholdKey } from "@/lib/meal-eligibility";
 import { loadManualEntryJobIds } from "@/lib/entry-source";
 import { loadOtReuse } from "@/lib/ot-reuse";
 import { PARKING_BUCKET, parkingReceiptPaths } from "@/lib/parking-receipts";
 import ManualEntryStar from "@/components/ManualEntryStar";
 
-const JOB_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, updated_at";
+const JOB_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector, updated_at";
 
 // `.in(...)` over hundreds of job ids, split so each request URL stays short.
 async function selectInChunks(ids, query) {
@@ -442,7 +442,8 @@ export default function TodoInbox() {
   function mealCheck(day) {
     const sameDay = (job) => job.user_id === day.userId && job.job_date === day.date;
     const jobs = [...state.raw.submitted.filter(sameDay), ...state.raw.peers.filter(sameDay)];
-    return mealDayBreakdown(jobs, day.date, state.profiles.get(day.userId));
+    const breakdown = mealDayBreakdown(jobs, day.date, state.profiles.get(day.userId));
+    return `${mealBreakdownText(t, breakdown, formatHM)} · ${t(mealThresholdKey(jobs))}`;
   }
 
   // A plain render function (not a component) so rows are not remounted on every render.
@@ -476,7 +477,7 @@ export default function TodoInbox() {
           {day.meals.length > 0 && (
             <div className="text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">{t("meal.check.title")} : </span>
-              {mealBreakdownText(t, mealCheck(day), formatHM)} · {t("meal.check.threshold")}
+              {mealCheck(day)}
             </div>
           )}
           {(proof || day.meals.length > 0 || day.parking.length > 0) && (

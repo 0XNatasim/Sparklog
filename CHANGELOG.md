@@ -11,6 +11,25 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.467 — 2026-12-27
+
+**En clair.** **Le résidentiel suit maintenant sa propre convention.** Sur une fiche, le choix « Résidentiel » devient
+« Résid. léger » ou « Résid. lourd » (lourd = bâtiment neuf de plus de 4 étages, ou existant de plus de 6 étages). Léger :
+journée de 10 h au plus et temps sup. à 1,5×. Lourd : journée de 8 h, temps sup. à 2× et taux de l'annexe R1. Dans les deux,
+40 h au plus au taux simple par semaine, souper de 17 $ sur reçu à plus de 10 h de travail, et prime de chef d'équipe de 5 %
+(léger) ou 7 % (lourd) du taux. La cotisation syndicale d'une semaine partagée entre deux secteurs n'est plus calculée sur un
+taux moyen. Une semaine toute en institutionnel-commercial ne change pas d'un cent. Marque le secteur **avant** d'accepter le
+souper : un souper déjà accepté garde son montant. **À faire une fois :** appliquer la migration 0194 (sans elle, « Résid.
+lourd » est refusé et le souper reste à 30 $).
+
+**Technique.** Moteur 2.13.0 (`payroll_engine.js`) : secteur `RESL`, limite quotidienne par secteur, plafond de 40 h pour une
+semaine qui a une fiche `RES` / `RESL`, `isMealEligible({ residential })`. `earnings.js` : `residentialPremium` (talon, Calcul,
+talon imprimé, fermeture, Coûts) ; `ccq-benefits.js` : `unionDuesWageOf` ; `ccq-export.js` : une ligne par annexe (R, R-1).
+Migration 0194 : `jobs_sector_check`, montant et minutes de `meal_claims`, `reconcile_overtime_meal`, déclencheur sur
+`jobs.sector`. `sector` lu aussi par Semaine/mois, rapport hebdomadaire, Téléchargements, RE et À traiter. Fonction Edge à
+redéployer : `classify_week` (aucun écran ne l'appelle ; `push_approved_batch` n'a pas besoin de l'être). Règles et
+articles : `docs/rules/compensation-rules.md` (RESIDENTIAL). Non codé : #751. Tests : `residential.test.js`.
+
 ## V2.4.465 — 2026-12-27
 
 **En clair.** Plus aucune information personnelle dans le dépôt : noms, courriels et téléphones remplacés par des exemples

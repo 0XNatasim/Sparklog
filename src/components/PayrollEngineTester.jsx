@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
+import { printedPayLines, unionDuesWageOf, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -29,7 +29,7 @@ import { usePayrollSettings } from "@/lib/payroll-settings";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 import { talonSectorSplit } from "@/payroll/multi-sector";
 import { calculIcPensionPerHour, calculSectorRows, calculWeekEarnings, hasOtherSector } from "@/lib/calcul-sectors";
-import { sectorBaseLines } from "@/payroll/earnings";
+import { residentialPremium, sectorBaseLines } from "@/payroll/earnings";
 import CalculSectorRows from "@/components/CalculSectorRows";
 
 const TAX_YEAR = 2026; // year of the opening seed (payroll_ytd); weeks follow their own pay year
@@ -821,7 +821,7 @@ export default function PayrollEngineTester({ messier = false }) {
         ...(icPension != null ? { pensionDeductionPerHour: icPension } : {}),
         // Hours of another sector: the benefits the CCQ publishes for that sector; the IC pension on the IC rate.
         sectorParts: weekPay.sectorParts,
-        ...(weekPay.split ? { pensionHourlyWage: base } : {}),
+        ...(weekPay.split ? { pensionHourlyWage: base, unionHourlyWage: unionDuesWageOf({ union: ccq.union, date: unionDate, icRate: base, sectors: calculSectorRows(pay) }) } : {}),
         taxableBenefitPerHour: Number(ccq.imposablePerHour) || 0,
         vacationHolidaySickRate: (Number(ccq.vacationRatePct) || 0) / 100,
         // Test rates: the stated MÉDIC rate; otherwise the dated rate in force that week.
@@ -1416,9 +1416,9 @@ function Results({ result, reimb, ccq, pay, open, setOpen, t }) {
             const base = Number(pay?.baseRate) || 0;
             const prem = Number(pay?.premium) || 0;
             const otPrem = pay?.premiumOnOvertime ? prem : 0;
-            const reg = Number(pay?.regularHours) || 0;
-            const ot15 = Number(pay?.ot150Hours) || 0;
-            const ot20 = Number(pay?.ot200Hours) || 0;
+            // Residential hours of a team leader carry their own premium lines (5 % / 7 %), not the $/h one.
+            const residential = residentialPremium(pay);
+            const { regularHours: reg, ot150Hours: ot15, ot200Hours: ot20 } = residential.hours;
             const retNb = Number(pay?.returnNbHours) || 0;
             const baseOnlyH = Number(pay?.baseOnlyHours) || 0;
             const tb = Number(pay?.taxableBenefit) || 0;
@@ -1444,6 +1444,7 @@ function Results({ result, reimb, ccq, pay, open, setOpen, t }) {
                     {prem > 0 && reg > 0 && <DetailRow label={t("payroll.premium")} formula={`${reg} h × ${money(prem)}`} value={money(reg * prem)} tone="add" />}
                     {otPrem > 0 && ot15 > 0 && <DetailRow label={`${t("payroll.premium")} — ${t("payroll.ot150Hours")}`} formula={`${ot15} h × ${money(otPrem * 1.5)}`} value={money(ot15 * otPrem * 1.5)} tone="add" />}
                     {otPrem > 0 && ot20 > 0 && <DetailRow label={`${t("payroll.premium")} — ${t("payroll.ot200Hours")}`} formula={`${ot20} h × ${money(otPrem * 2)}`} value={money(ot20 * otPrem * 2)} tone="add" />}
+                    {residential.lines.map((l) => <DetailRow key={`premium-${l.sector}`} label={`${t("payroll.premium")} — ${t(`sectors.short.${l.sector}`)}`} formula={`${l.hours} h × ${money(l.rate)}`} value={money(l.amount)} tone="add" />)}
                   </> : <>
                   {reg > 0 && <DetailRow label={t("payroll.regularHours")} formula={`${reg} h × ${money(base + prem)}`} value={money(reg * (base + prem))} tone="add" />}
                   {ot15 > 0 && <DetailRow label={t("payroll.ot150Hours")} formula={`${ot15} h × ${money((base + otPrem) * 1.5)}`} value={money(ot15 * (base + otPrem) * 1.5)} tone="add" />}
