@@ -15,6 +15,9 @@
 --   sparklog_anon_key     the project's anon (public) JWT
 -- A missing entry makes the scheduled call a no-op with a warning instead of a failing request.
 
+-- HTTP calls from the database (enabled from the dashboard in production).
+create extension if not exists pg_net with schema public;
+
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'cron_secret') then

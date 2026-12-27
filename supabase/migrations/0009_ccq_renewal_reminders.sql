@@ -52,6 +52,9 @@ $$;
 
 revoke all on function public.notify_ccq_renewals() from public, anon, authenticated;
 
+-- Scheduled jobs (enabled from the dashboard in production).
+create extension if not exists pg_cron with schema pg_catalog;
+
 -- Run daily at 12:00 UTC (~07:00-08:00 America/Toronto).
 select cron.unschedule('ccq-card-renewals')
 where exists (select 1 from cron.job where jobname = 'ccq-card-renewals');

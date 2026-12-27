@@ -11,6 +11,16 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.469 — 2026-12-27
+
+**En clair.** Rien ne change dans l'app et il n'y a rien à faire dans Supabase. On peut de nouveau construire une base neuve à
+partir du code : le contrôle « Supabase Preview » essaie donc les fichiers SQL avant que tu les colles.
+
+**Technique.** `0000_baseline_schema.sql` : la section des fonctions passe après les tables (`get_my_role()` lisait `profiles`
+avant sa création, erreur 42P01) ; 0009 et 0094 créent les extensions `pg_cron`
+et `pg_net` (activées à la main en production). Fichiers déjà appliqués en production. Les 204 migrations rejouées sur un Postgres 16
+vide donnent les mêmes colonnes, fonctions, règles d'accès et déclencheurs (noms) que la production, sauf 0194 pas encore appliquée. Test : `baseline-migration.test.js`.
+
 ## V2.4.468 — 2026-12-26
 
 **En clair.** **À traiter plus rapide à lire.** Une ligne par employé et par semaine (heures, km, alertes, reçus) ; un clic
