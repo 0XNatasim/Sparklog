@@ -1,4 +1,4 @@
--- 0194: résidentiel léger / lourd and the residential supper (V2.4.463, payroll engine 2.13.0).
+-- 0194: résidentiel léger / lourd and the residential supper (V2.4.465, payroll engine 2.13.0).
 --
 -- Why: owner decision of 2026-12-27 (step 5 of the sectors plan): code the residential rules, except the optional reserve of
 -- hours (19.04). Source: convention collective du secteur résidentiel 2025-2029 (CCQ PD5147), 1.01 9) 10), 18.02, 18.05 3), 19.02.

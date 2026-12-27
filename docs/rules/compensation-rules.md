@@ -259,6 +259,6 @@ Source: *Convention collective du secteur résidentiel 2025-2029* (CCQ PD5147, a
 - Team-leader premium: replaces the employee's $/h premium on residential hours, never majorée; in the 13 % and the prélèvement only
   when the employee's own premium is the CCQ one (`residentialPremium`).
 - Union dues of any split week (`unionDuesWageOf`): on the IC / industriel rate for FTQ-FIPOE and local 568, on the week's first
-  hour for CSD and CSN compagnons, fixed amounts for SQC (CCQ page « Cotisations syndicales », read 2026-12-27). Before V2.4.463 they used the
+  hour for CSD and CSN compagnons, fixed amounts for SQC (CCQ page « Cotisations syndicales », read 2026-12-27). Before V2.4.465 they used the
   week's average rate.
 - Not coded: [#751](https://github.com/0XNatasim/Sparklog/issues/751) (reserve of hours 19.04, make-up time 18.02 3), group leader, etc.).

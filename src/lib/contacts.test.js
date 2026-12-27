@@ -72,7 +72,7 @@ describe("wiring", () => {
 
   it("adds a Contacts tab to Configuration with the same access as Références (manager only)", () => {
     const config = MANAGER_NAV.flatMap((g) => g.items).find((i) => i.id === "v3-config");
-    const tab = config.tabs.find((t) => t.key === "contacts");
+    const tab = config.tabs.flatMap((t) => t.sections || [t]).find((t) => t.key === "contacts");
     expect(tab.from).toBe("references");
     expect(read("../pages/manager/ManagerPages.jsx")).toMatch(/contacts: \(\) => <ContactsManager \/>/);
     expect(canOpenNavItem("manager", [], config)).toBe(true);

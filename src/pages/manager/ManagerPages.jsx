@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useT } from "@/lib/use-t";
 import { cn } from "@/lib/utils";
-import { MANAGER_NAV_ITEMS, firstAllowedPath, hasNestedTabs, legacySectionTarget, oldPathTarget, resolveTab, tabAlias, visibleTabs } from "@/lib/manager-nav";
+import { MANAGER_NAV_ITEMS, firstAllowedPath, hasNestedTabs, legacySectionTarget, oldPathTarget, resolveSection, resolveTab, tabAlias, visibleSections, visibleTabs } from "@/lib/manager-nav";
 import { useSidebarTabs } from "@/components/manager/nav-context";
 import { lazyPanel } from "@/components/lazy-panel";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { useConfigTabBadges } from "@/lib/payroll-rates";
 // Each page loads on first visit, so employees never download manager code and a
 // manager only fetches the pages they open (each shows its own fallback meanwhile).
 const LiveCrew = lazyPanel(() => import("@/components/LiveCrew"));
+const WeekSnapshot = lazyPanel(() => import("@/components/WeekSnapshot"));
 const TodoInbox = lazyPanel(() => import("@/components/manager/TodoInbox"));
 const PayrollWeek = lazyPanel(() => import("@/components/manager/PayrollWeek"));
 const EmployeesPanel = lazyPanel(() => import("@/components/EmployeesPanel"));
@@ -86,9 +87,25 @@ function Narrow({ children }) {
   return <div className="max-w-3xl">{children}</div>;
 }
 
+// « Semaine de l'équipe » (V2.4.463): the week snapshot as a page (it was « Équipe en direct », the board of the day,
+// which the snapshot covers). An office admin with only the « Équipe en direct » grant keeps that board: the snapshot
+// reads pay data (fixed pay, rounding) that only managers may read.
 // Picking an employee opens their timesheet for that day (filters travel in the URL).
 export function LivePage() {
   const navigate = useNavigate();
+  const { role } = useAuth();
+  if (isManagerRole(role)) {
+    return (
+      <WeekSnapshot
+        onSelectEmployee={(userId, date) => {
+          const params = new URLSearchParams({ emp: userId });
+          if (date) params.set("date", date);
+          params.set("tab", "timesheets");
+          navigate(`/manager/v3/time?${params}`);
+        }}
+      />
+    );
+  }
   return (
     <LiveCrew
       onSelectEmployee={(userId, date) => {
@@ -121,8 +138,6 @@ export const PayRulesPage = () => <PayRulesReference />;
 export const TravelRulesPage = () => <TravelRulesManager />;
 export const NotesPage = () => <NotesPanel />;
 export const AccidentsPage = () => <AccidentRegister />;
-export const StatsPage = () => <FieldStats />;
-export const DownloadsPage = () => <DownloadsHub />;
 
 // ── Paie: Méthode (Messier / Référence) is a page-level choice kept in the URL ──
 const METHODS = ["messier", "book"];
@@ -275,11 +290,19 @@ function TabbedPage({ itemId, content }) {
   const tabs = visibleTabs(item, role, adminSections);
   const requested = params.get("tab");
   const active = resolveTab(item, role, adminSections, requested);
+  const activeTab = tabs.find((tabItem) => tabItem.key === active) || null;
+  // A group tab (Configuration › Paie…): its sections in a second row, the open one in ?sub=.
+  const sections = visibleSections(activeTab, role, adminSections);
+  const sub = resolveSection(activeTab, role, adminSections, params.get("sub"));
   const nested = hasNestedTabs(item);
   const menuShown = useSidebarTabs();
   // Configuration: the tab that holds a rate reminder shows the same badge as the menu entry.
   const configTabs = useConfigTabBadges();
-  const tabBadge = (key) => (itemId === "v3-config" && isManagerRole(role) ? configTabs[key] || 0 : 0);
+  const sectionBadge = (key) => (itemId === "v3-config" && isManagerRole(role) ? configTabs[key] || 0 : 0);
+  const tabBadge = (key) => {
+    const tabItem = tabs.find((x) => x.key === key);
+    return tabItem?.sections ? visibleSections(tabItem, role, adminSections).reduce((sum, s) => sum + sectionBadge(s.key), 0) : sectionBadge(key);
+  };
 
   // Put the tab actually shown in the URL (replace: Back does not step through the correction).
   useEffect(() => {
@@ -289,6 +312,7 @@ function TabbedPage({ itemId, content }) {
     // A former tab (« month ») may also choose the view of the tab that replaced it.
     const alias = tabAlias(item, requested);
     if (alias?.tab === active && alias.view) next.set("view", alias.view);
+    if (alias?.tab === active && alias.sub) next.set("sub", alias.sub);
     setParams(next, { replace: true });
   }, [active, requested, params, setParams, item]);
 
@@ -297,10 +321,17 @@ function TabbedPage({ itemId, content }) {
   function select(key) {
     const next = new URLSearchParams(params);
     next.set("tab", key);
+    next.delete("sub");
     setParams(next);
   }
 
-  const Content = content[active];
+  function selectSection(key) {
+    const next = new URLSearchParams(params);
+    next.set("sub", key);
+    setParams(next);
+  }
+
+  const Content = content[sub || active];
   return (
     <Tabs value={active} onValueChange={select} className="w-full">
       {tabs.length > 1 && (
@@ -310,6 +341,7 @@ function TabbedPage({ itemId, content }) {
             const search = new URLSearchParams(params);
             search.set("tab", tabItem.key);
             search.delete("snapshot");
+            search.delete("sub");
             return (
               <TabsTrigger key={tabItem.key} value={tabItem.key} asChild>
                 <Link
@@ -324,7 +356,28 @@ function TabbedPage({ itemId, content }) {
           })}
         </TabsList>
       )}
-      <div className={tabs.length > 1 ? cn("mt-3", nested && menuShown && "md:mt-0") : undefined}>{Content ? <Content /> : null}</div>
+      <div className={tabs.length > 1 ? cn("mt-3", nested && menuShown && "md:mt-0") : undefined}>
+        {sections.length > 1 && (
+          <div role="group" aria-label={t(activeTab.labelKey)} className="mb-3 flex flex-wrap gap-1.5">
+            {sections.map((section) => (
+              <button
+                key={section.key}
+                type="button"
+                aria-pressed={sub === section.key}
+                onClick={() => selectSection(section.key)}
+                className={cn(
+                  "inline-flex min-h-8 items-center rounded-full border px-3 text-sm font-medium",
+                  sub === section.key ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(section.labelKey)}
+                {sectionBadge(section.key) > 0 && <Badge variant="destructive" className="ms-1.5 px-1.5">{sectionBadge(section.key)}</Badge>}
+              </button>
+            ))}
+          </div>
+        )}
+        {Content ? <Content /> : null}
+      </div>
     </Tabs>
   );
 }
@@ -388,15 +441,18 @@ function PeriodReport() {
 
 const REPORTS_TABS = {
   costs: () => <ReportHint which="costs"><CostsPage /></ReportHint>,
+  stats: () => <FieldStats />,
   period: PeriodReport,
   grid: () => <ReportHint which="grid"><WeekViewTab /></ReportHint>,
   // CCQ export only: the DAS (already in Historique paie) and the « bientôt » bank card are left out.
   ccq: () => <CcqJsonExport lastFinishedMonth />,
+  downloads: () => <DownloadsHub />,
+  "sheet-resend": () => <Narrow><SheetResend /></Narrow>,
 };
 // No « Règles de temps » and no TD1 forms here: both are in each employee's card (Équipe › Employés).
 const CONFIG_TABS = {
   settings: () => <Narrow><SettingsPanel taxForms={false} /></Narrow>, "ccq-rates": CcqPage, "pay-rules": PayRulesPage,
-  forms: FormsPage, references: ReferencesPage, contacts: () => <ContactsManager />, "ot-presets": () => <Narrow><PresetWorkOrdersManager /></Narrow>, "payroll-rates": () => <Narrow><PayrollRatesManager /></Narrow>, "sheet-resend": () => <Narrow><SheetResend /></Narrow>, "pay-conditions": () => <PayConditionsManager />, "statutory-rates": () => <Narrow><StatutoryRatesManager /></Narrow>,
+  forms: FormsPage, references: ReferencesPage, contacts: () => <ContactsManager />, "ot-presets": () => <Narrow><PresetWorkOrdersManager /></Narrow>, "payroll-rates": () => <Narrow><PayrollRatesManager /></Narrow>, "pay-conditions": () => <PayConditionsManager />, "statutory-rates": () => <Narrow><StatutoryRatesManager /></Narrow>,
 };
 
 const NOTES_TABS = { mine: NotesPage, foreman: () => <ForemanReportsPanel /> };

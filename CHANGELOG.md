@@ -11,7 +11,7 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
-## V2.4.463 — 2026-12-27
+## V2.4.465 — 2026-12-27
 
 **En clair.** **Le résidentiel suit maintenant sa propre convention.** Sur une fiche, le choix « Résidentiel » devient
 « Résid. léger » ou « Résid. lourd » (lourd = bâtiment neuf de plus de 4 étages, ou existant de plus de 6 étages). Léger :
@@ -29,6 +29,35 @@ Migration 0194 : `jobs_sector_check`, montant et minutes de `meal_claims`, `reco
 `jobs.sector`. `sector` lu aussi par Semaine/mois, rapport hebdomadaire, Téléchargements, RE et À traiter. Fonction Edge à
 redéployer : `classify_week` (aucun écran ne l'appelle ; `push_approved_batch` n'a pas besoin de l'être). Règles et
 articles : `docs/rules/compensation-rules.md` (RESIDENTIAL). Non codé : #751. Tests : `residential.test.js`.
+
+## V2.4.463 — 2026-12-26
+
+**En clair.** Menus de Gestion plus simples (demande du 2026-12-21, « tout » sur la liste proposée).
+- **Configuration** passe de 11 onglets à 3 : **Paie** (Conditions de paie, Taux, Barèmes annuels, Taux CCQ, Règles de
+  paie), **Saisie** (Paramètres, OT prédéfinis, Formulaires) et **Références** (Références, Contacts). Dans un onglet, une
+  rangée de boutons choisit la page. Le rappel de taux (pastille rouge) suit sur l'onglet Paie.
+- **Équipe** : Entrepôts, Zones et Groupes deviennent un seul onglet **Groupes** (Employés, Absences, Groupes).
+- **Téléchargements** n'est plus un groupe seul du menu : il est dans **Rapports › Exports**, avec l'export CCQ et le
+  renvoi Google Sheet (sorti de Configuration). Rapports a 3 onglets : Coûts, **Totaux** (Semaine / Mois, Sommaire), Exports.
+- **Trajets et frais** n'est plus dans le menu Admin : bouton **« Trajets et frais (Britton, seuil km) »** en haut de
+  Configuration › Paie › Conditions de paie.
+- **Équipe en direct** devient **Semaine de l'équipe** : la page montre le snapshot de la semaine (heures par jour, fiches
+  enregistrées / soumises / manquantes, congés), qui était seulement une fenêtre de Feuilles de temps. Un admin de bureau qui
+  n'a que le droit « Équipe en direct » garde l'ancien tableau du jour.
+- Le groupe **Temps** (une seule entrée) disparaît : **Feuilles de temps** est dans **Aujourd'hui**.
+- **Statistiques** quitte le groupe Équipe : c'est un onglet de **Rapports** (Coûts, Statistiques, Totaux, Exports).
+Les anciens liens et favoris ouvrent toujours la bonne page. Rien à faire de ton côté.
+
+**Technique.** `src/lib/manager-nav.js` : onglets « groupe » (`group(key, label, sections)`), `visibleSections`,
+`resolveSection`, `leafTabs`, `visibleLeafTabs` ; groupe `time` retiré (`v3-time` dans `today`), `stats` en onglet de
+`v3-reports` (+ `OLD_PATHS.stats`, route retirée), `v3-reports` dans `HORIZONTAL_TABS_PAGES` ; `LivePage` affiche `WeekSnapshot`
+aux gestionnaires (`LiveCrew` pour un admin) ; `tabAlias` envoie un ancien `?tab=<page>` vers `{ tab, sub }` ;
+`downloads` dans `OLD_PATHS` (route `downloads` retirée de `App.jsx`) ; `advanced-travel-rules` déplacé dans
+`MANAGER_SUBPAGES` (garde de route conservée). `TabbedPage` (`ManagerPages.jsx`) affiche les sections d'un groupe
+(`?sub=`) et additionne leurs pastilles. `authorization-matrix.js` liste les sections. `employees-panel.js` : lien
+`?tab=pay&sub=pay-conditions`. `PayConditionsManager.jsx` : bouton vers Trajets et frais. i18n : nouveaux libellés de
+groupes, textes « Admin › Trajets et frais » / « Téléchargements » mis à jour ; NOOB.md / CLAUDE.md : chemins de menu.
+Aucune migration ni fonction Edge. Tests : `manager-nav`, `authorization-matrix`, `TabbedPage`, `LivePage` (nouveau), `manager-routes`, `contacts`.
 
 ## V2.4.462 — 2026-12-23
 

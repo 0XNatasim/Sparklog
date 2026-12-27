@@ -1,7 +1,7 @@
 import { displayName } from "@/lib/display-name";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Table2, X } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { RefreshCw, Route, Table2, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../../supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -241,9 +241,14 @@ export default function PayConditionsManager() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold"><Table2 className="h-5 w-5 text-primary" />{t("payConditions.title")}</div>
-            <Button type="button" variant="outline" size="sm" onClick={reload} disabled={loading}>
-              <RefreshCw className={`mr-1 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("payConditions.reload")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to="/manager/advanced/travel-rules"><Route className="mr-1 h-4 w-4" />{t("payConditions.openTravel")}</Link>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={reload} disabled={loading}>
+                <RefreshCw className={`mr-1 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("payConditions.reload")}
+              </Button>
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">{t("payConditions.help")}</p>
           <p className="rounded-md bg-warning/15 p-2 text-xs text-warning">{t("payConditions.travelNotUsed")}</p>
