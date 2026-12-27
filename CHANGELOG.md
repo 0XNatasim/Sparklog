@@ -11,7 +11,7 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
-## V2.4.464 — 2026-12-27
+## V2.4.465 — 2026-12-27
 
 **En clair.** Plus aucune information personnelle dans le dépôt : noms, courriels et téléphones remplacés par des exemples
 inventés (code, tests, documents, anciennes migrations). Le message modèle « Inventaire » dit maintenant « Appeler un
@@ -21,6 +21,16 @@ NAS ou clé. Rien à faire dans Supabase ; l'historique Git garde encore les anc
 **Technique.** `scripts/forbidden-patterns.js` et `src/lib/forbidden-patterns.test.js` (repris de Sparklog-Gestion) ; seules les
 données d'exemple, les commentaires et les libellés changent dans les migrations déjà appliquées (rien à réappliquer) ;
 `DEFAULT_PRESET_LABELS` : libellé de repli sans prénom (la liste de la base est inchangée) ; talons réels nommés REF-A / REF-B.
+
+## V2.4.464 — 2026-12-27
+
+**En clair.** Rien ne change dans l'app. Le fichier qui décrit la base de données dans le code est mis à jour, maintenant
+que les migrations 0189 (comptes de dépenses) et 0190 (boni) sont appliquées.
+
+**Technique.** `src/types/database.ts` régénéré depuis la base de production (Supabase) : tables `expense_claims` et
+`payroll_bonuses`, colonnes `profiles.expenses_enabled` et `payroll_period_ledger.expense_claim_ids`, fonctions
+`expenses_allowed`, `submit_expense_claim`, `delete_own_expense_claim`, `review_expense_claim`, `set_payroll_bonus`
+(le reste : ordre des entrées seulement). Aucune migration, aucune fonction Edge.
 
 ## V2.4.463 — 2026-12-26
 
