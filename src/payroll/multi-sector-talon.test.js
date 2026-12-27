@@ -120,6 +120,23 @@ describe("avantages par secteur (étape 3)", () => {
     expect(ccqBenefitsOn({ level: "compagnon", annex: "C3", date: "2026-01-01" })).toBeNull(); // avant tout relevé : jamais deviné
   });
 
+  it("local 568 : l'apprenti cotise sur le taux du compagnon industriel (25,40 $ + 0,05 $/h, CCQ)", () => {
+    const dues = (apprentice_level) => computeEmployeeWeekTalon({ profile: { role: "employee", apprentice_level, wage_schedule: "C3", union_association: "CPQMCI" }, jobs: WEEK.map((d) => job(d, "15:00")), opening: {}, weekDate: SUN }).ccqAmounts.unionDues;
+    expect(dues("apprenti_1")).toBeCloseTo(27.4, 6);
+    expect(dues("apprenti_4")).toBeCloseTo(27.4, 6);
+    expect(dues("compagnon")).toBeCloseTo(35.01, 6);
+  });
+
+  // Relevés publics de la CCQ lus le 2026-12-26 et le 2026-12-27 (secteur C, annexe C3).
+  it("27 décembre 2026 : retraite de l'apprenti 1 à 0,962 $/h dès cette semaine, 0,947 $/h avant", () => {
+    const at = (date, pensionPerHour, taxablePerHour) => ({ date, sector: "C", skill: "1", rates: { C3: 25.4 }, benefits: { C3: { pensionPerHour, employerPerHour: 7.955, medicPerHour: 0.68, taxablePerHour, safetyPerHour: 0.8 } } });
+    setCcqWageSnapshots([at("2026-12-26", 0.947, 3.377), at("2026-12-27", 0.962, 3.407)]);
+    const pension = (weekDate, days) => computeEmployeeWeekTalon({ profile: { role: "employee", apprentice_level: "apprenti_1", wage_schedule: "C3", union_association: "FTQ" }, jobs: days.map((d) => job(d, "15:00")), opening: {}, weekDate }).ccqAmounts.pensionDeduction;
+    expect(pension("2026-12-26", WEEK)).toBe(37.88); // 40 × 0,947
+    expect(pension("2026-12-27", ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04"])).toBe(38.48); // 40 × 0,962
+    expect(pension("2027-01-03", ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08"])).toBe(38.48);
+  });
+
   it("semaine tout en IC : avantages inchangés", () => {
     const t = talon(WEEK.map((d) => job(d, "15:00")));
     expect(t.ccqAmounts).toMatchObject({ taxableBenefit: 135.08, pensionDeduction: 206.6, employerSocialBenefit: 355, safetyEquipment: 32 });
