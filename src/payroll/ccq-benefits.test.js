@@ -205,8 +205,16 @@ describe("computeUnionDues (per union)", () => {
     expect(computeUnionDues({ union: "ftq_fipoe", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.55 * wage + 0.05 * hours, 2);
   });
   it("International (FIPOE 568): 65 % compagnon, 50 % apprenti, + 0,05 $/h", () => {
-    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.65 * wage + 0.05 * hours, 6);
-    expect(computeUnionDues({ union: "international_568", level: "apprentice1", hourlyWage: 25.40, hours })).toBeCloseTo(0.50 * 25.40 + 0.05 * hours, 6);
+    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(33.01 + 0.05 * hours, 6);
+  });
+  it("International 568, montants publiés par la CCQ (lus le 2026-12-27) : 25,40 $ par semaine pour les apprentis 1 à 4, jamais 50 % de leur propre taux", () => {
+    for (const [level, own] of [["apprentice1", 25.40], ["apprentice2", 30.47], ["apprentice3", 35.55], ["apprentice4", 43.17]]) {
+      expect(computeUnionDues({ union: "international_568", level, hourlyWage: own, hours: 0 })).toBe(25.40);
+      expect(computeUnionDues({ union: "international_568", level, hourlyWage: own, hours })).toBeCloseTo(27.40, 6);
+    }
+    // the compagnon's industriel rate of the week wins over the member's own rate (annexe C6 : 53,20 $/h, CCQ : 33,01 $)
+    expect(computeUnionDues({ union: "international_568", level: "journeyman", hourlyWage: 53.20, hours: 0, journeymanHourlyWage: 50.79 })).toBe(33.01);
+    expect(computeUnionDues({ union: "international_568", level: "apprentice1", hourlyWage: 26, hours: 0, journeymanHourlyWage: 52 })).toBe(26);
   });
   it("CSD: 50 % + 0,035 $/h", () => {
     expect(computeUnionDues({ union: "csd", level: "journeyman", hourlyWage: wage, hours })).toBeCloseTo(0.50 * wage + 0.035 * hours, 6);

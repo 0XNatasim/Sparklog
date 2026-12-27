@@ -11,6 +11,19 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.472 — 2026-12-27
+
+**En clair.** **Taux de la CCQ du 27 décembre vérifiés.** La retraite et l'avantage imposable suivaient déjà la CCQ sur les talons.
+Deux corrections. **Apprentis du local 568** : leur cotisation se calcule sur le taux du **compagnon** (25,40 $ par semaine + 0,05 $/h,
+montant publié par la CCQ), et non sur leur propre taux ; aucun employé actif n'est touché. **Calcul** : l'avantage
+imposable, la taxe MÉDIC et le niveau d'apprenti suivent maintenant la semaine et la fiche choisies, comme le talon. Rien à faire.
+
+**Technique.** `CCQ_UNIONS.international_568` : `journeymanBasis` + `roundRatePart` (service de taux de la CCQ, « CPQMC (Local 0568) » :
+33,01 $ compagnon, 25,40 $ apprentis 1 à 4) ; `industrialJourneymanRateOn(date)` (`multi-sector.js`) passé par le talon et Calcul ;
+partie taux arrondie au cent avant le 0,05 $/h (écart possible d'un cent pour un compagnon). `PayrollEngineTester.jsx` : hors taux d'essai,
+`taxableBenefitPerHourOn` / `medicTaxRateOn` de la semaine au lieu des constantes 3,377 $ et 9 % ; niveau lu par `levelToStatus`
+(`Number("apprenti_1")` donnait toujours compagnon). Tests : `ccq-benefits.test.js`, `multi-sector-talon.test.js`. Aucune migration, aucune fonction Edge.
+
 ## V2.4.469 — 2026-12-27
 
 **En clair.** Rien ne change dans l'app et il n'y a rien à faire dans Supabase. On peut de nouveau construire une base neuve à

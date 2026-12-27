@@ -145,7 +145,7 @@ export function payRulesReference(lang = "fr", context = {}) {
           detail: L("Sur le salaire + la prime de chef d'équipe CCQ + 13 %. La prime hors CCQ n'y entre pas.", "On wage + the CCQ team-leader premium + 13%. The non-CCQ premium is excluded."), status: "source", sources: [["acq", "note (10)"]] },
         { id: "caisse", label: L("Caisse d'éducation syndicale", "Union education fund"), value: L(`${money(CCQ_CAISSE_EDUCATION_PER_HOUR)} par heure`, `${money(CCQ_CAISSE_EDUCATION_PER_HOUR)} per hour`), status: "source", sources: [["ccqDues", ""]] },
         { id: "dues", label: L("Cotisation syndicale", "Union dues"), value: L("Formule de l'association de l'employé", "Formula of the employee's union"),
-          detail: L("FIPOE : 55 % d'une heure + 0,05 $/h · local 568 : 65 % (apprenti 50 %) du taux industriel + 0,05 $/h · CSD : 50 % de la 1re heure + 0,035 $/h · CSN et SQC : montants fixes (règles du 28 juin 2026).", "FIPOE: 55% of one hour + $0.05/h · local 568: 65% (apprentice 50%) of the industrial rate + $0.05/h · CSD: 50% of the first hour + $0.035/h · CSN and SQC: fixed amounts (rules of June 28, 2026)."),
+          detail: L("FIPOE : 55 % d'une heure + 0,05 $/h · local 568 : 65 % (apprenti 50 %) du taux industriel du compagnon + 0,05 $/h · CSD : 50 % de la 1re heure + 0,035 $/h · CSN et SQC : montants fixes (règles du 28 juin 2026).", "FIPOE: 55% of one hour + $0.05/h · local 568: 65% (apprentice 50%) of the journeyman's industrial rate + $0.05/h · CSD: 50% of the first hour + $0.035/h · CSN and SQC: fixed amounts (rules of June 28, 2026)."),
           option: "union_association", optionText: L("Association (fiche employé)", "Union (employee profile)"), status: "source", sources: [["ccqDues", ""]] },
       ],
     },

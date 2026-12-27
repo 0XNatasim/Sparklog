@@ -186,6 +186,7 @@ export const CCQ_UNION_DUES_SOURCE = "https://www.ccq.org/fr-CA/avantages-sociau
 //   • flatByLevel              — a fixed weekly amount that REPLACES the formula for a level
 //   • firstHourWage            — the % is taken on the week's first hour, at the rate of the sector it was worked in; otherwise
 //                                on the institutionnel-commercial / industriel rate, whatever the sector worked (CCQ page above)
+//   • journeymanBasis          — the % is taken on the COMPAGNON's industriel rate (annexe B), for apprentices too
 export const CCQ_UNIONS = {
   ftq_fipoe: {
     label: "FTQ-FIPOE",
@@ -209,7 +210,9 @@ export const CCQ_UNIONS = {
         // Électricien (local 568, celui des électriciens au Québec) : compagnon 65 % du
         // taux compagnon électricien INDUSTRIEL + 0,05 $/h; apprenti 50 % du taux
         // compagnon industriel + 0,05 $/h. Formule du local, pas un taux unique.
-        dues: { rateOfHourlyWage: 0.65, apprenticeRateOfHourlyWage: 0.50, perHour: 0.05 },
+        // Montants hebdomadaires publiés par le service de taux de la CCQ (« CPQMC (Local 0568) », lus le 2026-12-27) :
+        // compagnon 33,01 $, apprentis 1 à 4 tous 25,40 $ (0,50 × 50,79, arrondi au cent) + 0,05 $/h.
+        dues: { rateOfHourlyWage: 0.65, apprenticeRateOfHourlyWage: 0.50, perHour: 0.05, roundRatePart: true, journeymanBasis: true },
       },
     ],
   },
@@ -343,14 +346,19 @@ export const CCQ_UNION_KEYS = Object.keys(CCQ_UNIONS);
 
 // Weekly union dues for a member. `level` is a CCQ_LEVELS key (for flat/apprentice
 // lookups). `date` (YYYY-MM-DD, the pay week) selects the dated rule in force that week;
-// omit it for the current rule. Returns dollars.
-export function computeUnionDues({ union = "ftq_fipoe", level = "journeyman", hourlyWage = 0, hours = 0, date } = {}) {
+// omit it for the current rule. `journeymanHourlyWage` = the compagnon's industriel rate that week, for a rule with
+// `journeymanBasis` (local 568); missing = the member's own rate for a compagnon, the coded compagnon rate for an apprentice.
+// Returns dollars.
+export function computeUnionDues({ union = "ftq_fipoe", level = "journeyman", hourlyWage = 0, hours = 0, date, journeymanHourlyWage = null } = {}) {
   const rule = unionDuesRuleFor(union, date);
   if (!rule) return 0;
   const d = rule.dues;
   const flat = d.flatByLevel?.[level];
   if (flat != null) return flat; // fixed weekly amount replaces the formula
-  const wage = Number(hourlyWage) || 0;
+  const own = Number(hourlyWage) || 0;
+  const wage = d.journeymanBasis
+    ? Number(journeymanHourlyWage) || (level === "journeyman" ? own : CCQ_ELECTRICIAN_IC_C3.levels.journeyman.hourlyWage)
+    : own;
   const h = Math.max(0, Number(hours) || 0);
   const rate = level !== "journeyman" && d.apprenticeRateOfHourlyWage != null
     ? d.apprenticeRateOfHourlyWage
@@ -358,7 +366,7 @@ export function computeUnionDues({ union = "ftq_fipoe", level = "journeyman", ho
   if (d.roundRatePart) {
     // Printed like the employer's stub: the rate part is rounded to the cent BEFORE the per-hour
     // part is added (0,55 × 50,79 = 27,93 ; + 0,05 × 34,25 h = 29,64 — not 29,65). Verified on
-    // 23 of 23 real FTQ-FIPOE stubs (S3–S25 2026, two employers); other unions are unverified.
+    // 23 of 23 real FTQ-FIPOE stubs (S3–S25 2026, two employers). Local 568: the CCQ publishes the rate part at the cent.
     const r2 = (x) => Math.round(x * 100) / 100;
     return r2(r2(rate * wage) + (d.perHour || 0) * h);
   }
@@ -467,6 +475,8 @@ export function computeCcqBenefits({
   pensionHourlyWage = null,
   // Hourly wage the union dues are computed on (null = hourlyWage), from unionDuesWageOf on a split week.
   unionHourlyWage = null,
+  // Compagnon's industriel rate of the week, for the unions whose dues are a % of it (local 568).
+  journeymanHourlyWage = null,
 } = {}) {
   const round2 = (x) => Math.round(x * 100) / 100; // to the cent
   const h = Math.max(0, Number(hours) || 0);
@@ -518,7 +528,7 @@ export function computeCcqBenefits({
   // Union dues (per the member's union) — withheld from pay AND a federal income-tax
   // deduction (U1); a Québec credit (not a base deduction).
   const unionDues = unionDuesOverride == null
-    ? computeUnionDues({ union, level, hourlyWage: unionHourlyWage == null ? wage : Number(unionHourlyWage) || 0, hours: h, date })
+    ? computeUnionDues({ union, level, hourlyWage: unionHourlyWage == null ? wage : Number(unionHourlyWage) || 0, hours: h, date, journeymanHourlyWage })
     : Number(unionDuesOverride);
   // Safety-equipment allowance — a NON-taxable amount paid on top of net (like KM).
   // Paid on `safetyEquipmentHours` when given (includes return time), else on `hours`.

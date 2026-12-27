@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, unionDuesWageOf, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
+import { printedPayLines, unionDuesWageOf, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, medicTaxRateOn, taxableBenefitPerHourOn, industrialJourneymanRateOn, levelToStatus, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -352,13 +352,12 @@ export default function PayrollEngineTester({ messier = false }) {
       }));
     }
     // CCQ level + union come from the employee's profile (no manual selection):
-    //   apprentice_level (1-4) → apprenticeN, else compagnon (journeyman);
+    //   apprentice_level (apprenti_1 … apprenti_4) → apprenticeN, else compagnon (journeyman);
     //   union_association code → the CCQ_UNIONS key.
-    const lvl = Number(profile?.apprentice_level);
     setCcq((s) => ({
       ...s,
       enabled: !fixedHours,
-      status: lvl >= 1 && lvl <= 4 ? `apprentice${lvl}` : "journeyman",
+      status: levelToStatus(profile?.apprentice_level),
       union: UNION_CODE_TO_KEY[profile?.union_association] || "ftq_fipoe",
     }));
 
@@ -689,6 +688,8 @@ export default function PayrollEngineTester({ messier = false }) {
   const setEr = (k) => (v) => setEmployer((s) => ({ ...s, [k]: v }));
   const setC = (k) => (v) => setCcq((s) => ({ ...s, [k]: v }));
   const testRatesOn = !!startFromEnd && testRates.enabled;
+  // Week whose dated CCQ rates are shown (and used by runCalculate outside the test mode).
+  const calcRateDate = weekOptions.find((o) => o.key === selectedWeek)?.start?.format("YYYY-MM-DD") || asOfDate || undefined;
   // Week being calculated in test mode (default: the week after the start week; vacation weeks can be skipped).
   const defaultWeekEnd = startFromEnd ? dayjs(startFromEnd).add(7, "day").format("YYYY-MM-DD") : "";
   const calcWeekEnd = weekEndOverride || defaultWeekEnd;
@@ -822,11 +823,13 @@ export default function PayrollEngineTester({ messier = false }) {
         // Hours of another sector: the benefits the CCQ publishes for that sector; the IC pension on the IC rate.
         sectorParts: weekPay.sectorParts,
         ...(weekPay.split ? { pensionHourlyWage: base, unionHourlyWage: unionDuesWageOf({ union: ccq.union, date: unionDate, icRate: base, sectors: calculSectorRows(pay) }) } : {}),
-        taxableBenefitPerHour: Number(ccq.imposablePerHour) || 0,
+        journeymanHourlyWage: industrialJourneymanRateOn(unionDate),
+        // Test rates: the typed amounts; otherwise the dated rates in force that week, like the talon.
+        taxableBenefitPerHour: testRatesOn ? (Number(ccq.imposablePerHour) || 0) : null,
         vacationHolidaySickRate: (Number(ccq.vacationRatePct) || 0) / 100,
         // Test rates: the stated MÉDIC rate; otherwise the dated rate in force that week.
         medicEmployeePerHour: testRatesOn ? (Number(ccq.medicPerHour) || 0) : null,
-        medicProvincialTaxRate: (Number(ccq.medicTaxPct) || 0) / 100,
+        medicProvincialTaxRate: testRatesOn ? (Number(ccq.medicTaxPct) || 0) / 100 : null,
         union: ccq.union,
         level: ccq.status,
         prelevementCcq: Number(ccq.prelevementCcq) || 0,
@@ -1162,9 +1165,9 @@ export default function PayrollEngineTester({ messier = false }) {
                 </select>
               </label>
               <Field label={t("payroll.ccqVacationRate")} value={ccq.vacationRatePct} onChange={setC("vacationRatePct")} suffix="%" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqImposable")} value={ccq.imposablePerHour} onChange={setC("imposablePerHour")} step="0.001" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqMedic")} value={testRatesOn ? ccq.medicPerHour : medicRatesOn(weekOptions.find((o) => o.key === selectedWeek)?.start?.format("YYYY-MM-DD") || asOfDate || undefined).employeePerHour} onChange={setC("medicPerHour")} step="0.01" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqMedicTax")} value={ccq.medicTaxPct} onChange={setC("medicTaxPct")} suffix="%" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqImposable")} value={testRatesOn ? ccq.imposablePerHour : taxableBenefitPerHourOn(calcRateDate)} onChange={setC("imposablePerHour")} step="0.001" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqMedic")} value={testRatesOn ? ccq.medicPerHour : medicRatesOn(calcRateDate).employeePerHour} onChange={setC("medicPerHour")} step="0.01" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqMedicTax")} value={testRatesOn ? ccq.medicTaxPct : Math.round(medicTaxRateOn(calcRateDate) * 1e5) / 1e3} onChange={setC("medicTaxPct")} suffix="%" disabled={!testRatesOn} />
               <Field label={t("payroll.ccqPrelevement")} value={ccq.prelevementCcq} onChange={setC("prelevementCcq")} step="0.01" disabled={!testRatesOn} />
               <Field label={t("payroll.ccqCaisse")} value={ccq.caisseEducation} onChange={setC("caisseEducation")} step="0.01" disabled={!testRatesOn} />
             </div>

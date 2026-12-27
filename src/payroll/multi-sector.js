@@ -32,6 +32,11 @@ export function sectorRateOn(profile, sector, date) {
   return ccqWageOn({ level: profile?.apprentice_level, annex, date, sector: ccqRateSectorOf(code) });
 }
 
+// Compagnon's rate in the industriel sector on a date (annexe B), the base of local 568's union dues; null when unknown.
+export function industrialJourneymanRateOn(date) {
+  return sectorRateOn({ apprentice_level: "compagnon" }, "IND", date).rate;
+}
+
 // Hourly benefits the CCQ publishes for a sector (same annex as sectorRateOn), or null when unknown (V2.4.422).
 export function sectorBenefitsOn(profile, sector, date) {
   const code = SECTOR_ORDER.includes(sector) ? sector : "IC";
