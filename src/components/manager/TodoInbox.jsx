@@ -491,7 +491,9 @@ export default function TodoInbox() {
           {day.jobs.map((job) => (
             <div key={job.id} className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground">{state.manualIds?.has(job.id) && <ManualEntryStar className="mr-1" />}OT {job.ot || "—"}</span>
-              <span className="font-mono">{String(job.depart || "").slice(0, 5)} – {String(job.fin || "").slice(0, 5)}</span>
+              {[["depart", job.depart], ["arrivee", job.arrivee], ["fin", job.fin]].map(([key, value]) => (
+                <span key={key}>{t(`todo.time.${key}`)} <span className="font-mono text-foreground">{String(value || "").slice(0, 5) || "—"}</span></span>
+              ))}
               {Number(job.return_time_minutes) > 0 && <span>{t("todo.returnTime", { time: hm(job.return_time_minutes), km: Math.round(getKilometreBreakdown(job).returnKm) })}</span>}
             </div>
           ))}

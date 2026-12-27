@@ -46,6 +46,7 @@ const ICONS = {
   stats: BarChart3,
   downloads: Download,
   "payroll-week": CalendarCheck,
+  "payroll-week-v2": CalendarCheck,
   "v3-time": Clock3,
   "v3-pay-history": History,
   "v3-team": Users,

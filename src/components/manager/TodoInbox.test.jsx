@@ -46,6 +46,9 @@ describe("TodoInbox", () => {
     expect(screen.queryByText("OT OT-p1")).toBeNull();
     fireEvent.click(line);
     expect(screen.getByText("OT OT-p1")).toBeTruthy();
+    for (const [key, time] of [["depart", "07:00"], ["arrivee", "07:30"], ["fin", "15:00"]]) {
+      expect(screen.getByText(time).parentElement.textContent).toBe(`${fr(`todo.time.${key}`)} ${time}`);
+    }
   });
 
   it("selects and approves only the weeks the filter shows", async () => {
