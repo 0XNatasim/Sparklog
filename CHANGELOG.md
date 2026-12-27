@@ -21,6 +21,26 @@ avant sa création, erreur 42P01) ; 0009 et 0094 créent les extensions `pg_cron
 et `pg_net` (activées à la main en production). Fichiers déjà appliqués en production. Les 204 migrations rejouées sur un Postgres 16
 vide donnent les mêmes colonnes, fonctions, règles d'accès et déclencheurs (noms) que la production, sauf 0194 pas encore appliquée. Test : `baseline-migration.test.js`.
 
+## V2.4.468 — 2026-12-26
+
+**En clair.** **À traiter plus rapide à lire.** Une ligne par employé et par semaine (heures, km, alertes, reçus) ; un clic
+sur la ligne ouvre ses journées, avec maintenant **Départ, Arrivée et Fin** de chaque job. « Vue détaillée » ramène les
+grandes cartes, et l'appareil retient le choix. Des filtres en haut : Semaine en cours, Semaine précédente, Plus anciennes,
+Avec alertes, Avec reçus. « Tout cocher » et « Tout approuver sans anomalie » ne touchent que ce que le filtre montre. Dès
+qu'une semaine est cochée, une barre reste en bas de l'écran avec « Approuver la sélection ».
+**Nouvelle page « Paie de la semaine V2 »**, juste sous « Paie de la semaine » (qui ne change pas). Mêmes données, mêmes
+calculs, mêmes boutons, autre présentation : résumé en haut (progression, heures, brut, net), une couleur par employé (rouge =
+bloqué, orange = à vérifier, vert = prêt, bleu = comptabilisé) avec un filtre pour chacune, et le bouton de comptabilisation
+fixe en bas. « Revoir un par un » (ou un clic sur un nom) montre un seul employé : ses journées, son talon, et les boutons
+Ajuster, Boni, Comptabiliser, Précédent / Suivant. Une semaine comptabilisée dans une page l'est aussi dans l'autre.
+**Menu** : le groupe « Aujourd'hui » reste toujours ouvert.
+
+**Technique.** `src/lib/todo-inbox.js` : `filterInbox` (semaines entières seulement, pour ne jamais approuver une journée
+cachée), `filterCounts`, `weekSummary`. `src/lib/payroll-week.js` : `rowTone`, `ROW_TONES`, `totals.hours`. `PayrollWeek.jsx` :
+prop `v2` (un seul composant, donc une seule logique de paie), `talonItem`, `postReady(rows)`. Nouveau `PayrollReview.jsx`
+(talon dans un cadre isolé, sans script). Route `payroll/week-v2`, entrée `payroll-week-v2` (gestionnaire / propriétaire).
+Tests : `todo-inbox`, `payroll-week`, `manager-nav`, `TodoInbox`, `PayrollWeek`. Pas de migration, pas de fonction Edge.
+
 ## V2.4.467 — 2026-12-27
 
 **En clair.** **Le résidentiel suit maintenant sa propre convention.** Sur une fiche, le choix « Résidentiel » devient

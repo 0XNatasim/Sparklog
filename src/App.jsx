@@ -32,6 +32,7 @@ const TeamHubPage = managerPage("TeamHubPage");
 const ReportsHubPage = managerPage("ReportsHubPage");
 const ConfigHubPage = managerPage("ConfigHubPage");
 const PayrollWeekPage = managerPage("PayrollWeekPage");
+const PayrollWeekReviewPage = managerPage("PayrollWeekReviewPage");
 const ManagerIndex = managerPage("ManagerIndex");
 const MessagesPage = managerPage("MessagesPage");
 const InventoryPage = managerPage("InventoryPage");
@@ -149,6 +150,7 @@ export default function App() {
           <Route path="inventory/minimums" element={<InventoryMinimumsPage />} />
           <Route path="inventory/month-end" element={<MonthEndInventoryPage />} />
           <Route path="payroll/week" element={<PayrollWeekPage />} />
+          <Route path="payroll/week-v2" element={<PayrollWeekReviewPage />} />
           <Route path="messages" element={<MessagesPage />} />
           {/* Pages with tabs (paths kept from Gestion V3, so links stay valid) */}
           <Route path="v3/time" element={<TimeHubPage />} />

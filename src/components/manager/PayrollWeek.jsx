@@ -24,10 +24,11 @@ import { openTalonsPrint } from "@/lib/talon-print";
 import { formatRoundingMinutes, loadDayRounding, roundingFor, weekRoundingSummary } from "@/lib/day-rounding";
 import PayrollAdjustDialog from "@/components/manager/PayrollAdjustDialog";
 import PayrollBonusDialog from "@/components/manager/PayrollBonusDialog";
+import PayrollReview from "@/components/manager/PayrollReview";
 import { fetchWeekBonuses } from "@/lib/payroll-bonuses";
 import { fetchWeekAdjustments, formatAdjustKm, formatAdjustMinutes, hasAdjustment, hasHourAdjustment } from "@/lib/payroll-adjustments";
 import { fetchWeekExpenses } from "@/lib/expenses";
-import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, weekBounds } from "@/lib/payroll-week";
+import { lastCompletedWeekEnd, payYearOfWeek, payYearStart, planPayrollWeek, postPayrollWeek, ROW_TONES, rowTone, weekBounds } from "@/lib/payroll-week";
 
 const PROFILE_COLUMNS = "id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from";
 const LEDGER_COLUMNS = ["user_id", "period_end", "period_start", "talon_seq", "boss_approved", ...[...YTD_COLUMN_TO_KEY, ...YTD_CCQ_COLUMN_TO_KEY].map(([, col]) => col)].join(", ");
@@ -54,9 +55,19 @@ const STATE_STYLE = {
   closed: "bg-muted text-muted-foreground",
 };
 
+// Colours of rowTone(): the bar on the left of a row and the number in its filter chip.
+const TONE_BAR = {
+  blocked: "border-l-destructive", check: "border-l-warning", ready: "border-l-success", posted: "border-l-info", none: "border-l-transparent",
+};
+const TONE_CHIP = {
+  blocked: "bg-destructive/15 text-destructive", check: "bg-warning/15 text-warning", ready: "bg-success/15 text-success", posted: "bg-info/15 text-info",
+};
+
 // Gestion V3 › Paie › Paie de la semaine: the week is picked once, then approvals → calcul and
 // comptabilisation for every ready employee → all talons → DAS → summary and CCQ report.
-export default function PayrollWeek({ messier = false }) {
+// `v2` (Paie de la semaine V2): same data, same calculation and same actions, with the overview, the coloured rows and
+// their filters, the bottom bar and the one-employee-at-a-time review. Without it the page is the original one.
+export default function PayrollWeek({ messier = false, v2 = false }) {
   const t = useT();
   const { role } = useAuth();
   const [confirm, confirmDialog] = useConfirmDialog();
@@ -72,6 +83,8 @@ export default function PayrollWeek({ messier = false }) {
   const [data, setData] = useState(null);
   const [adjusting, setAdjusting] = useState(null); // profile whose hours are being adjusted
   const [bonusFor, setBonusFor] = useState(null); // profile whose bonus is being edited
+  const [toneFilter, setToneFilter] = useState("all");
+  const [review, setReview] = useState(null); // V2 review: { ids, index }, the list as it was when the review opened
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -87,7 +100,7 @@ export default function PayrollWeek({ messier = false }) {
       const payYear = payYearOfWeek(end); // cumulatives restart with each pay year
       const [profiles, jobs, seeds, ledger, kept, settingsRow, taxProfiles, holidayDates, rounding, adjustments, meals, expenses, bonuses] = await Promise.all([
         supabase.from("profiles").select(PROFILE_COLUMNS).then(unwrap),
-        fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector").gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
+        fetchAllRows(() => supabase.from("jobs").select(`id, user_id, job_date, status, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector${v2 ? ", ot" : ""}`).gte("job_date", payYearStart(payYear)).lte("job_date", end).order("id")).then(unwrap),
         supabase.from("payroll_ytd").select("*").eq("tax_year", payYear).then(unwrap),
         fetchAllRows(() => supabase.from("payroll_period_ledger").select(LEDGER_COLUMNS).eq("tax_year", payYear).order("period_end").order("user_id")).then(unwrap),
         supabase.from("payroll_period_ledger").select("user_id, imported_talon").eq("tax_year", payYear).eq("period_end", end).then(unwrap),
@@ -120,7 +133,7 @@ export default function PayrollWeek({ messier = false }) {
     } finally {
       setLoading(false);
     }
-  }, [weekEnd, t]);
+  }, [weekEnd, t, v2]);
 
   // load() sets state only after its first await.
   useEffect(() => { Promise.resolve().then(load); }, [load]);
@@ -151,17 +164,22 @@ export default function PayrollWeek({ messier = false }) {
     const next = new URLSearchParams(params);
     if (value === lastEnd) next.delete("week"); else next.set("week", value);
     setParams(next, { replace: true });
+    setToneFilter("all");
+    setReview(null);
     setInfo("");
     setLoading(true);
   }
 
-  async function postReady() {
-    if (!plan?.ready.length) return;
-    const ok = await confirm(t("payWeek.confirmPost", { count: plan.ready.length, week: weekNo }));
+  // Every ready employee, or only the ones given (the V2 review posts one).
+  async function postReady(rows = plan?.ready || []) {
+    if (!rows.length) return;
+    const ok = await confirm(v2 && rows.length === 1
+      ? t("payWeek.confirmPostOne", { name: rows[0].profile.full_name || "", week: weekNo })
+      : t("payWeek.confirmPost", { count: rows.length, week: weekNo }));
     if (!ok) return;
     setBusy("post"); setErr(""); setInfo("");
     try {
-      const { posted, failed } = await postPayrollWeek(supabase, plan.ready, { weekEnd, weekNo });
+      const { posted, failed } = await postPayrollWeek(supabase, rows, { weekEnd, weekNo });
       if (failed.length) setErr(t("payWeek.postFailed", { names: failed.map((f) => nameOf(f.userId)).join(", "), message: failed[0].message }));
       setInfo(t("payWeek.posted", { count: posted.length }));
     } finally {
@@ -200,17 +218,19 @@ export default function PayrollWeek({ messier = false }) {
     return plan?.rows.find((row) => row.profile.id === userId)?.profile.full_name || userId;
   }
 
-  // Every talon of the week in one window: the kept talon once comptabilisé, else the live one.
+  // The talon of one row: the kept one once comptabilisé, else the live one; null when there is none to show.
+  function talonItem(row) {
+    const kept = data.keptByUser.get(row.profile.id);
+    if (row.state === "posted" && kept) return { kind: "kept", data: kept };
+    if (!row.talon || (row.state !== "posted" && row.state !== "ready")) return null;
+    const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq, weekEnd) });
+    if (!live) return null;
+    return { kind: "kept", data: row.state === "posted" ? { ...live, header: { ...live.header, preview: false } } : live };
+  }
+
+  // Every talon of the week in one window.
   function printTalons() {
-    const items = [];
-    for (const row of plan.rows) {
-      const kept = data.keptByUser.get(row.profile.id);
-      if (row.state === "posted" && kept) { items.push({ kind: "kept", data: kept }); continue; }
-      if (!row.talon || (row.state !== "posted" && row.state !== "ready")) continue;
-      const live = liveCalculTalon({ talon: row.talon, opening: row.opening, employee: row.profile, week: weekForReport, reference: formatTalonRef(row.posted?.talon_seq, weekEnd) });
-      if (!live) continue;
-      items.push({ kind: "kept", data: row.state === "posted" ? { ...live, header: { ...live.header, preview: false } } : live });
-    }
+    const items = plan.rows.map(talonItem).filter(Boolean);
     if (!items.length) { setInfo(t("payWeek.noTalons")); return; }
     const ok = openTalonsPrint(items, `${t("mgr.nav.stubs")} — S${weekNo}`, data.stubEmployer);
     setInfo(ok ? t("payWeek.talonsOpened", { count: items.length }) : t("weeklyReport.popupBlocked"));
@@ -295,6 +315,17 @@ export default function PayrollWeek({ messier = false }) {
   const pendingRows = plan?.rows.filter((row) => row.state === "pending") || [];
   const postedCount = counts?.posted || 0;
   const unofficial = plan?.rows.filter((row) => row.state === "posted" && !row.posted?.boss_approved).length || 0;
+  // Rows of each colour; a chip that has emptied (last one posted) falls back to the whole list.
+  const toneCounts = Object.fromEntries(ROW_TONES.map((tone) => [tone, plan?.rows.filter((row) => rowTone(row) === tone).length || 0]));
+  const shownTone = v2 && toneCounts[toneFilter] > 0 ? toneFilter : "all";
+  const shownRows = plan?.rows.filter((row) => shownTone === "all" || rowTone(row) === shownTone) || [];
+  const toPost = ROW_TONES.reduce((sum, tone) => sum + toneCounts[tone], 0);
+  const progress = toPost ? Math.round((postedCount / toPost) * 100) : 0;
+  // The employee under review; the list drops back in when they left the week meanwhile.
+  const reviewRow = (v2 && review && plan?.rows.find((row) => row.profile.id === review.ids[review.index])) || null;
+  const canCorrect = (row) => isOwnerRole(role) && row.state !== "posted" && row.state !== "closed";
+  const stateLabel = (row) => t(`payWeek.state.${row.state}`, { week: row.earlierUnposted[0] ? ccqWeekNumber(dayjs(row.earlierUnposted[0])) : "" });
+  const openReview = (row) => { setInfo(""); setErr(""); setReview({ ids: shownRows.map((r) => r.profile.id), index: shownRows.indexOf(row) }); document.documentElement.scrollTop = 0; };
   const steps = plan ? [
     { n: 1, title: t("payWeek.step.approvals"), state: pendingRows.length ? t("payWeek.step.toApprove", { count: pendingRows.length }) : t("payWeek.step.done"), done: !pendingRows.length },
     { n: 2, title: t("payWeek.step.calc"), state: counts.ready ? t("payWeek.step.ready", { count: counts.ready }) : t("payWeek.step.postedCount", { count: postedCount }), done: !counts.ready && postedCount > 0 },
@@ -337,7 +368,7 @@ export default function PayrollWeek({ messier = false }) {
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">{t("mgr.nav.payrollWeek")}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t(v2 ? "mgr.nav.payrollWeekV2" : "mgr.nav.payrollWeek")}</h2>
         <label className="flex w-full flex-col gap-1 text-xs font-semibold text-muted-foreground sm:w-auto">
           {t("payWeek.weekLabel")}
           <select
@@ -361,7 +392,26 @@ export default function PayrollWeek({ messier = false }) {
       {info && <div className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">{info}</div>}
       {loading && <div className="text-sm text-muted-foreground">{t("common.working")}</div>}
 
-      {plan && (
+      {plan && reviewRow && (
+        <PayrollReview
+          row={reviewRow}
+          jobs={data.jobs.filter((job) => job.user_id === reviewRow.profile.id && job.job_date >= bounds.start && job.job_date <= bounds.end)}
+          bounds={bounds}
+          talon={talonItem(reviewRow)}
+          employer={data.stubEmployer}
+          badge={<span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_STYLE[reviewRow.state])}>{stateLabel(reviewRow)}</span>}
+          position={{ index: review.index, total: review.ids.length }}
+          busy={Boolean(busy)}
+          onMove={(step) => { setInfo(""); setErr(""); setReview((current) => ({ ...current, index: current.index + step })); document.documentElement.scrollTop = 0; }}
+          onClose={() => setReview(null)}
+          onAdjust={canCorrect(reviewRow) ? () => setAdjusting(reviewRow.profile) : null}
+          onBonus={reviewRow.talon && canCorrect(reviewRow) ? () => setBonusFor(reviewRow.profile) : null}
+          onPost={reviewRow.state === "ready" ? () => postReady([reviewRow]) : null}
+          onRepost={reviewRow.canRepost && isOwnerRole(role) ? () => repostOne(reviewRow) : null}
+        />
+      )}
+
+      {plan && !reviewRow && (
         <>
           <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label={t("payWeek.stepsLabel")}>
             {steps.map((step) => (
@@ -376,6 +426,26 @@ export default function PayrollWeek({ messier = false }) {
               </li>
             ))}
           </ol>
+
+          {/* The week at a glance: how far the posting is, and the totals of the ready and posted employees. */}
+          {v2 && <Card><CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">{t("payWeek.overview.title", { week: weekNo })}</h3>
+              <span className="text-sm text-muted-foreground">{t("payWeek.overview.progress", { posted: postedCount, total: toPost })}</span>
+            </div>
+            <div role="progressbar" aria-label={t("payWeek.overview.progressLabel")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-success" style={{ width: `${progress}%` }} />
+            </div>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[["hours", hours(plan.totals.hours)], ["gross", money(plan.totals.gross)], ["net", money(plan.totals.net)]].map(([key, value]) => (
+                <div key={key}>
+                  <dt className="text-xs font-semibold text-muted-foreground">{t(`payWeek.col.${key}`)}{key !== "hours" && ` · ${t("payWeek.overview.draft")}`}</dt>
+                  <dd className="font-mono text-xl">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-muted-foreground">{t("payWeek.overview.note")}</p>
+          </CardContent></Card>}
 
           {/* 1 — Approvals */}
           <Card><CardContent className="space-y-2 p-4">
@@ -403,10 +473,27 @@ export default function PayrollWeek({ messier = false }) {
           <Card><CardContent className="space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold">2 · {t("payWeek.step.calc")}</h3>
-              <Button type="button" className="h-auto min-h-10 whitespace-normal py-2" disabled={!counts.ready || Boolean(busy)} onClick={postReady}>
-                {busy === "post" ? t("common.working") : counts.ready ? t("payWeek.postReady", { count: counts.ready }) : t("payWeek.nothingToPost")}
-              </Button>
+              {v2 ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  {!counts.ready && <span className="text-sm text-muted-foreground">{t("payWeek.nothingToPost")}</span>}
+                  {shownRows.length > 0 && <Button type="button" variant="outline" onClick={() => openReview(shownRows[0])}>{t("payReview.start")}</Button>}
+                </div>
+              ) : (
+                <Button type="button" className="h-auto min-h-10 whitespace-normal py-2" disabled={!counts.ready || Boolean(busy)} onClick={() => postReady()}>
+                  {busy === "post" ? t("common.working") : counts.ready ? t("payWeek.postReady", { count: counts.ready }) : t("payWeek.nothingToPost")}
+                </Button>
+              )}
             </div>
+            {v2 && <div role="group" aria-label={t("payWeek.filter.label")} className="flex flex-wrap gap-1.5">
+              {["all", ...ROW_TONES].filter((tone) => tone === "all" || toneCounts[tone] > 0).map((tone) => (
+                <button key={tone} type="button" aria-pressed={shownTone === tone} onClick={() => setToneFilter(tone)}
+                  className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9",
+                    shownTone === tone ? "border-primary bg-primary/10 text-primary" : "bg-background hover:bg-accent")}>
+                  {t(`payWeek.filter.${tone}`)}
+                  <span className={cn("rounded-full px-1.5 font-mono text-xs", TONE_CHIP[tone])}>{tone === "all" ? plan.rows.length : toneCounts[tone]}</span>
+                </button>
+              ))}
+            </div>}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[840px] text-sm">
                 <thead>
@@ -422,14 +509,18 @@ export default function PayrollWeek({ messier = false }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {plan.rows.map((row) => (
+                  {shownRows.map((row) => (
                     <tr key={row.profile.id} className="border-b last:border-0">
-                      <td className="px-2 py-2 font-medium">{row.profile.full_name}</td>
+                      <td className={cn("px-2 py-2 font-medium", v2 && "border-l-4", v2 && TONE_BAR[rowTone(row)])}>
+                        {v2
+                          ? <button type="button" className="min-h-9 text-left font-semibold text-primary hover:underline" onClick={() => openReview(row)}>{row.profile.full_name}</button>
+                          : row.profile.full_name}
+                      </td>
                       <td className="px-2 py-2 text-right font-mono">
                         {row.talon ? hours(row.hours) : "—"}
                         {(() => {
                           const adj = data.adjustments?.get(row.profile.id);
-                          const canEdit = isOwnerRole(role) && row.state !== "posted" && row.state !== "closed";
+                          const canEdit = canCorrect(row);
                           if (!hasAdjustment(adj) && !canEdit) return null;
                           return (
                             <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
@@ -466,7 +557,7 @@ export default function PayrollWeek({ messier = false }) {
                         {row.talon ? money(row.gross) : "—"}
                         {(() => {
                           const bonus = data.bonuses?.get(row.profile.id);
-                          const canEdit = row.talon && isOwnerRole(role) && row.state !== "posted" && row.state !== "closed";
+                          const canEdit = row.talon && canCorrect(row);
                           if (!bonus && !canEdit) return null;
                           return (
                             <span className="mt-0.5 flex items-center justify-end gap-1.5 font-sans text-[11px]">
@@ -485,7 +576,7 @@ export default function PayrollWeek({ messier = false }) {
                       <td className="px-2 py-2 text-right font-mono">{row.talon ? money(row.das) : "—"}</td>
                       <td className="px-2 py-2">
                         <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_STYLE[row.state])}>
-                          {t(`payWeek.state.${row.state}`, { week: row.earlierUnposted[0] ? ccqWeekNumber(dayjs(row.earlierUnposted[0])) : "" })}
+                          {stateLabel(row)}
                         </span>
                         {row.posted?.talon_seq && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{formatTalonRef(row.posted.talon_seq, weekEnd)}</span>}
                         {(row.noOpening || row.noTaxProfile) && (row.state === "ready" || row.state === "posted") && (
@@ -494,7 +585,11 @@ export default function PayrollWeek({ messier = false }) {
                             {[row.noOpening && t("payWeek.warn.noOpening"), row.noTaxProfile && t("payWeek.warn.noTd1")].filter(Boolean).join(" · ")}
                           </div>
                         )}
-                        {row.stale && <div className="mt-0.5 text-xs font-semibold text-warning">{t("payWeek.stale")}</div>}
+                        {row.stale && (
+                          <div className={cn("text-xs font-semibold text-warning", v2 ? "mt-1 flex w-fit items-center gap-1 rounded-full bg-warning/15 px-2.5 py-0.5" : "mt-0.5")}>
+                            {v2 && <AlertTriangle className="h-3 w-3 shrink-0" />}{t("payWeek.stale")}
+                          </div>
+                        )}
                         {row.canRepost && isOwnerRole(role) && (
                           <button type="button" disabled={Boolean(busy)} onClick={() => repostOne(row)}
                             className={cn("mt-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50", row.stale ? "border-warning text-warning" : "text-primary")}>
@@ -507,7 +602,7 @@ export default function PayrollWeek({ messier = false }) {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
+                {shownTone === "all" && <tfoot>
                   <tr className="border-t font-semibold">
                     <td className="px-2 py-2">{t("payroll.das.total")}</td>
                     <td />
@@ -518,7 +613,7 @@ export default function PayrollWeek({ messier = false }) {
                     <td className="px-2 py-2 text-right font-mono">{money(plan.totals.das)}</td>
                     <td />
                   </tr>
-                </tfoot>
+                </tfoot>}
               </table>
             </div>
             <p className="text-xs text-muted-foreground">{t("payWeek.calcNote")}</p>
@@ -572,6 +667,16 @@ export default function PayrollWeek({ messier = false }) {
             </CardContent></Card>
           </div>
           <p className="text-xs text-muted-foreground">{t("payWeek.disclaimer")}</p>
+
+          {/* Stays at the bottom of the screen while someone can be posted. */}
+          {v2 && counts.ready > 0 && (
+            <div role="region" aria-label={t("payWeek.step.calc")} className="sticky bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-lg">
+              <span className="text-sm"><b>{t("payWeek.overview.title", { week: weekNo })}</b> · {t("payWeek.step.ready", { count: counts.ready })}</span>
+              <Button type="button" className="ml-auto h-auto min-h-11 whitespace-normal py-2" disabled={Boolean(busy)} onClick={() => postReady()}>
+                {busy === "post" ? t("common.working") : t("payWeek.postReady", { count: counts.ready })}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </div>

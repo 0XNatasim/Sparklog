@@ -120,6 +120,8 @@ export function LivePage() {
 
 export const TodoPage = () => <TodoInbox />;
 export const PayrollWeekPage = () => <PayrollPage Component={PayrollWeek} writes />;
+const PayrollWeekV2 = (props) => <PayrollWeek {...props} v2 />;
+export const PayrollWeekReviewPage = () => <PayrollPage Component={PayrollWeekV2} writes />;
 
 // Inventaire: two tabs on top, the lists (as before) and « Appareils installés ».
 const INVENTORY_TABS = { stock: () => <InventoryScreenshotsPanel />, installed: () => <InstalledItemsReport />, compare: () => <InstalledStockCompare /> };
