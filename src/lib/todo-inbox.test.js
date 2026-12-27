@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalOutcome, buildInbox, pickedWeeks, previousWeekBounds, previousWeekUnsubmitted, previousWorkday } from "./todo-inbox";
+import { approvalOutcome, buildInbox, filterCounts, filterInbox, pickedWeeks, previousWeekBounds, previousWeekUnsubmitted, previousWorkday, weekSummary } from "./todo-inbox";
 
 const job = (id, user_id, job_date, depart, fin, extra = {}) => ({ id, user_id, job_date, depart, fin, status: "submitted", ot: id, km_total: 10, ...extra });
 const profiles = new Map([["a", { id: "a", full_name: "Alice" }], ["b", { id: "b", full_name: "Bruno" }]]);
@@ -145,5 +145,47 @@ describe("previousWeekUnsubmitted", () => {
       timeOff: [vacation("a"), vacation("n")],
     });
     expect(rows.map((r) => [r.id, r.date, r.hasJobs])).toEqual([["a", "2026-12-16", false]]);
+  });
+});
+
+describe("filterInbox", () => {
+  // Today: Wednesday 2026-10-21. Weeks start on Sundays 10-18 (current), 10-11 (previous), 10-04 (older).
+  const today = "2026-10-21";
+  const inbox = buildInbox({
+    profiles,
+    submittedJobs: [
+      job("a1", "a", "2026-10-19", "07:00", "15:00"),
+      job("a2", "a", "2026-10-13", "07:00", "15:00"),
+      job("a3", "a", "2026-10-14", "07:00", "21:00"),
+      job("b1", "b", "2026-10-06", "07:00", "15:00"),
+    ],
+    anomalies: [{ key: "x", type: "long_day", jobIds: ["a3"] }],
+    meals: [{ id: "m", user_id: "b", job_date: "2026-10-06", amount: 30 }, { id: "o", user_id: "b", job_date: "2026-10-12", amount: 30 }],
+  });
+
+  it("counts the employee-weeks of each filter", () => {
+    expect(filterCounts(inbox, today)).toEqual({ all: 3, current: 1, previous: 1, older: 1, alerts: 1, claims: 1 });
+  });
+
+  it("keeps whole weeks, so approving one never covers a hidden day", () => {
+    const alerts = filterInbox(inbox, "alerts", today);
+    expect(alerts.employees.map((e) => e.weeks.map((w) => w.jobIds))).toEqual([[["a2", "a3"]]]);
+    expect(alerts.employees[0].days.map((d) => d.date)).toEqual(["2026-10-13"]);
+    expect(alerts.anomalyDays.map((d) => d.date)).toEqual(["2026-10-14"]);
+    expect(alerts.orphanClaims).toEqual([]);
+  });
+
+  it("limits the bulk approval to what is shown", () => {
+    expect(filterInbox(inbox, "current", today).cleanJobIds).toEqual(["a1"]);
+    const previous = filterInbox(inbox, "previous", today);
+    expect(previous.cleanJobIds).toEqual(["a2"]);
+    expect(previous.stats.cleanDays).toBe(1);
+    expect(previous.orphanClaims.map((c) => c.id)).toEqual(["o"]);
+    expect(filterInbox(inbox, "all", today)).toBe(inbox);
+  });
+
+  it("sums an employee-week for its line", () => {
+    const week = inbox.employees[0].weeks[0];
+    expect(weekSummary(week)).toEqual({ days: 2, minutes: 22 * 60, km: 20, claims: 0, alerts: 1 });
   });
 });

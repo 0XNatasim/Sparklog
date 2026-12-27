@@ -59,6 +59,8 @@ const MENU_ONLY_ITEMS = Object.freeze([
     tab("expenses", "receipts", "mgr.nav.expenses"),
   ] },
   { id: "payroll-week", path: "payroll/week", grant: null, labelKey: "mgr.nav.payrollWeek" },
+  // V2 (V2.4.468): the same payroll in a new layout, next to the original while the owner compares them.
+  { id: "payroll-week-v2", path: "payroll/week-v2", grant: null, labelKey: "mgr.nav.payrollWeekV2" },
   // My own notes and reminders (0111): private to each manager / owner.
   // Notes › Contremaître (0134): the short reports of the foremen, read by the managers.
   { id: "notes", path: "notes", grant: null, labelKey: "mgr.nav3.notes", tabs: [
@@ -149,7 +151,7 @@ export const MANAGER_NAV = Object.freeze([
   // « Semaine de l'équipe » (live) shows the week snapshot since V2.4.463; Feuilles de temps joined this group (the
   // « Temps » group held only it).
   { id: "today", labelKey: "mgr.group.today", open: true, items: [entry("todo"), entry("live"), entry("v3-time"), entry("notes")] },
-  { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("v3-pay-history")] },
+  { id: "payroll", labelKey: "mgr.group.payroll", open: true, items: [entry("payroll-week"), entry("payroll-week-v2"), entry("v3-pay-history")] },
   { id: "team", labelKey: "mgr.group.team", open: false, items: [entry("v3-team"), entry("inventory"), entry("accidents"), entry("messages")] },
   { id: "reports", labelKey: "mgr.group.reports", open: false, items: [entry("v3-reports")] },
   { id: "config", labelKey: "mgr.group.config", open: false, items: [entry("v3-config")] },

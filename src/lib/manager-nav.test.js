@@ -28,9 +28,9 @@ describe("Gestion menu", () => {
     expect(new Set(MANAGER_NAV_ITEMS.map((i) => i.path)).size).toBe(MANAGER_NAV_ITEMS.length);
   });
 
-  it("has 15 entries, each once, the day's work first", () => {
+  it("has 16 entries, each once, the day's work first", () => {
     const entryIds = entries.map((item) => item.id);
-    expect(entryIds).toHaveLength(15);
+    expect(entryIds).toHaveLength(16);
     // V2.4.463: Feuilles de temps is in Aujourd'hui (no « Temps » group), Statistiques is a tab of Rapports.
     expect(MANAGER_NAV.find((group) => group.id === "today").items.map((item) => item.id)).toEqual(["todo", "live", "v3-time", "notes"]);
     expect(MANAGER_NAV.map((group) => group.id)).not.toContain("time");
@@ -60,7 +60,7 @@ describe("Gestion menu", () => {
     const reached = reachable("owner", []);
     const unique = [...new Set(reached)];
     expect(unique.filter((id) => !id.startsWith("inline:")).sort())
-      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "accidents", "downloads", "stats").sort());
+      .toEqual(MANAGER_PAGES.map((item) => item.id).concat("payroll-week", "payroll-week-v2", "accidents", "downloads", "stats").sort());
     expect(reached.filter((id) => id === "reports-period")).toHaveLength(2); // Semaine / Mois · Sommaire
     expect(reached.filter((id) => id === "references")).toHaveLength(2); // Références · Contacts (same rows)
     expect(reached.filter((id) => id === "employees")).toHaveLength(4); // Employés · Entrepôts · Zones · Groupes (same rule)
@@ -106,7 +106,7 @@ describe("Gestion menu", () => {
     const all = [...GRANTABLE_ADMIN_SECTIONS];
     for (const role of ["employee", "subcontractor_1", "admin", "manager"]) expect(ids(role, all), role).not.toContain("advanced-emergency");
     expect(ids("owner", [])).toContain("advanced-emergency");
-    for (const id of ["payroll-week", "v3-pay-history", "v3-reports", "advanced-audit", "advanced-health", "inventory", "notes", "accidents", "downloads"]) {
+    for (const id of ["payroll-week", "payroll-week-v2", "v3-pay-history", "v3-reports", "advanced-audit", "advanced-health", "inventory", "notes", "accidents", "downloads"]) {
       expect(ids("admin", all), id).not.toContain(id);
     }
     expect(visibleLeafTabs(byId("v3-config"), "admin", all).map((t) => t.key)).toEqual(["forms"]);
