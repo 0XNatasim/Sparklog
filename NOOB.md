@@ -15,7 +15,7 @@ Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 so
 - [ ] **Migration 0189 — comptes de dépenses** (V2.4.455) : à appliquer dans le SQL Editor **avant de publier le code** (sinon « Comptabiliser » échoue). Ensuite, coche « Compte de dépenses » dans la fiche des employés qui en ont besoin.
 - [ ] **Migration 0190 — boni sur la paie** (V2.4.456) : à appliquer dans le SQL Editor juste après la 0189, avant de publier.
 - [ ] **Migrations 0191 et 0192 — talons comme Dynacom et dépôt direct** (V2.4.459) : à appliquer dans le SQL Editor après la 0190. Ensuite, Paramètres › Paie : adresse, téléphone, licence RBQ et dépôt direct (banque, numéro d'émetteur, compte pour les retours) ; fiche de chaque employé : compte bancaire. La première fois, envoyer un fichier test à la banque.
-- [ ] **Barèmes 2027 avant le 1er janvier** : **Configuration › Barèmes annuels**, choisis **2027**, « Remplir avec les chiffres publiés », relis, puis « Enregistrer le barème 2027 » (détail plus bas, étape 1).
+- [ ] **Barèmes 2027 avant le 1er janvier** : **Configuration › Paie › Barèmes annuels**, choisis **2027**, « Remplir avec les chiffres publiés », relis, puis « Enregistrer le barème 2027 » (détail plus bas, étape 1).
 - [ ] **Paie de vacances hors CCQ** (V2.4.430) : faire confirmer par le comptable ou l'AECQ qu'on peut verser une paie fixe à un salarié de la construction pendant le congé (l'indemnité de vacances CCQ est déjà versée).
 - [ ] **Première semaine comptabilisée par Sparklog** : À traiter › Paie de la semaine › « Calculer et comptabiliser » › imprimer les talons, une semaine à la fois ([#709](https://github.com/0XNatasim/Sparklog/issues/709)).
 - [ ] **Clé OCR.space personnelle** (sinon le service refuse des lectures) et vérifier le forfait Vercel ([#729](https://github.com/0XNatasim/Sparklog/issues/729)).
@@ -32,7 +32,7 @@ Tout ce qui attend une info de toi ou du comptable a l'étiquette [« à fournir
   Ils restent « à réviser » tant que les étapes 1 à 4 ci-dessous ne sont pas faites.
 
 📋 Toutes les règles de paie en vigueur, avec leurs options et leurs sources :
-**Gestion › Configuration › Règles de paie**.
+**Gestion › Configuration › Paie › Règles de paie**.
 
 Qui fait quoi : 👤 **toi** · 🧾 **ton comptable / ta firme de paie** · 💻 **Claude** (du code, sur demande)
 
@@ -44,7 +44,7 @@ d'avril.
 
 ## Étape 1 — Infos de l'employeur 👤
 
-À inscrire dans **Configuration › Paramètres › Paie — employeur**.
+À inscrire dans **Configuration › Saisie › Paramètres › Paie — employeur**.
 
 - [ ] **Masse salariale 2026 de Messier.** La cotisation FDRCMO (1 %) ne s'applique qu'au-delà de 2 M$.
   Comme Messier a démarré en avril, 2026 ne compte qu'avril à décembre. D'après le relevé du 3e trimestre
@@ -142,7 +142,7 @@ Claude peut les faire quand tu veux. Ça ne bloque pas la paie.
 ## Étape 6 — Temps de trajet, km et frais : une option par employé 👤 💻
 
 Décision du 2026-10-18 : **chaque ligne ci-dessous devient une option dans la fiche de l'employé** (⚙️), y compris
-« Chargé à Britton ». La grille se remplit dans Admin › Trajets et frais, mais la paie ne la lit pas encore. La colonne **Défaut** = ce que l'app fait aujourd'hui, et donc
+« Chargé à Britton ». La grille se remplit dans Trajets et frais (bouton de Configuration › Paie › Conditions de paie), mais la paie ne la lit pas encore. La colonne **Défaut** = ce que l'app fait aujourd'hui, et donc
 ce que l'option vaudra au départ pour tout le monde (rien ne change tant que tu ne modifies pas une fiche).
 
 - **Payé CCQ** : heures avec les avantages (13 %, avantages sociaux), comptées dans le 8 h / 40 h.
@@ -197,7 +197,7 @@ ce que l'option vaudra au départ pour tout le monde (rien ne change tant que tu
 - Pas de champ de plus dans la fiche de temps pour les trajets maison ↔ entrepôt et client → maison (2026-10-26).
 
 ### Reste à faire
-- [ ] 👤 **Finir de remplir chaque ligne** (commencé : 145 réglages au 27 octobre) dans **Gestion › Admin › Trajets et frais** (« Pour tous » ou « Choisir… », « Chargé à
+- [ ] 👤 **Finir de remplir chaque ligne** (commencé : 145 réglages au 27 octobre) dans **Configuration › Paie › Conditions de paie › Trajets et frais** (« Pour tous » ou « Choisir… », « Chargé à
   Britton ? », date « en vigueur à partir du »). Tant que la paie ne lit pas ces réglages, chaque ligne garde son défaut.
 - [ ] 👤 **Taux facturé à Britton** : inconnu pour l'instant.
 - [ ] 💻 Le moteur de paie et le talon qui lisent ces options ; tests de chaque ligne.
@@ -223,10 +223,10 @@ ce que l'option vaudra au départ pour tout le monde (rien ne change tant que tu
   La taxe provinciale s'ajoute aux deux parts (9 % jusqu'au 31 décembre 2026, 9,975 % ensuite : déjà dans l'app). L'app passe **toute seule** à 1,06 $ dès la semaine du
   25 avril 2027 ; si le gel est prolongé, le dire à Claude. À cette date, toute la grille de salaires CCQ change
   aussi : fournir la nouvelle grille ACQ. Une **pastille** sur Configuration t'avertit 4 semaines, 2 semaines et 1 semaine avant
-  (donc dès le 28 mars 2027) ; le nouveau montant se change dans **Configuration › Taux** sans passer par Claude.
+  (donc dès le 28 mars 2027) ; le nouveau montant se change dans **Configuration › Paie › Taux** sans passer par Claude.
 - [ ] **Barèmes 2027 : 3 clics à faire avant le 1er janvier 2027.** Les chiffres officiels (ARC T4127 de janvier 2027, Revenu Québec
   TP-1015.F / TP-1015.G 2027-01) sont maintenant dans l'app (V2.4.395). Connecte-toi avec ton compte propriétaire (code à 2 étapes),
-  va dans **Configuration › Barèmes annuels**, choisis **2027**, clique **« Remplir avec les chiffres publiés »**, relis la liste des
+  va dans **Configuration › Paie › Barèmes annuels**, choisis **2027**, clique **« Remplir avec les chiffres publiés »**, relis la liste des
   35 changements, puis **« Enregistrer le barème 2027 »**. Sans ça, les talons de 2027 utilisent celui de 2026 et l'écrivent dans leurs avertissements.
 
 ## Loi 25 — protection des renseignements personnels 🔒 👤 🧾 💻
