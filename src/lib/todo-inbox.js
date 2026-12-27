@@ -189,7 +189,7 @@ export function pickedWeeks(employees = [], keys = new Set()) {
   return { weeks, jobIds: weeks.flatMap((week) => week.jobIds), people: people.size };
 }
 
-// Quick filters of À traiter (V2.4.464). They keep WHOLE employee-weeks, never part of one: « Approuver la semaine » and the
+// Quick filters of À traiter (V2.4.468). They keep WHOLE employee-weeks, never part of one: « Approuver la semaine » and the
 // checked selection approve every submitted day of the week, so a filter must not hide any of them.
 export const INBOX_FILTERS = Object.freeze(["all", "current", "previous", "older", "alerts", "claims"]);
 

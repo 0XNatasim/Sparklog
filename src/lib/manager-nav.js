@@ -59,7 +59,7 @@ const MENU_ONLY_ITEMS = Object.freeze([
     tab("expenses", "receipts", "mgr.nav.expenses"),
   ] },
   { id: "payroll-week", path: "payroll/week", grant: null, labelKey: "mgr.nav.payrollWeek" },
-  // V2 (V2.4.466): the same payroll in a new layout, next to the original while the owner compares them.
+  // V2 (V2.4.468): the same payroll in a new layout, next to the original while the owner compares them.
   { id: "payroll-week-v2", path: "payroll/week-v2", grant: null, labelKey: "mgr.nav.payrollWeekV2" },
   // My own notes and reminders (0111): private to each manager / owner.
   // Notes › Contremaître (0134): the short reports of the foremen, read by the managers.
