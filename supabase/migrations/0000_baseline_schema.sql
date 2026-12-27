@@ -18,13 +18,6 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Extensions (enabled from the dashboard in production, same schemas)
--- -----------------------------------------------------------------------------
--- Scheduled jobs: 0009, 0094, 0147, 0163, 0176, 0184. HTTP calls from the database: 0094.
-create extension if not exists pg_cron with schema pg_catalog;
-create extension if not exists pg_net with schema public;
-
--- -----------------------------------------------------------------------------
 -- Tables (ordered so foreign-key targets are created first)
 -- -----------------------------------------------------------------------------
 create table if not exists public.profiles (

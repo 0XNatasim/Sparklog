@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Une base neuve (« Supabase Preview ») rejoue 0000 en premier. Postgres vérifie le corps d'une fonction `language sql`
@@ -16,8 +16,14 @@ describe("0000_baseline_schema.sql", () => {
     expect(sql.search(/^create policy /m)).toBeGreaterThan(lastFunction);
   });
 
-  it("active les extensions que les migrations suivantes utilisent (cron.*, net.*)", () => {
-    expect(sql).toMatch(/^create extension if not exists pg_cron /m);
-    expect(sql).toMatch(/^create extension if not exists pg_net /m);
+  it("crée les extensions avant leur première utilisation (cron.*, net.*)", () => {
+    const dir = "supabase/migrations";
+    const all = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+      .map((f) => readFileSync(`${dir}/${f}`, "utf8")).join("\n");
+    for (const [extension, use] of [["pg_cron", /\bcron\.(job|schedule|unschedule)\b/], ["pg_net", /\bnet\.http_post\b/]]) {
+      const created = all.indexOf(`create extension if not exists ${extension} `);
+      expect(created).toBeGreaterThan(-1);
+      expect(all.search(use)).toBeGreaterThan(created);
+    }
   });
 });
