@@ -10,6 +10,8 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
+- [ ] **Heures correctes (V2.4.476)** : appliquer la migration 0196 dans Supabase (SQL Editor) **avant** de fusionner. Sans elle, les alertes
+  de « À traiter » ne chargent plus.
 - [ ] **Résidentiel (V2.4.467)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne
   s'enregistre pas et le souper d'une fiche résidentielle reste à 30 $. Rien ne change pour les fiches normales.
 - [ ] **Migration 0188** (V2.4.438) : à appliquer dans le SQL Editor. Elle verrouille une fiche que tu soumets pour un employé, pour qu'on puisse la retourner pour correction.

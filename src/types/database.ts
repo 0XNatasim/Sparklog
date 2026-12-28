@@ -1476,6 +1476,8 @@ export type Database = {
           fin: string | null
           fin_fold: number | null
           hourly_rate_snapshot: number | null
+          hours_confirmed_at: string | null
+          hours_confirmed_by_name: string | null
           id: string
           job_date: string
           km_aller: number | null
@@ -1516,6 +1518,8 @@ export type Database = {
           fin?: string | null
           fin_fold?: number | null
           hourly_rate_snapshot?: number | null
+          hours_confirmed_at?: string | null
+          hours_confirmed_by_name?: string | null
           id?: string
           job_date: string
           km_aller?: number | null
@@ -1555,6 +1559,8 @@ export type Database = {
           fin?: string | null
           fin_fold?: number | null
           hourly_rate_snapshot?: number | null
+          hours_confirmed_at?: string | null
+          hours_confirmed_by_name?: string | null
           id?: string
           job_date?: string
           km_aller?: number | null
@@ -3729,6 +3735,20 @@ export type Database = {
         }[]
       }
       close_reopened_days: { Args: Record<PropertyKey, never>; Returns: number }
+      confirm_job_hours: {
+        Args: {
+          p_confirm?: boolean
+          p_depart: string
+          p_fin: string
+          p_job_id: string
+        }
+        Returns: {
+          hours_confirmed_at: string
+          hours_confirmed_by_name: string
+          id: string
+          updated_at: string
+        }[]
+      }
       correct_proof_reading: {
         Args: { p_client: number; p_evidence_id: string; p_return: number }
         Returns: undefined
@@ -4158,6 +4178,15 @@ export type Database = {
           p_zone_id: string
         }
         Returns: undefined
+      }
+      set_job_mark: {
+        Args: { p_job_id: string; p_sector?: string; p_shift?: string }
+        Returns: {
+          id: string
+          sector: string
+          shift: string
+          updated_at: string
+        }[]
       }
       set_minute_edit_enabled: {
         Args: { p_enabled: boolean }

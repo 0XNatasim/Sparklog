@@ -36,10 +36,10 @@ export function sectorHintKey(value) {
   return isOtherSector(value) ? sectorEntry(value).definitionKey || "sectors.paidWithRules" : null;
 }
 
-// A manager marks the sector of one sheet (migration 0180: only a manager can change jobs.sector). Returns the saved row.
+// A manager marks the sector of one sheet (migration 0196: managers have no direct update on jobs). Returns the saved row.
 export async function saveJobSector(client, jobId, sector) {
   if (!SECTOR_CODES.includes(sector)) throw new Error("invalid_sector");
-  const { data, error } = await client.from("jobs").update({ sector }).eq("id", jobId).select("id, sector, updated_at").single();
+  const { data, error } = await client.rpc("set_job_mark", { p_job_id: jobId, p_sector: sector }).single();
   if (error) throw error;
   return data;
 }
