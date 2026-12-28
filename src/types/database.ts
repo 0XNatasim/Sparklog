@@ -1494,6 +1494,7 @@ export type Database = {
           parking_receipt_captured: boolean
           return_time_minutes: number
           sector: string
+          shift: string
           started_at: string | null
           status: string
           submission_key: string | null
@@ -1533,6 +1534,7 @@ export type Database = {
           parking_receipt_captured?: boolean
           return_time_minutes?: number
           sector?: string
+          shift?: string
           started_at?: string | null
           status?: string
           submission_key?: string | null
@@ -1571,6 +1573,7 @@ export type Database = {
           parking_receipt_captured?: boolean
           return_time_minutes?: number
           sector?: string
+          shift?: string
           started_at?: string | null
           status?: string
           submission_key?: string | null

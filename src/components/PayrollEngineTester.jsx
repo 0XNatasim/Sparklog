@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { BEFORE_PRESET, afterPreset, presetKindForWeekStart } from "@/lib/rate-presets";
 import TalonCompare from "@/components/TalonCompare";
-import { printedPayLines, unionDuesWageOf, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
+import { printedPayLines, unionDuesWageOf, computeUnionDuesAsPrinted, calculatePayroll, RULE_VERSION, computeCcqBenefits, computeCcqLevies, medicRatesOn, medicTaxRateOn, taxableBenefitPerHourOn, industrialJourneymanRateOn, levelToStatus, employerSocialBenefitRateFor, CCQ_ELECTRICIAN_IC_C3, CCQ_LEVELS, CCQ_UNIONS, CCQ_UNION_KEYS, PAY_PERIODS_PER_YEAR, formatTalonRef, talonRun, engineYtdFromOpening, payrollBaseRate } from "@/payroll";
 import { calculatePayrollEntriesFor } from "@/lib/payroll-calculations";
 import { loadDayRounding, roundingFor } from "@/lib/day-rounding";
 import { formatHM } from "@/lib/time";
@@ -30,8 +30,10 @@ import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 import { talonSectorSplit } from "@/payroll/multi-sector";
 import { withoutR20LabourStandards } from "@/payroll/employer/labour-standards";
 import { calculIcPensionPerHour, calculSectorRows, calculWeekEarnings, hasOtherSector } from "@/lib/calcul-sectors";
-import { residentialPremium, sectorBaseLines } from "@/payroll/earnings";
+import { residentialPremium, sectorBaseLines, shiftHoursOf, shiftPremium } from "@/payroll/earnings";
 import CalculSectorRows from "@/components/CalculSectorRows";
+import CalculShiftFields from "@/components/CalculShiftFields";
+import { isNonCcqRole } from "@/lib/roles";
 
 const TAX_YEAR = 2026; // year of the opening seed (payroll_ytd); weeks follow their own pay year
 
@@ -336,7 +338,7 @@ export default function PayrollEngineTester({ messier = false }) {
     // line, with no CCQ layer.
     const fixedHours = fixedWeeklyHours(tax);
     // pay.eiExempt drives the stub's « Gains AE »; pay.fixedPay is set per week (handleSelectWeek).
-    setPay((s) => ({ ...s, eiExempt: Boolean(tax?.eiExempt), rrqExempt: Boolean(tax?.rrqExempt), fixedPay: false, sectors: null }));
+    setPay((s) => ({ ...s, eiExempt: Boolean(tax?.eiExempt), rrqExempt: Boolean(tax?.rrqExempt), fixedPay: false, sectors: null, shifts: [] }));
     if (profile?.hourly_rate != null) {
       // Base wage + team-leader premium kept separate: regular is paid at base +
       // premium; overtime is on the BASE rate only (per the CCQ stub) unless the employee
@@ -353,13 +355,12 @@ export default function PayrollEngineTester({ messier = false }) {
       }));
     }
     // CCQ level + union come from the employee's profile (no manual selection):
-    //   apprentice_level (1-4) → apprenticeN, else compagnon (journeyman);
+    //   apprentice_level (apprenti_1 … apprenti_4) → apprenticeN, else compagnon (journeyman);
     //   union_association code → the CCQ_UNIONS key.
-    const lvl = Number(profile?.apprentice_level);
     setCcq((s) => ({
       ...s,
       enabled: !fixedHours,
-      status: lvl >= 1 && lvl <= 4 ? `apprentice${lvl}` : "journeyman",
+      status: levelToStatus(profile?.apprentice_level),
       union: UNION_CODE_TO_KEY[profile?.union_association] || "ftq_fipoe",
     }));
 
@@ -369,7 +370,7 @@ export default function PayrollEngineTester({ messier = false }) {
     const [{ data: jobRows }, counters] = await Promise.all([
       supabase
         .from("jobs")
-        .select("id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector")
+        .select("id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, sector, shift")
         .eq("user_id", id).gte("job_date", since).order("job_date", { ascending: false }),
       // Each day paid to the nearest 15 minutes, with the employee's running counter.
       loadDayRounding({ userIds: [id], profiles: [{ id, first_trip_unpaid: Boolean(profile?.first_trip_unpaid) }] }),
@@ -395,6 +396,7 @@ export default function PayrollEngineTester({ messier = false }) {
         key: w.key, start: w.start, end: w.end, weekNo: ccqWeekNumber(w.end),
         // A sheet in another CCQ sector: each sector's hours, rate and CCQ benefits, as the talon (V2.4.441). null = all IC.
         sectors: talonSectorSplit({ entries, profile, date: w.start.format("YYYY-MM-DD"), icRate: payrollBaseRate(profile, w.start.format("YYYY-MM-DD")).rate, jobs: w.jobs })?.sectors || null,
+        shifts: isNonCcqRole(profile?.role) ? [] : shiftHoursOf(entries), // evening / night premium, like the talon
         regularHours: (regMin + retMin) / 60, ot150Hours: ot50 / 60, ot200Hours: ot100 / 60, returnNbHours: retNbMin / 60, km,
       };
     });
@@ -575,7 +577,7 @@ export default function PayrollEngineTester({ messier = false }) {
     setResult(null); setCalcCtx(null); setPayEditable(false); // re-lock Paie on the new week
     setStartFromEnd(""); setWeekEndOverride("");
     setTalonRef(formatTalonRef(seqByEnd[key], key)); // existing ref if this week is comptabilisé
-    if (!key) { setPay((s) => ({ ...s, sectors: null })); setYtd(seed); setAsOfDate(seedDate); return; }
+    if (!key) { setPay((s) => ({ ...s, sectors: null, shifts: [] })); setYtd(seed); setAsOfDate(seedDate); return; }
     const w = weekOptions.find((o) => o.key === key);
     if (!w) return;
     const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
@@ -583,7 +585,7 @@ export default function PayrollEngineTester({ messier = false }) {
     // The base rate of the week: a CCQ employee takes the CCQ rate in force that week, like the talons.
     const weekProfile = employees.find((e) => e.id === selectedId);
     const weekRate = weekProfile ? { baseRate: payrollBaseRate(weekProfile, w.start).rate } : {};
-    setPay((s) => ({ ...s, ...weekRate, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay), sectors: w.sectors ? w.sectors.map((l) => ({ ...l, regularHours: r2(l.regularHours), ot150Hours: r2(l.ot150Hours), ot200Hours: r2(l.ot200Hours), returnNbHours: r2(l.returnNbHours) })) : null }));
+    setPay((s) => ({ ...s, ...weekRate, regularHours: r2(w.regularHours), ot150Hours: r2(w.ot150Hours), ot200Hours: r2(w.ot200Hours), returnNbHours: r2(w.returnNbHours), baseOnlyHours: r2(w.baseOnlyHours), km: r2(w.km), fixedPay: Boolean(w.fixedPay), shifts: (w.shifts || []).map((l) => ({ ...l, hours: r2(l.hours) })), sectors: w.sectors ? w.sectors.map((l) => ({ ...l, regularHours: r2(l.regularHours), ot150Hours: r2(l.ot150Hours), ot200Hours: r2(l.ot200Hours), returnNbHours: r2(l.returnNbHours) })) : null }));
     const opening = openingForWeekStart(w.start);
     setYtd(opening.snapshot);
     setAsOfDate(opening.date);
@@ -690,6 +692,8 @@ export default function PayrollEngineTester({ messier = false }) {
   const setEr = (k) => (v) => setEmployer((s) => ({ ...s, [k]: v }));
   const setC = (k) => (v) => setCcq((s) => ({ ...s, [k]: v }));
   const testRatesOn = !!startFromEnd && testRates.enabled;
+  // Week whose dated CCQ rates are shown (and used by runCalculate outside the test mode).
+  const calcRateDate = weekOptions.find((o) => o.key === selectedWeek)?.start?.format("YYYY-MM-DD") || asOfDate || undefined;
   // Week being calculated in test mode (default: the week after the start week; vacation weeks can be skipped).
   const defaultWeekEnd = startFromEnd ? dayjs(startFromEnd).add(7, "day").format("YYYY-MM-DD") : "";
   const calcWeekEnd = weekEndOverride || defaultWeekEnd;
@@ -823,11 +827,13 @@ export default function PayrollEngineTester({ messier = false }) {
         // Hours of another sector: the benefits the CCQ publishes for that sector; the IC pension on the IC rate.
         sectorParts: weekPay.sectorParts,
         ...(weekPay.split ? { pensionHourlyWage: base, unionHourlyWage: unionDuesWageOf({ union: ccq.union, date: unionDate, icRate: base, sectors: calculSectorRows(pay) }) } : {}),
-        taxableBenefitPerHour: Number(ccq.imposablePerHour) || 0,
+        journeymanHourlyWage: industrialJourneymanRateOn(unionDate),
+        // Test rates: the typed amounts; otherwise the dated rates in force that week, like the talon.
+        taxableBenefitPerHour: testRatesOn ? (Number(ccq.imposablePerHour) || 0) : null,
         vacationHolidaySickRate: (Number(ccq.vacationRatePct) || 0) / 100,
         // Test rates: the stated MÉDIC rate; otherwise the dated rate in force that week.
         medicEmployeePerHour: testRatesOn ? (Number(ccq.medicPerHour) || 0) : null,
-        medicProvincialTaxRate: (Number(ccq.medicTaxPct) || 0) / 100,
+        medicProvincialTaxRate: testRatesOn ? (Number(ccq.medicTaxPct) || 0) / 100 : null,
         union: ccq.union,
         level: ccq.status,
         prelevementCcq: Number(ccq.prelevementCcq) || 0,
@@ -1099,6 +1105,7 @@ export default function PayrollEngineTester({ messier = false }) {
             date={calcWeekStart || dayjs().format("YYYY-MM-DD")}
           />
         )}
+        {!pay.fixedPay && <CalculShiftFields pay={pay} setPay={setPay} disabled={payLocked} t={t} />}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label={t("payroll.regularHours")} value={pay.regularHours} onChange={setP("regularHours")} step="0.25" disabled={payLocked || sectorSplit} />
           <Field label={t("payroll.baseRate")} value={pay.baseRate} onChange={setP("baseRate")} disabled={payLocked} />
@@ -1164,9 +1171,9 @@ export default function PayrollEngineTester({ messier = false }) {
                 </select>
               </label>
               <Field label={t("payroll.ccqVacationRate")} value={ccq.vacationRatePct} onChange={setC("vacationRatePct")} suffix="%" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqImposable")} value={ccq.imposablePerHour} onChange={setC("imposablePerHour")} step="0.001" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqMedic")} value={testRatesOn ? ccq.medicPerHour : medicRatesOn(weekOptions.find((o) => o.key === selectedWeek)?.start?.format("YYYY-MM-DD") || asOfDate || undefined).employeePerHour} onChange={setC("medicPerHour")} step="0.01" disabled={!testRatesOn} />
-              <Field label={t("payroll.ccqMedicTax")} value={ccq.medicTaxPct} onChange={setC("medicTaxPct")} suffix="%" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqImposable")} value={testRatesOn ? ccq.imposablePerHour : taxableBenefitPerHourOn(calcRateDate)} onChange={setC("imposablePerHour")} step="0.001" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqMedic")} value={testRatesOn ? ccq.medicPerHour : medicRatesOn(calcRateDate).employeePerHour} onChange={setC("medicPerHour")} step="0.01" disabled={!testRatesOn} />
+              <Field label={t("payroll.ccqMedicTax")} value={testRatesOn ? ccq.medicTaxPct : Math.round(medicTaxRateOn(calcRateDate) * 1e5) / 1e3} onChange={setC("medicTaxPct")} suffix="%" disabled={!testRatesOn} />
               <Field label={t("payroll.ccqPrelevement")} value={ccq.prelevementCcq} onChange={setC("prelevementCcq")} step="0.01" disabled={!testRatesOn} />
               <Field label={t("payroll.ccqCaisse")} value={ccq.caisseEducation} onChange={setC("caisseEducation")} step="0.01" disabled={!testRatesOn} />
             </div>
@@ -1453,6 +1460,7 @@ function Results({ result, reimb, ccq, pay, open, setOpen, t }) {
                   {ot20 > 0 && <DetailRow label={t("payroll.ot200Hours")} formula={`${ot20} h × ${money((base + otPrem) * 2)}`} value={money(ot20 * (base + otPrem) * 2)} tone="add" />}
                   {retNb > 0 && <DetailRow label={t("payroll.returnNbHours")} formula={`${retNb} h × ${money(base)}`} value={money(retNb * base)} tone="add" />}
                   </>}
+                  {shiftPremium(pay).lines.map((l) => <DetailRow key={`shift-${l.sector}-${l.shift}`} label={l.label} formula={`${l.hours} h × ${money(l.rate)}`} value={money(l.amount)} tone="add" />)}
                   {baseOnlyH > 0 && <DetailRow label={t("payroll.baseOnlyHours")} formula={`${baseOnlyH} h × ${money(base)}`} value={money(printedPayLines({ baseOnlyHours: baseOnlyH, baseRate: base }).baseOnly)} tone="add" />}
                   {tb > 0 && <DetailRow label={t("payroll.taxableBenefits")} value={money(tb)} tone="add" />}
                   {ccq && <>

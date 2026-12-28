@@ -136,6 +136,49 @@ export const SECTOR_LINE_LABEL = Object.freeze({ IC: "IC", IND: "industriel", RE
 // those hours.
 export const RESIDENTIAL_TEAM_LEADER_RATES = Object.freeze({ RES: 0.05, RESL: 0.07 });
 
+// Evening / night premiums of the electrician (jobs.shift, engine 2.14.0), as a share of the trade rate, for every hour worked and
+// never majorée. Read on ccq.org on 2026-12-27 (conventions 2025-2029):
+//   IC 22.02 2) e) and 22.04 4) e) · IND 22.02 2) e) i. and 22.04 4) e) · RES / RESL 22.03 1) and 22.04 1) · GCV 23.02 and 23.04 2).
+// Not coded: the 15 % of a shift in heavy industry in civil engineering (23.02).
+const RESIDENTIAL_SHIFT_RATES = Object.freeze({ EQ2: 0.04, EQ3: 0.04, DEPL: 0.04 });
+export const SHIFT_PREMIUM_RATES = Object.freeze({
+  IC: Object.freeze({ EQ2: 0.12, EQ3: 0.12, DEPL: 0.1 }),
+  IND: Object.freeze({ EQ2: 0.15, EQ3: 0.15, DEPL: 0.1 }),
+  RES: RESIDENTIAL_SHIFT_RATES,
+  RESL: RESIDENTIAL_SHIFT_RATES,
+  GCV: Object.freeze({ EQ2: 0.1, EQ3: 0.1, DEPL: 0.1 }),
+});
+export const SHIFT_LINE_LABEL = Object.freeze({ EQ2: "Prime d'équipe (2e équipe)", EQ3: "Prime d'équipe (3e équipe)", DEPL: "Prime d'horaire déplacé" });
+
+// Hours that earn a shift premium, per sector and shift: [{ sector, shift, hours }] ([] on a week of day schedules).
+export function shiftHoursOf(entries) {
+  const minutes = new Map();
+  for (const e of entries.values()) {
+    if (!e.shiftPremiumMinutes) continue;
+    const key = `${e.sector}|${e.shift}`;
+    minutes.set(key, (minutes.get(key) || 0) + e.shiftPremiumMinutes);
+  }
+  return [...minutes].map(([key, m]) => { const [sector, shift] = key.split("|"); return { sector, shift, hours: m / 60 }; });
+}
+
+// Shift premium of a week. `pay` = { shifts: shiftHoursOf(…), baseRate, sectors }. The rate is the one of the sheet's sector.
+// Returns { lines: [{ sector, shift, share, label, hours, rate, amount }], pay }. It is a CCQ premium: always in the 13 % and the
+// prélèvement (13 % « du salaire gagné », 19.05 1)).
+export function shiftPremium(pay) {
+  const lines = [];
+  for (const { sector, shift, hours } of Array.isArray(pay?.shifts) ? pay.shifts : []) {
+    const share = SHIFT_PREMIUM_RATES[sector]?.[shift];
+    const worked = Number(hours) || 0;
+    if (!share || worked <= 0) continue;
+    const own = (Array.isArray(pay.sectors) ? pay.sectors : []).find((s) => s?.sector === sector);
+    // Whole cents, half a cent up, like the majored rates of printedPayLines.
+    const rate = Math.round(Math.round((Number(own?.rate ?? pay.baseRate) || 0) * share * 1e6) / 1e4) / 100;
+    const tag = sector === "IC" ? "" : ` — ${SECTOR_LINE_LABEL[sector]}`;
+    lines.push({ sector, shift, share, label: `${SHIFT_LINE_LABEL[shift]} ${Math.round(share * 100)} %${tag}`, hours: worked, rate, amount: printedLineAmount(worked, rate) });
+  }
+  return { lines, pay: Math.round(lines.reduce((sum, l) => sum + l.amount, 0) * 100) / 100 };
+}
+
 // Premium hours of a week. `pay` = { sectors, premium, ccqPremium, regularHours, ot150Hours, ot200Hours }.
 // Returns { hours: the hours the usual $/h premium is paid on, lines: [{ sector, hours, rate, amount, ccq }], pay, ccqPay }.
 // `ccq` follows the employee's own premium: in the 13 % and the prélèvement only when theirs is the CCQ one.

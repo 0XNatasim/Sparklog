@@ -117,7 +117,7 @@ export default function RecordOfEmploymentTab() {
             .order("period_end", { ascending: true }),
           fetchAllRows(() => supabase
             .from("jobs")
-            .select("id, user_id, job_date, status, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes, sector")
+            .select("id, user_id, job_date, status, depart, arrivee, fin, ot, km_total, km_aller, km_retour, return_time_minutes, sector, shift")
             .eq("user_id", selectedId)
             .order("job_date", { ascending: true })
             .order("id")),

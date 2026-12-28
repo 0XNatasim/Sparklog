@@ -2,7 +2,7 @@
 // (computeEmployeeWeekTalon, src/payroll/employee-week.js) so a test in Calcul gives the talon's amounts.
 // A row = { sector, rate, regularHours, ot150Hours, ot200Hours, returnNbHours, benefits }; the IC row always
 // takes the typed « Taux de base ». No row outside the IC = the usual single-rate Calcul, unchanged.
-import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines } from "../payroll/earnings.js";
+import { fixedPremiumOf, printedPayLines, residentialPremium, sectorBaseLines, shiftPremium } from "../payroll/earnings.js";
 import { vacationableWage } from "../payroll/ccq-benefits.js";
 import { payrollBaseRate } from "../payroll/ccq-wages.js";
 import { SECTOR_ORDER, sectorBenefitsOn, sectorRateOn } from "../payroll/multi-sector.js";
@@ -60,15 +60,18 @@ export function calculWeekEarnings(pay) {
     premium: n(pay?.premium), ccqPremium: n(pay?.ccqPremium), premiumOnOvertime: Boolean(pay?.premiumOnOvertime),
   };
   if (!rows.length) {
-    const printed = printedPayLines({ ...pay, ...common, baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base, fixedPremium: fixedPremiumOf(pay) });
+    const lines = printedPayLines({ ...pay, ...common, baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base, fixedPremium: fixedPremiumOf(pay) });
+    const shift = shiftPremium({ shifts: pay?.shifts, baseRate: base }).pay;
+    const printed = { ...lines, regular: c2(lines.regular + shift), ccqPremiumPay: c2(lines.ccqPremiumPay + shift) };
     // A fixed-pay week also pays the team leader's premium on the fixed hours (computeFixedPayWeek).
     return { printed, regular: printed.regular, overtime: printed.overtime, returnNoBenefit: printed.returnNoBenefit, baseOnly: c2(printed.baseOnly + printed.fixedPremiumLine), levyWage: base, sectorParts: [], split: false };
   }
   const totals = sectorHourTotals(rows);
+  const shift = shiftPremium({ shifts: pay?.shifts, baseRate: base, sectors: rows }).pay;
   const residential = residentialPremium({ ...common, ...totals, sectors: rows });
   const premiums = printedPayLines({ ...common, ...residential.hours, returnNbHours: 0, baseRate: 0 }); // premiums only
-  const printed = { ...premiums, ccqPremiumPay: c2(premiums.ccqPremiumPay + residential.ccqPay) };
-  let regular = printed.regular + residential.pay, overtime = printed.overtime, returnNoBenefit = printed.returnNoBenefit;
+  const printed = { ...premiums, ccqPremiumPay: c2(premiums.ccqPremiumPay + residential.ccqPay + shift) };
+  let regular = printed.regular + residential.pay + shift, overtime = printed.overtime, returnNoBenefit = printed.returnNoBenefit;
   let vacWage = 0, weighted = 0;
   for (const l of sectorBaseLines(rows)) {
     regular += l.regularBase; overtime += l.ot150 + l.ot200; returnNoBenefit += l.returnNoBenefit;

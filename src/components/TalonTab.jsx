@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { BadgeCheck, Clock, FileText, Printer, Upload } from "lucide-react";
 import { supabase } from "../supabaseClient";
@@ -69,7 +70,7 @@ export default function TalonTab({ messier = false }) {
         const since = dayjs().subtract(NB_WEEKS + 2, "week").format("YYYY-MM-DD");
         const [{ data: profs, error: pErr }, { data: jobs, error: jErr }, { data: seeds }, { data: ledgers }, rounding, { data: meals, error: mErr }] = await Promise.all([
           supabase.from("profiles").select("id, full_name, role, hourly_rate, km_rate, team_leader_premium, team_leader_premium_ccq, team_leader_premium_overtime, apprentice_level, union_association, employee_number, ccq_number, phone_data_reimbursement, storage_compensation, storage_compensation_amount, overtime_first_hour_double, return_with_benefits_to_8h, first_trip_unpaid, ten_hour_days, foreman_from").order("full_name", { ascending: true }),
-          fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status, sector").gte("job_date", since).order("id")),
+          fetchAllRows(() => supabase.from("jobs").select("id, user_id, job_date, depart, arrivee, fin, km_total, km_aller, km_retour, return_time_minutes, status, sector, shift").gte("job_date", since).order("id")),
           supabase.from("payroll_ytd").select("*"),
           fetchAllRows(() => supabase.from("payroll_period_ledger").select("*").order("period_end", { ascending: true }).order("user_id")),
           loadDayRounding(),
@@ -124,9 +125,13 @@ export default function TalonTab({ messier = false }) {
   // Employees in the payroll run (CCQ trades + fixed weekly pay, src/lib/fixed-pay.js) that have a job,
   // a kept talon or a fixed-pay week in the window, in roster order.
   const payrollEmployees = useMemo(() => employees.filter((e) => isPayrollEmployee(e, taxProfiles.get(e.id))), [employees, taxProfiles]);
-  const rows = useMemo(() => payrollEmployees.filter((e) => (jobsByEmp.get(e.id) || []).length > 0
+  // ?emp=<id>: only that person's stubs (opened from the global search) until « Voir tous les employés ».
+  const [params, setParams] = useSearchParams();
+  const onlyId = params.get("emp") || "";
+  const showAll = () => setParams((prev) => { const next = new URLSearchParams(prev); next.delete("emp"); return next; }, { replace: true });
+  const rows = useMemo(() => payrollEmployees.filter((e) => (!onlyId || e.id === onlyId) && ((jobsByEmp.get(e.id) || []).length > 0
     || (ledgerByEmp.get(e.id) || []).some((r) => r.imported_talon || isDynacomCumulativeRow(r))
-    || weeks.some((w) => isFixedPayWeek(taxProfiles.get(e.id), w.key))), [payrollEmployees, jobsByEmp, ledgerByEmp, weeks, taxProfiles]);
+    || weeks.some((w) => isFixedPayWeek(taxProfiles.get(e.id), w.key)))), [payrollEmployees, jobsByEmp, ledgerByEmp, weeks, taxProfiles, onlyId]);
 
   // Opening balance for an employee at a week start (latest ledger ending before, else seed).
   // Opening balance at a week start: the last comptabilisé week of the same pay year (pay date = week
@@ -327,6 +332,8 @@ export default function TalonTab({ messier = false }) {
           </CardContent>
         </Card>
       )}
+
+      {onlyId && <Button type="button" size="sm" variant="outline" onClick={showAll}>{t("search.showAllEmployees")}</Button>}
 
       <Card>
         <CardContent className="p-0">

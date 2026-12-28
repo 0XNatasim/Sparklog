@@ -31,10 +31,10 @@ Sources, filed in `sources/`:
 | Taxable benefit 3,377 $/h | CCQ-AI, code 220, C3 | ✅ confirmed |
 | Safety equipment 0,80 $/h | CC 25.05 3), ACQ (13) | ✅ confirmed. **Worked hours only (engine 2.11.0 / V2.4.347, owner decision 2026-11-28)**: return time paid without social benefits gets no safety equipment (it used to be added to the hours) |
 | Prélèvement CCQ 0,75 % employee, on wage + CCQ team-leader premium + 13 % | ACQ (10): employer **also** pays 0,75 % of « salaire brut »; owner decision 2026-10-13 for the premium | ✅ the old « 1,5 % » = both shares; the non-CCQ premium stays out |
-| CNT 0,06 %, max 103 000 $ (2027: 106 000 $), **never on CCQ (R-20) pay** | TP-1015.G §7; Loi sur les normes du travail art. 39.0.1 « rémunération assujettie » 1° (R-20 pay) and 7° (maximum); form LE-39.0.2 (2027-01) line 22 | ✅ rate and maximum; exclusion read in the law and the form, coded since V2.4.470 (before, the estimate counted it on CCQ pay). Still assessable: fixed pay outside the CCQ, office staff, the owner, and a boni (not settled whether it is paid under R-20: kept in the base, to confirm in [#713](https://github.com/0XNatasim/Sparklog/issues/713)) |
+| CNT 0,06 %, max 103 000 $ (2027: 106 000 $), **never on CCQ (R-20) pay** | TP-1015.G §7; Loi sur les normes du travail art. 39.0.1 « rémunération assujettie » 1° (R-20 pay) and 7° (maximum); form LE-39.0.2 (2027-01) line 22 | ✅ rate and maximum; exclusion read in the law and the form, coded since V2.4.475 (before, the estimate counted it on CCQ pay). Still assessable: fixed pay outside the CCQ, office staff, the owner, and a boni (not settled whether it is paid under R-20: kept in the base, to confirm in [#713](https://github.com/0XNatasim/Sparklog/issues/713)) |
 | CNESST insurable salary capped **per week**: 1 975,45 $ (2026), 2 032,99 $ (2027) = annual maximum ÷ 52,14 | CNESST « Base hebdomadaire » (construction, ≥ 40 % R-20 pay), `sources/cnesst-base-hebdomadaire.md`; ACQ note (16) | ✅ since V2.4.454: base = RRQ base (wages + OT + 13 % + CCQ taxable benefit, checked to the cent against the employer's CNESST report), each week capped, no annual carry-over; the rest is the « excédent » |
 | FDRCMO 1 % above 2 M$ payroll | TP-1015.G §8; Loi D-8.3 art. 3 (masse salariale of a **calendar year**), 11 (excess expenses carried forward), 12 (**CCQ training-fund contributions — 0,20 $/h, ACQ (12) — count as eligible training expenses** if the CCQ attests disbursements that year), 14–16; Sommaire 1 (RLZ-1.S) lines 71–75 and 79.1–79.5 | ✅ rate/threshold. **No proration for a first partial year**: guide RLZ-1.S.G (2025-10) §5.7 takes line 71 = the year's RL-1 box A total and never mentions a start of operations, a day count or a reduced threshold (same for the FSS total payroll, §5.5). Associated employers are combined for the FSS rate only. Exemption: CPMT training-quality certificate. Line 79.1: when the year first exceeds 2 M$, the previous year's eligible expenses carry over. The guide does not mention the CCQ training fund (D-8.3 art. 12 does). The engine does not deduct the training-expense credit (annual reconciliation on the Sommaire 1, not per pay) |
-| MÉDIC employee 0,68 $/h | CC 27.03 A) 2) schedules 0,86 $ from 2026-04-26, but annexe R lets the parties reduce it; CCQ notice « Conventions collectives : du nouveau pour le rapport mensuel de mai 2026 » (2026-04-20): CASIC decision keeps 0,68 $ salarié / 2,93 $ patronal **until 2027-04-24** | ✅ dated since V2.4.130 (`MEDIC_RATES` / `medicRatesOn` in `src/payroll/ccq-benefits.js`): 0,68 $ / 2,93 $ until 2027-04-24, then **1,06 $ / 3,31 $ from the pay week of 2027-04-25** (convention; CCQ date — FIPOE writes April 30). The insurance premium tax applies to both parts: **9 % until 2026-12-31, 9,975 % from 2027-01-01** (QST alignment, budget Québec 2025-2026; CCQ notice to employers 2026-10-28: no change to the contributions, only the tax billed from 2027-01-01; dated since V2.4.221 — `MEDIC_TAX_RATES` / `medicTaxRateOn`). Confirm with the CCQ how the pay week straddling 2026-12-27 / 2027-01-02 is billed. Only the employee part is withheld; the employer part is already inside ACQ (8). Confirm with the CCQ before 2027-04-25 that the CASIC freeze is not extended |
+| MÉDIC employee 0,68 $/h | CC 27.03 A) 2) schedules 0,86 $ from 2026-04-26, but annexe R lets the parties reduce it; CCQ notice « Conventions collectives : du nouveau pour le rapport mensuel de mai 2026 » (2026-04-20): CASIC decision keeps 0,68 $ salarié / 2,93 $ patronal **until 2027-04-24** | ✅ dated since V2.4.130 (`MEDIC_RATES` / `medicRatesOn` in `src/payroll/ccq-benefits.js`): 0,68 $ / 2,93 $ until 2027-04-24, then **1,06 $ / 3,31 $ from the pay week of 2027-04-25** (convention; CCQ date — FIPOE writes April 30). The insurance premium tax applies to both parts: **9 % until 2026-12-26, 9,975 % from the pay week of 2026-12-27** (CCQ rate service, « Taxe sur assurance », read 2026-12-27; owner decision of that day, V2.4.472; the CCQ notice to employers of 2026-10-28 said « à compter du 1er janvier 2027 »; `MEDIC_TAX_RATES` / `medicTaxRateOn`). Only the employee part is withheld; the employer part is already inside ACQ (8). Confirm with the CCQ before 2027-04-25 that the CASIC freeze is not extended |
 | Return-to-warehouse time | CC 23.04 2) a), 23.15: requested travel after the normal day is « temps de transport », « payé au taux de salaire non majoré, sans avantages sociaux ni indemnité de congés » | ✅ since V2.4.101 (engine 2.2.0): never overtime; default without benefits; Messier bonus option keeps benefits up to 40 h in the week (32 h with a weekday holiday, engine 2.6.0) — see RETURN below |
 | No weekend / holiday work | CC 21.01, 21.02 b): Saturday is OT; Sunday/holidays 200 % from the first hour | ⚠️ the engine has no day-of-week rule; it relies on entry being blocked |
 
@@ -232,6 +232,34 @@ One « Régulier à taux horaire » line, no AE, record-only « Vacances » (4 %
 - Not decided (do not guess): a 5th day in the week (the CCQ export already moves regular hours beyond 40 h/week to overtime;
   the other screens do not), and the 8 h removed from the week's regular cap by a weekday holiday.
 - Not signed off by a payroll specialist (ADR 0001).
+
+## SHIFT — evening, night, moved schedule (owner request 2026-12-27, engine 2.14.0)
+
+Source: the four *conventions collectives 2025-2029* on ccq.org, read 2026-12-27. The company has no such work today. A manager marks the
+sheet (`jobs.shift`, migration 0195); nothing is deduced from Départ / Fin, because the same hours can be a shift, a moved schedule or
+overtime. A week with a marked sheet stays `requires_review` (ADR 0001).
+
+| `jobs.shift` | Hours | Premium, electrician | Article (ICI) |
+|---|---|---|---|
+| `JOUR` (default) | usual rules | none | 20.02 |
+| `EQ2` second shift | regular, 8 h a day, 40 h a week | IC 12 %, IND 15 %, RES / RESL 4 %, GCV 10 % | 20.06 2), 22.02 2) e) |
+| `EQ3` third shift | same; Saturday 0:01–8:00 is regular (Tuesday to Saturday) | same as `EQ2` | 20.06 3) a), 22.02 2) e) |
+| `DEPL` moved schedule | same as `EQ2` | IC, IND, GCV 10 %, RES / RESL 4 % | 22.04 |
+| `HORS` out of the time limits | the whole sheet is overtime | none | 21.01 1) |
+
+- Other sectors: IND 22.02 2) e) i. and 22.04 4) e); RES 22.03 1) and 22.04 1); GCV 23.02 2) a) and 23.04 2).
+- The premium is a share of the trade rate, on every hour worked, never majorée (22.01), in the 13 % (19.05 1) « du salaire gagné ») and
+  the prélèvement. None on return time (never work, see RETURN).
+- A Friday shift that ends on Saturday stays regular (20.06 2) a), 22.04 2)). Hours worked on a Sunday or a holiday are at 2×, cut at midnight.
+- Rest (20.07 2) b): after overtime, the overtime rate goes on until 8 h of rest in a row. Coded only when one of the sheets is marked.
+- Readings to confirm by the specialist ([#757](https://github.com/0XNatasim/Sparklog/issues/757)): premium also on overtime hours (« chaque heure de travail effectuée … sept jours par semaine »);
+  two marked sheets less than 8 h apart are one work period with one 8 h limit.
+- Third shift: the half-hour meal is paid (20.06 3) c)), so the employee does not take it off the sheet.
+- Day sheet with hours outside 6:00–18:00 (20.02 3)): never paid extra because of the clock time. Owner decision 2026-12-27: these are
+  probably entry errors, so the manager gets an alert (`out_of_hours`, `src/lib/job-anomalies.js`) when the day has no overtime proof or the
+  sheet crosses midnight. Whether 21.01 makes real ones overtime stays open ([#757](https://github.com/0XNatasim/Sparklog/issues/757)).
+- Not coded: the conditions of a shift (two electricians,
+  five working days, notice to the CCQ), the 15 % of heavy industry in civil engineering, the group leader's 12 % (22.03 2) c)).
 
 ## RESIDENTIAL — résidentiel léger and lourd (owner decision 2026-12-27, engine 2.13.0)
 
