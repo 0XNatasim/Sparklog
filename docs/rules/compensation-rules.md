@@ -257,7 +257,8 @@ overtime. A week with a marked sheet stays `requires_review` (ADR 0001).
 - Third shift: the half-hour meal is paid (20.06 3) c)), so the employee does not take it off the sheet.
 - Day sheet with hours outside 6:00–18:00 (20.02 3)): never paid extra because of the clock time. Owner decision 2026-12-27: these are
   probably entry errors, so the manager gets an alert (`out_of_hours`, `src/lib/job-anomalies.js`) when the day has no overtime proof or the
-  sheet crosses midnight. Whether 21.01 makes real ones overtime stays open ([#757](https://github.com/0XNatasim/Sparklog/issues/757)).
+  sheet crosses midnight. Owner decision 2026-12-28: a manager can confirm the hours (`confirm_job_hours`, 0196); the sheet is then paid
+  like any day sheet. Each confirmation is in `audit_log` (`job_hours_confirmed`), to find these sheets again. Whether 21.01 makes real ones overtime stays open ([#757](https://github.com/0XNatasim/Sparklog/issues/757)).
 - Not coded: the conditions of a shift (two electricians,
   five working days, notice to the CCQ), the 15 % of heavy industry in civil engineering, the group leader's 12 % (22.03 2) c)).
 

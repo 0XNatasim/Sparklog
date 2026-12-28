@@ -16,6 +16,8 @@ import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
 import { installedCount } from "@/lib/work-order-items";
 import { CCQ_SECTORS, isOtherSector, sectorHintKey, sectorOf } from "@/lib/ccq-sectors";
+import HoursConfirmed from "@/components/manager/HoursConfirmed";
+import { hoursConfirmed } from "@/lib/hours-confirm";
 import { isOtherShift, SHIFT_CODES, shiftOf } from "@/lib/work-shifts";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
@@ -24,7 +26,7 @@ import { isOtherShift, SHIFT_CODES, shiftOf } from "@/lib/work-shifts";
 // nameFirst (Gestion V3): the employee's full name heads the card with the OT number and the
 // date under it, in a fixed-width column the pills and buttons cannot squeeze. Without it, the
 // V2 card, unchanged.
-function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, installedItems = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, onShiftChange, nameFirst = false, plainWords = false }) {
+function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, installedItems = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, onShiftChange, onCancelHours, nameFirst = false, plainWords = false }) {
   const t = useT();
     const employeeName = displayName(employee, `User ${String(j.user_id).slice(0, 8)}…`);
 
@@ -210,6 +212,7 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
           <div className="mt-1.5 text-xs text-muted-foreground">
             {t("history.depart")}: {fmtTimeHHmm(j.depart)} • {t("history.arrival")}: {fmtTimeHHmm(j.arrivee)} • {t("history.end")}: {fmtTimeHHmm(j.fin)}
           </div>
+          {hoursConfirmed(j) && <HoursConfirmed job={j} busy={busy} onCancel={canApprove ? onCancelHours : null} />}
           {focused && focusedEvidence && (
             <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
               <div className="mb-2 text-sm font-semibold">{t("notifications.evidence")}</div>

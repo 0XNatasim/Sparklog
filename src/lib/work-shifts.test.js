@@ -19,9 +19,11 @@ describe("work schedule of a sheet", () => {
   });
 
   it("refuses an unknown value without calling the database", async () => {
-    const from = vi.fn();
-    await expect(saveJobShift({ from }, "j1", "NUIT")).rejects.toThrow("invalid_shift");
-    expect(from).not.toHaveBeenCalled();
+    const rpc = vi.fn(() => ({ single: async () => ({ data: { id: "j1", shift: "EQ2" }, error: null }) }));
+    await expect(saveJobShift({ rpc }, "j1", "NUIT")).rejects.toThrow("invalid_shift");
+    expect(rpc).not.toHaveBeenCalled();
+    await expect(saveJobShift({ rpc }, "j1", "EQ2")).resolves.toEqual({ id: "j1", shift: "EQ2" });
+    expect(rpc).toHaveBeenCalledWith("set_job_mark", { p_job_id: "j1", p_shift: "EQ2" });
   });
 
   it("migration 0195: same codes as the engine, day by default, only a manager sets another", () => {

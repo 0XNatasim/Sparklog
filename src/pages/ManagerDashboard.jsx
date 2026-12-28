@@ -8,6 +8,7 @@ import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import { supabase } from "../supabaseClient";
 import { saveJobSector } from "@/lib/ccq-sectors";
+import { confirmAlertHours, confirmJobHours, hoursErrorKey } from "@/lib/hours-confirm";
 import { saveJobShift } from "@/lib/work-shifts";
 import { useAuth } from "../contexts/AuthContext";
 import { clockOrDash as fmtTimeHHmm, formatHM } from "../lib/time";
@@ -69,7 +70,7 @@ function weekKeyFromDate(dateStr) {
   return ccqWeek(dateStr).key;
 }
 
-const ANOMALY_COLUMNS = "id, user_id, job_date, status, shift, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector";
+const ANOMALY_COLUMNS = "id, user_id, job_date, status, shift, hours_confirmed_at, hours_confirmed_by_name, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector";
 
 const NOTIFICATION_FILTERS = ["overtime", "meals", "parking"];
 
@@ -953,6 +954,24 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
   // CCQ sector (migration 0180) or work schedule (0195) of one sheet. Only that column changes; the list keeps its place.
   const changeSector = (jobId, sector) => markSheet(jobId, () => saveJobSector(supabase, jobId, sector), "sectors");
   const changeShift = (jobId, shift) => markSheet(jobId, () => saveJobShift(supabase, jobId, shift), "shifts");
+  // « Heures correctes, payer normalement » (0196) on an alert, and its cancel button on the sheet. The sheet still has to be approved.
+  async function saveHours(actionKey, save, savedKey) {
+    setActionLoadingId(actionKey);
+    setErr(""); setInfo("");
+    try {
+      const rows = new Map((await save()).map((row) => [row.id, row]));
+      setJobs((prev) => prev.map((job) => (rows.has(job.id) ? { ...job, ...rows.get(job.id) } : job)));
+      setInfo(t(savedKey));
+    } catch (e) {
+      setErr(t(hoursErrorKey(e)));
+    } finally {
+      runAnomalies();
+      setActionLoadingId(null);
+    }
+  }
+  const confirmHours = (anomaly) => saveHours(anomaly.key, () => confirmAlertHours(supabase, anomaly), "hoursConfirm.saved");
+  const cancelHours = (job) => saveHours(job.id, async () => [await confirmJobHours(supabase, job, false)], "hoursConfirm.cancelled");
+
   async function markSheet(jobId, save, keys) {
     setActionLoadingId(jobId);
     setErr(""); setInfo("");
@@ -1014,11 +1033,12 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
 
   // Stable handlers for the memoized JobCards: they always call the latest approve/unlock
   // without changing identity on every render.
-  const actionsRef = useRef({ approve, unlock, changeSector, changeShift });
-  useLayoutEffect(() => { actionsRef.current = { approve, unlock, changeSector, changeShift }; });
+  const actionsRef = useRef({ approve, unlock, changeSector, changeShift, cancelHours });
+  useLayoutEffect(() => { actionsRef.current = { approve, unlock, changeSector, changeShift, cancelHours }; });
   const approveStable = useCallback((jobId) => actionsRef.current.approve(jobId), []);
   const unlockStable = useCallback((jobId) => actionsRef.current.unlock(jobId), []);
   const sectorStable = useCallback((jobId, sector) => actionsRef.current.changeSector(jobId, sector), []);
+  const cancelHoursStable = useCallback((job) => actionsRef.current.cancelHours(job), []);
   const shiftStable = useCallback((jobId, shift) => actionsRef.current.changeShift(jobId, shift), []);
 
   async function approveWeekAll() {
@@ -1162,6 +1182,7 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
       onUnlock: unlockStable,
       onSectorChange: sectorStable,
       onShiftChange: shiftStable,
+      onCancelHours: cancelHoursStable,
       nameFirst,
       plainWords,
     };
@@ -1484,15 +1505,21 @@ export default function ManagerDashboard({ view = "timesheet", nameFirst = false
                           <span className="tabular-nums">{dayjs(anomaly.jobDate).format("DD MMM YYYY")}</span>
                           <span className={isRedAnomaly(anomaly) ? "rounded bg-destructive px-1.5 font-semibold text-destructive-foreground" : undefined}>{describeAnomaly(anomaly)}</span>
                         </button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="my-1 h-7 shrink-0 gap-1 border-destructive/40 px-2 text-xs text-destructive hover:bg-destructive/10"
-                          onClick={() => markAnomalySeen(anomaly)}
-                        >
-                          <Check className="h-3.5 w-3.5" />{t("manager.anomalies.seen")}
-                        </Button>
+                        {anomaly.type === "out_of_hours" ? (
+                          <Button type="button" size="sm" variant="outline" disabled={Boolean(actionLoadingId)} className="my-1 h-auto min-h-7 max-w-[45%] shrink-0 gap-1 whitespace-normal border-destructive/40 px-2 py-1 text-left text-xs text-destructive hover:bg-destructive/10" title={t("hoursConfirm.hint")} onClick={() => confirmHours(anomaly)}>
+                            <Check className="h-3.5 w-3.5 shrink-0" />{t("hoursConfirm.button")}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="my-1 h-7 shrink-0 gap-1 border-destructive/40 px-2 text-xs text-destructive hover:bg-destructive/10"
+                            onClick={() => markAnomalySeen(anomaly)}
+                          >
+                            <Check className="h-3.5 w-3.5" />{t("manager.anomalies.seen")}
+                          </Button>
+                        )}
                       </li>
                     ))}
                   </ul>

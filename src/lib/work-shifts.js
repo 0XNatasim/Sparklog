@@ -13,10 +13,10 @@ export function isOtherShift(value) {
   return shiftOf(value) !== DEFAULT_SHIFT;
 }
 
-// A manager marks the schedule of one sheet (only a manager can change jobs.shift). Returns the saved row.
+// A manager marks the schedule of one sheet (migration 0196: managers have no direct update on jobs). Returns the saved row.
 export async function saveJobShift(client, jobId, shift) {
   if (!SHIFT_CODES.includes(shift)) throw new Error("invalid_shift");
-  const { data, error } = await client.from("jobs").update({ shift }).eq("id", jobId).select("id, shift, updated_at").single();
+  const { data, error } = await client.rpc("set_job_mark", { p_job_id: jobId, p_shift: shift }).single();
   if (error) throw error;
   return data;
 }

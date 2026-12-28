@@ -73,4 +73,43 @@ describe("TodoInbox", () => {
     expect(screen.getByText("OT OT-c1")).toBeTruthy();
     expect(window.localStorage.getItem("sparklog.todoDetailed")).toBe("1");
   });
+
+  describe("« Heures correctes, payer normalement »", () => {
+    const early = { ...job("n1", "e1", "2026-10-26"), depart: "01:00:00", arrivee: "01:30:00", fin: "08:00:00" };
+    const setup = (rpc) => {
+      const rows = [early];
+      state.fake = createFakeSupabase({
+        tables: {
+          profiles: [{ id: "e1", full_name: "Employé Test", role: "employee" }],
+          jobs: (call) => (call.filters.some(([op, , value]) => op === "eq" && value === "submitted") ? [...rows] : []),
+        },
+        rpcs: { confirm_job_hours: (call) => rpc(call, rows) },
+      });
+    };
+
+    it("confirms the hours, keeps the day to approve, and can be cancelled", async () => {
+      setup(({ args }, rows) => {
+        rows[0] = args.p_confirm ? { ...early, hours_confirmed_at: "2026-10-28T16:00:00Z", hours_confirmed_by_name: "Personne Exemple" } : early;
+        return [rows[0]];
+      });
+      render(<MemoryRouter><TodoInbox /></MemoryRouter>);
+      fireEvent.click(await screen.findByRole("button", { name: fr("hoursConfirm.button") }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: fr("hoursConfirm.button") })).toBeNull());
+      expect(state.fake.calls.find((c) => c.rpc === "confirm_job_hours").args).toEqual({ p_job_id: "n1", p_depart: "01:00:00", p_fin: "08:00:00", p_confirm: true });
+      expect(state.sent).toEqual([]);
+      fireEvent.click(await screen.findByRole("button", { name: /^Employé Test/ }));
+      expect(screen.getByText(/01:00–08:00 confirmées par Personne Exemple/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: fr("hoursConfirm.cancel") }));
+      expect((await screen.findAllByRole("button", { name: fr("hoursConfirm.button") })).length).toBeGreaterThan(0);
+    });
+
+    it("keeps the alert and says so when the sheet changed meanwhile", async () => {
+      setup(() => ({ data: null, error: new Error("job_state_changed") }));
+      render(<MemoryRouter><TodoInbox /></MemoryRouter>);
+      fireEvent.click(await screen.findByRole("button", { name: fr("hoursConfirm.button") }));
+      expect(await screen.findByText(fr("hoursConfirm.changed"))).toBeTruthy();
+      await waitFor(() => expect(screen.getByRole("button", { name: fr("hoursConfirm.button") }).disabled).toBe(false));
+      expect(screen.getByText(fr("hoursConfirm.changed"))).toBeTruthy();
+    });
+  });
 });

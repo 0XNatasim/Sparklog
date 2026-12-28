@@ -19,6 +19,8 @@ import { notSubmittedYesterday } from "@/lib/live-crew";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
 import { anomaliesForJobs, anomalyLimitsFromSettings, detectJobAnomalies, isRedAnomaly, mealMissingAnomalies, otReuseAnomalies, otReuseOthersText, sortAnomalies } from "@/lib/job-anomalies";
 import { proofAnomalies, proofDetailsText } from "@/lib/overtime-proof-check";
+import { confirmAlertHours, confirmJobHours, hoursConfirmed, hoursErrorKey } from "@/lib/hours-confirm";
+import HoursConfirmed from "@/components/manager/HoursConfirmed";
 import { unseenAnomalies, useAnomaliesFolded, useSeenAnomalies } from "@/lib/anomaly-seen";
 import EvidenceAlertBanner from "@/components/manager/EvidenceAlertBanner";
 import { approvalOutcome, buildInbox, filterCounts, filterInbox, INBOX_FILTERS, lookbackWorkdays, pickedWeeks, previousWeekBounds, previousWeekUnsubmitted, weekSummary } from "@/lib/todo-inbox";
@@ -34,7 +36,7 @@ import { loadOtReuse } from "@/lib/ot-reuse";
 import { PARKING_BUCKET, parkingReceiptPaths } from "@/lib/parking-receipts";
 import ManualEntryStar from "@/components/ManualEntryStar";
 
-const JOB_COLUMNS = "id, user_id, job_date, status, shift, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector, updated_at";
+const JOB_COLUMNS = "id, user_id, job_date, status, shift, hours_confirmed_at, hours_confirmed_by_name, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector, updated_at";
 
 // `.in(...)` over hundreds of job ids, split so each request URL stays short.
 async function selectInChunks(ids, query) {
@@ -209,17 +211,32 @@ export default function TodoInbox() {
     });
   }
 
+  // « Heures correctes, payer normalement » (0196): for every manager, unlike « J'ai vu ». The day still has to be approved.
+  const saveHours = (action, savedKey) => run("hours", async () => {
+    try {
+      await action();
+    } catch (e) {
+      throw new Error(t(hoursErrorKey(e)), { cause: e });
+    }
+    setInfo(t(savedKey));
+  });
+  const confirmHours = (anomaly) => saveHours(() => confirmAlertHours(supabase, anomaly), "hoursConfirm.saved");
+  const cancelHours = (job) => saveHours(() => confirmJobHours(supabase, job, false), "hoursConfirm.cancelled");
+
   async function run(key, action) {
     setBusy(key);
     setErr("");
     setInfo("");
+    let failure = "";
     try {
       await action();
     } catch (e) {
-      setErr(e?.message || t("manager.errors.approveFailed"));
+      failure = e?.message || t("manager.errors.approveFailed");
+      setErr(failure);
     } finally {
       setBusy("");
       await load();
+      if (failure) setErr(failure); // a successful reload clears the message
     }
   }
 
@@ -499,13 +516,20 @@ export default function TodoInbox() {
               {Number(job.return_time_minutes) > 0 && <span>{t("todo.returnTime", { time: hm(job.return_time_minutes), km: Math.round(getKilometreBreakdown(job).returnKm) })}</span>}
             </div>
           ))}
+          {day.jobs.filter(hoursConfirmed).map((job) => <HoursConfirmed key={`h:${job.id}`} job={job} busy={Boolean(busy)} onCancel={cancelHours} />)}
           {anomaly && day.anomalies.map((a) => (
             <div key={a.key} className={`flex items-start gap-1.5 text-sm ${isRedAnomaly(a) ? "rounded border border-destructive bg-destructive/10 px-1.5 py-1 font-semibold text-destructive" : "text-warning"}`}>
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1">{describeAnomaly(a)}</span>
-              <Button type="button" size="sm" variant="outline" className="h-6 shrink-0 gap-1 px-2 text-xs" onClick={() => markAnomalySeen(a)}>
-                <Check className="h-3 w-3" />{t("manager.anomalies.seen")}
-              </Button>
+              {a.type === "out_of_hours" ? (
+                <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} className="h-auto min-h-6 max-w-[45%] shrink-0 gap-1 whitespace-normal px-2 py-0.5 text-left text-xs" title={t("hoursConfirm.hint")} onClick={() => confirmHours(a)}>
+                  <Check className="h-3 w-3 shrink-0" />{t("hoursConfirm.button")}
+                </Button>
+              ) : (
+                <Button type="button" size="sm" variant="outline" className="h-6 shrink-0 gap-1 px-2 text-xs" onClick={() => markAnomalySeen(a)}>
+                  <Check className="h-3 w-3" />{t("manager.anomalies.seen")}
+                </Button>
+              )}
             </div>
           ))}
           {day.meals.length > 0 && (
