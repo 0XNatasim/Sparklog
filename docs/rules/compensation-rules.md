@@ -233,6 +233,34 @@ One « Régulier à taux horaire » line, no AE, record-only « Vacances » (4 %
   the other screens do not), and the 8 h removed from the week's regular cap by a weekday holiday.
 - Not signed off by a payroll specialist (ADR 0001).
 
+## SHIFT — evening, night, moved schedule (owner request 2026-12-27, engine 2.14.0)
+
+Source: the four *conventions collectives 2025-2029* on ccq.org, read 2026-12-27. The company has no such work today. A manager marks the
+sheet (`jobs.shift`, migration 0195); nothing is deduced from Départ / Fin, because the same hours can be a shift, a moved schedule or
+overtime. A week with a marked sheet stays `requires_review` (ADR 0001).
+
+| `jobs.shift` | Hours | Premium, electrician | Article (ICI) |
+|---|---|---|---|
+| `JOUR` (default) | usual rules | none | 20.02 |
+| `EQ2` second shift | regular, 8 h a day, 40 h a week | IC 12 %, IND 15 %, RES / RESL 4 %, GCV 10 % | 20.06 2), 22.02 2) e) |
+| `EQ3` third shift | same; Saturday 0:01–8:00 is regular (Tuesday to Saturday) | same as `EQ2` | 20.06 3) a), 22.02 2) e) |
+| `DEPL` moved schedule | same as `EQ2` | IC, IND, GCV 10 %, RES / RESL 4 % | 22.04 |
+| `HORS` out of the time limits | the whole sheet is overtime | none | 21.01 1) |
+
+- Other sectors: IND 22.02 2) e) i. and 22.04 4) e); RES 22.03 1) and 22.04 1); GCV 23.02 2) a) and 23.04 2).
+- The premium is a share of the trade rate, on every hour worked, never majorée (22.01), in the 13 % (19.05 1) « du salaire gagné ») and
+  the prélèvement. None on return time (never work, see RETURN).
+- A Friday shift that ends on Saturday stays regular (20.06 2) a), 22.04 2)). Hours worked on a Sunday or a holiday are at 2×, cut at midnight.
+- Rest (20.07 2) b): after overtime, the overtime rate goes on until 8 h of rest in a row. Coded only when one of the sheets is marked.
+- Readings to confirm by the specialist ([#757](https://github.com/0XNatasim/Sparklog/issues/757)): premium also on overtime hours (« chaque heure de travail effectuée … sept jours par semaine »);
+  two marked sheets less than 8 h apart are one work period with one 8 h limit.
+- Third shift: the half-hour meal is paid (20.06 3) c)), so the employee does not take it off the sheet.
+- Day sheet with hours outside 6:00–18:00 (20.02 3)): never paid extra because of the clock time. Owner decision 2026-12-27: these are
+  probably entry errors, so the manager gets an alert (`out_of_hours`, `src/lib/job-anomalies.js`) when the day has no overtime proof or the
+  sheet crosses midnight. Whether 21.01 makes real ones overtime stays open ([#757](https://github.com/0XNatasim/Sparklog/issues/757)).
+- Not coded: the conditions of a shift (two electricians,
+  five working days, notice to the CCQ), the 15 % of heavy industry in civil engineering, the group leader's 12 % (22.03 2) c)).
+
 ## RESIDENTIAL — résidentiel léger and lourd (owner decision 2026-12-27, engine 2.13.0)
 
 Source: *Convention collective du secteur résidentiel 2025-2029* (CCQ PD5147, and

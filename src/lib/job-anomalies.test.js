@@ -34,7 +34,7 @@ describe("detectJobAnomalies", () => {
       job("a", "05:00", "12:00"),
       job("b", "12:00", "18:30", { ot: "OT-2", km_total: 320 }),
     ]);
-    expect(types(anomalies).sort()).toEqual(["high_km", "long_day", "overtime_no_evidence"]);
+    expect(types(anomalies).sort()).toEqual(["high_km", "long_day", "out_of_hours", "overtime_no_evidence"]);
     expect(anomalies.find((anomaly) => anomaly.type === "long_day").minutes).toBe(13.5 * 60);
     expect(anomalies.find((anomaly) => anomaly.type === "high_km")).toMatchObject({ km: 320, jobIds: ["b"] });
   });
@@ -115,7 +115,7 @@ describe("route checks (same as the Stats tab of the Google Sheet)", () => {
     expect(isRedAnomaly(zero)).toBe(true);
     expect(types(detectJobAnomalies([job("y", "08:00", "08:40", { ot: "270001", arrivee: "08:39", km_aller: 20 })]))).toEqual(["short_on_site"]);
     // Night job: Fin after midnight, arrival at the same clock time.
-    expect(types(detectJobAnomalies([job("n", "23:00", "00:30", { ot: "270002", arrivee: "00:30", km_aller: 10 })]))).toEqual(["zero_on_site"]);
+    expect(types(detectJobAnomalies([job("n", "23:00", "00:30", { shift: "EQ3", ot: "270002", arrivee: "00:30", km_aller: 10 })]))).toEqual(["zero_on_site"]);
     expect(isRedAnomaly({ type: "speed" })).toBe(false);
   });
   it("flags a client job under 15 min at the client (orange), not an internal OT", () => {
@@ -156,5 +156,29 @@ describe("route checks (same as the Stats tab of the Google Sheet)", () => {
     expect(isClientOt("265962")).toBe(true);
     expect(isClientOt("Entrepôt")).toBe(false);
     expect(isClientOt(null)).toBe(false);
+  });
+});
+
+describe("hours outside 6:00–18:00 on a day sheet", () => {
+  const outside = (...jobs) => detectJobAnomalies(jobs).filter((a) => a.type === "out_of_hours");
+
+  it("flags a start before 6:00 or an end after 18:00, once per day, with the times", () => {
+    expect(outside(job("a", "05:59", "08:00"), job("b", "08:00", "12:00", { ot: "OT-2" }), job("c", "17:00", "18:01", { ot: "OT-3" })))
+      .toEqual([expect.objectContaining({ jobIds: ["a", "c"], times: "05:59–08:00, 17:00–18:01" })]);
+  });
+
+  it("accepts exactly 6:00 and 18:00", () => {
+    expect(outside(job("a", "06:00:00", "09:00:00"), job("b", "15:00:00", "18:00:00", { ot: "OT-2" }))).toEqual([]);
+  });
+
+  it("leaves a day with an overtime proof, but not a sheet that crosses midnight", () => {
+    expect(outside(job("a", "07:00", "18:30", { overtime_evidence_captured: true }))).toEqual([]);
+    expect(outside(job("a", "19:35", "04:00", { overtime_evidence_captured: true }))).toHaveLength(1);
+  });
+
+  it("leaves a sheet the manager marked evening, night, shifted or off-schedule, and approved days", () => {
+    for (const shift of ["EQ2", "EQ3", "DEPL", "HORS"]) expect(outside(job("a", "16:00", "23:00", { shift }))).toEqual([]);
+    expect(outside(job("a", "16:00", "23:00", { shift: "JOUR" }))).toHaveLength(1);
+    expect(outside(job("a", "16:00", "23:00", { status: "approved" }))).toEqual([]);
   });
 });

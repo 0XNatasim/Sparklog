@@ -34,7 +34,7 @@ import { loadOtReuse } from "@/lib/ot-reuse";
 import { PARKING_BUCKET, parkingReceiptPaths } from "@/lib/parking-receipts";
 import ManualEntryStar from "@/components/ManualEntryStar";
 
-const JOB_COLUMNS = "id, user_id, job_date, status, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector, updated_at";
+const JOB_COLUMNS = "id, user_id, job_date, status, shift, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured, sector, updated_at";
 
 // `.in(...)` over hundreds of job ids, split so each request URL stays short.
 async function selectInChunks(ids, query) {
@@ -205,6 +205,7 @@ export default function TodoInbox() {
       fin: String(anomaly.fin || "").slice(0, 5),
       others: otReuseOthersText(anomaly.others, { t, formatDate: (d) => dayjs(d).format("DD MMM") }),
       details: proofDetailsText(anomaly, t),
+      times: anomaly.times,
     });
   }
 

@@ -13,11 +13,12 @@ import { computeCcqBenefits, computeCcqLevies, vacationableWage, unionDuesWageOf
 import { PAY_PERIODS_PER_YEAR } from "./rules/2026.js";
 import { getRules } from "./rules/index.js";
 import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
-import { printedPayLines, residentialPremium, sectorBaseLines } from "./earnings.js";
+import { printedPayLines, residentialPremium, sectorBaseLines, shiftHoursOf, shiftPremium } from "./earnings.js";
 import { talonSectorSplit, sectorBenefitsOn, industrialJourneymanRateOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
+import { isNonCcqRole } from "@/lib/roles";
 import { fixedWeeklyHours, fixedPayWeekEndOf, isFixedPayWeek } from "@/lib/fixed-pay";
 
 // Talon reference « Dxxxx-nnnn », like the employer's previous software (owner's decision 2026-12-20):
@@ -92,6 +93,13 @@ export function snapshotFromRow(row) {
   return snap;
 }
 
+// Hours with an evening / night premium (jobs.shift): CCQ employees only.
+const weekShifts = (profile, entries) => (isNonCcqRole(profile?.role) ? [] : shiftHoursOf(entries));
+
+export const SHIFT_REVIEW = "Horaire de soir ou de nuit (équipe, horaire déplacé ou hors horaire) : règles à faire valider par un spécialiste (ADR 0001). À vérifier : avis à la CCQ, et pour une équipe, au moins 2 électriciens et 5 jours ouvrables de suite (4 si la semaine normale est de 4 jours).";
+
+const SHIFT_ADJUSTMENT_REVIEW = "Heures ajustées dans une semaine de soir ou de nuit : la prime reste calculée sur les heures des fiches, pas sur l'ajustement.";
+
 // Indemnité de congés annuels obligatoires, de jours fériés chômés et de congés de maladie
 // (convention ICI 19.05 1) : 13 % = 6 % + 5,5 % + 1,5 %) for ONE CCQ week of one employee,
 // computed exactly like the talon (computeEmployeeWeekTalon → computeCcqBenefits): base = the
@@ -120,7 +128,8 @@ export function weekCongesIndemnity({ profile, jobs, messierMethod = false, holi
   const wageBase = (split
     ? split.sectors.reduce((sum, l) => sum + vacationableWage({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, hourlyWage: l.rate, overtime150Hours: l.ot150Hours, overtime200Hours: l.ot200Hours }), 0)
     : vacationableWage({ hours: regularHours + ot150Hours + ot200Hours, hourlyWage: base, overtime150Hours: ot150Hours, overtime200Hours: ot200Hours }))
-    + printed.ccqPremiumPay + residential.ccqPay;
+    + printed.ccqPremiumPay + residential.ccqPay
+    + shiftPremium({ shifts: weekShifts(profile, entries), sectors: split?.sectors, baseRate: base }).pay;
   const r2 = (x) => Math.round(x * 100) / 100;
   const total = r2(wageBase * CCQ_ELECTRICIAN_IC_C3.vacationHolidaySickRate);
   const vacation = r2(wageBase * CONGES_INDEMNITY_RATES.vacation);
@@ -211,13 +220,16 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
     rrqExempt: Boolean(taxProfile?.rrqExempt), bonus: bonusAmount,
     ...(split ? { sectors: split.sectors } : {}),
   };
+  const shifts = weekShifts(profile, entries);
+  if (shifts.length) pay.shifts = shifts;
+  const shift = shiftPremium(pay);
 
   const earnings = [];
   // Team leader on residential hours: 5 % / 7 % of the sector's rate instead of the $/h premium (22.08).
   const residential = residentialPremium(pay);
   const printed = printedPayLines({ ...residential.hours, returnNbHours, baseRate: split ? 0 : base, premium: prem, ccqPremium, premiumOnOvertime });
-  const ccqPremiumPay = roundCents(printed.ccqPremiumPay + residential.ccqPay);
-  let regular = printed.regular + residential.pay;
+  const ccqPremiumPay = roundCents(printed.ccqPremiumPay + residential.ccqPay + shift.pay);
+  let regular = roundCents(printed.regular + residential.pay + shift.pay);
   let overtime = printed.overtime;
   let returnNoBenefit = printed.returnNoBenefit; // base rate, no premium, no social benefits
   // Wage the 13 % and the prélèvement are computed on, as an hourly rate: the base rate, or for a split week the
@@ -286,6 +298,10 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, expense, safety, total: kmReimb + phoneReimb + storageReimb + meals + expense + safety };
 
   const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo), split);
+  if ([...entries.values()].some((e) => e.shift !== "JOUR")) {
+    result.requiresReview = true;
+    result.reviewReasons = [...(result.reviewReasons || []), SHIFT_REVIEW, ...(hourAdjustment && shifts.length ? [SHIFT_ADJUSTMENT_REVIEW] : [])];
+  }
 
   return { result, ccqAmounts, reimb, pay, expenseIds, hours: { regularHours, ot150Hours, ot200Hours, returnNbHours, totalKm, totalHours } };
 }

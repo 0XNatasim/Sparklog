@@ -20,7 +20,7 @@ const fixtures = [
 describe("engine parity: app copy === Edge Function copy", () => {
   it("ENGINE_VERSION matches", () => {
     expect(app.ENGINE_VERSION).toBe(shared.ENGINE_VERSION);
-    expect(app.ENGINE_VERSION).toBe("2.13.0");
+    expect(app.ENGINE_VERSION).toBe("2.14.0");
     expect(app.computeWeek).toBe(shared.computeWeek);
     expect(app.calculatePayrollEntries).toBe(shared.calculatePayrollEntries);
   });
@@ -48,6 +48,7 @@ describe("engine parity: app copy === Edge Function copy", () => {
   it("keeps employee-type policy mapping identical at the server boundary", () => {
     // Subcontractors: return never keeps benefits, even if the stored flag is on.
     expect(app.overtimeOptionsFromProfile({ role: "subcontractor_1", return_with_benefits_to_8h: true })).toEqual({
+      ignoreShift: true,
       firstOtHourDouble: true,
       returnWithBenefitsTo8h: false,
       firstTripUnpaid: false,

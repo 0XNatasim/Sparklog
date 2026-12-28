@@ -6,7 +6,7 @@
 
 import { formatHM } from "./time";
 import { hourlyLinesVacation } from "./payroll-closing";
-import { fixedPremiumOf, residentialPremium, sectorBaseLines, SECTOR_LINE_LABEL } from "../payroll/earnings";
+import { fixedPremiumOf, residentialPremium, sectorBaseLines, shiftPremium, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
 const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -117,6 +117,7 @@ export function buildStubModel({ result, ytd = {}, pay = {}, reimb = {}, ccq: cc
     n(pay.bonus) ? { label: "Boni", unit: "", taux: "", montant: n(pay.bonus) } : null,
     prem && (premHrs || !residential.lines.length) ? { label: "Prime chef d'équipe", unit: premHrs, taux: prem, montant: premHrs * prem } : null,
     ...residential.lines.map((l) => ({ label: `Prime chef d'équipe — ${SECTOR_LINE_LABEL[l.sector]}`, unit: l.hours, taux: l.rate, montant: l.amount })),
+    ...shiftPremium(pay).lines.map((l) => ({ label: l.label, unit: l.hours, taux: l.rate, montant: l.amount })),
     n(pay.baseOnlyHours) ? { label: "Régulier à taux horaire (taux de base)", unit: n(pay.baseOnlyHours), taux: base, montant: n(pay.baseOnlyHours) * base } : null,
     fixedPremiumOf(pay) && n(pay.baseOnlyHours) ? { label: "Prime chef d'équipe (paie fixe)", unit: n(pay.baseOnlyHours), taux: fixedPremiumOf(pay), montant: n(pay.baseOnlyHours) * fixedPremiumOf(pay) } : null,
     safety ? { label: "Équipement de sécurité", unit: hours, taux: safety / (hours || 1), montant: safety } : null,

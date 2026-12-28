@@ -16,6 +16,7 @@ import { jobCodeTintClass } from "@/lib/job-code";
 import { getKilometreBreakdown, minutesBetween } from "@/lib/payroll-calculations";
 import { installedCount } from "@/lib/work-order-items";
 import { CCQ_SECTORS, isOtherSector, sectorHintKey, sectorOf } from "@/lib/ccq-sectors";
+import { isOtherShift, SHIFT_CODES, shiftOf } from "@/lib/work-shifts";
 
 // One timesheet row of the manager dashboard. Memoized: it receives only primitives,
 // the row's own objects and stable callbacks, so approving, filtering or loading one
@@ -23,7 +24,7 @@ import { CCQ_SECTORS, isOtherSector, sectorHintKey, sectorOf } from "@/lib/ccq-s
 // nameFirst (Gestion V3): the employee's full name heads the card with the OT number and the
 // date under it, in a fixed-width column the pills and buttons cannot squeeze. Without it, the
 // V2 card, unchanged.
-function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, installedItems = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, nameFirst = false, plainWords = false }) {
+function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCaptured, mealCaptured, manualEntry, foremanNote = null, installedItems = null, onNoteRead, focused, focusedEvidence, busy, onApprove, onUnlock, onSectorChange, onShiftChange, nameFirst = false, plainWords = false }) {
   const t = useT();
     const employeeName = displayName(employee, `User ${String(j.user_id).slice(0, 8)}…`);
 
@@ -165,6 +166,22 @@ function JobCard({ job: j, employee, shaded, dayOvertimeNoEvidence, overtimeCapt
                   className={cn("h-7 rounded-md border bg-background px-1 text-xs", isOtherSector(j.sector) && "border-warning font-semibold text-warning")}
                 >
                   {CCQ_SECTORS.map((sector) => <option key={sector.code} value={sector.code}>{t(sector.shortKey)}</option>)}
+                </select>
+              </label>
+            )}
+
+            {/* Work schedule (migration 0195): day by default, a manager marks the evening, night, moved or out-of-hours sheet. */}
+            {onShiftChange && (
+              <label className="flex items-center gap-1 text-xs text-muted-foreground" title={t(`shifts.def.${shiftOf(j.shift)}`)}>
+                <span>{t("shifts.label")}</span>
+                <select
+                  aria-label={t("shifts.label")}
+                  value={shiftOf(j.shift)}
+                  disabled={busy}
+                  onChange={(e) => onShiftChange(j.id, e.target.value)}
+                  className={cn("h-7 rounded-md border bg-background px-1 text-xs", isOtherShift(j.shift) && "border-warning font-semibold text-warning")}
+                >
+                  {SHIFT_CODES.map((code) => <option key={code} value={code} title={t(`shifts.def.${code}`)}>{t(`shifts.${code}`)}</option>)}
                 </select>
               </label>
             )}
