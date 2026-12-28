@@ -32,6 +32,18 @@ describe("documentation kept in step with the app version", () => {
     });
   }
 
+  for (const name of ["instruction.md", "instruction-employes.md"]) {
+    it(`${name}: every menu link opens a section, and every section is in the menu`, () => {
+      const text = read(name);
+      const ids = [...text.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]);
+      const links = new Set([...text.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]));
+      expect(ids.length).toBeGreaterThan(1);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect([...links].filter((link) => !ids.includes(link))).toEqual([]);
+      expect(ids.filter((id) => !links.has(id))).toEqual([]);
+    });
+  }
+
   it("states the rule where the next change will read it", () => {
     expect(read("CLAUDE.md")).toContain("**Docs rule:**");
     expect(read("CLAUDE.md")).toContain("CHANGELOG.md");

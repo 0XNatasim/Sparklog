@@ -2,6 +2,7 @@
 
 > Ta liste « à faire », en clair. Mise à jour : 2026-12-20 (V2.4.456).
 > Ce qui a changé à chaque version (en clair et en technique) : [`CHANGELOG.md`](CHANGELOG.md).
+> Comment se servir de l'app : [`instruction.md`](instruction.md) (propriétaires) et [`instruction-employes.md`](instruction-employes.md) (employés).
 > Points ouverts côté paie, code et conformité : les [issues GitHub](https://github.com/0XNatasim/Sparklog/issues) (étiquette « à fournir » = ça attend une info de toi).
 
 ## Où on en est

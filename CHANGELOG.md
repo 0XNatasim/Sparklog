@@ -11,6 +11,16 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.477 — 2026-12-28
+
+**En clair.** **Deux modes d'emploi.** `instruction.md` explique Sparklog à un propriétaire qui ne l'a jamais utilisé ;
+`instruction-employes.md` explique aux employés comment entrer et soumettre leur journée. Chacun commence par un menu : on clique sur
+ce qu'on veut faire et on arrive à la bonne section. Rien ne change dans l'app.
+
+**Technique.** Documentation seulement. Ancres `<a id>` explicites (les titres accentués ne donnent pas partout la même ancre).
+`docs-sync.test.js` vérifie que chaque lien du menu mène à une section et que chaque section est dans le menu. Liens dans `README.md` et
+`NOOB.md`, règle de mise à jour dans `CLAUDE.md`. Aucune migration, aucune fonction Edge.
+
 ## V2.4.476 — 2026-12-28
 
 **En clair.** **« Heures correctes, payer normalement ».** Quand une fiche a des heures avant 6 h ou après 18 h, l'alerte a maintenant ce bouton.

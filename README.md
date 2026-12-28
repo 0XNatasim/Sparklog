@@ -4,6 +4,7 @@ SparkLog is a bilingual, mobile-first time-tracking application for Québec elec
 
 > **Documentation current as of V2.4.452 (2026-12-19).** What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 > Open work: [GitHub issues](https://github.com/0XNatasim/Sparklog/issues). Owner's to-do in plain French: [`NOOB.md`](NOOB.md).
+> User guides in French: [`instruction.md`](instruction.md) (owners), [`instruction-employes.md`](instruction-employes.md) (employees).
 > Project rules for contributors and Claude: [`CLAUDE.md`](CLAUDE.md).
 
 ## Roles

@@ -13,7 +13,8 @@ export to Google Apps Script. Roles: `employee` / `manager` / `admin` / `owner` 
 
 **Docs rule:** every PR adds its entry at the **top of `CHANGELOG.md`**: `## V<version> — <date>`, then an
 **« En clair. »** paragraph (plain French, what the owner sees or must do) and a **« Technique. »** paragraph (files,
-migrations, Edge Functions to redeploy, tests). `src/lib/docs-sync.test.js` fails otherwise. `README.md` (what the app
+migrations, Edge Functions to redeploy, tests). `src/lib/docs-sync.test.js` fails otherwise. `instruction.md` (owners) and `instruction-employes.md`
+(employees) are the French user guides: update them when a menu, a button or a step they name changes. `README.md` (what the app
 does, English), `NOOB.md` (owner's to-do, plain French) and `CLAUDE.md` (project rules) change **only when what they
 describe changes** and never hold per-version entries again (the same test caps their size). Open work is tracked in
 **GitHub issues** (labels `paie`, `technique`, `conformité`, `à fournir`, `à trancher`): open one for a new open point,
