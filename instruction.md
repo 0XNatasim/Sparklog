@@ -500,7 +500,8 @@ Chaque employé reçoit seulement son propre talon, en PDF. Réservé au propri�
 
 1. Comptabilisez la paie : seules les paies comptabilisées peuvent partir.
 2. Dans **Talons**, choisissez la semaine, puis **Envoyer par courriel**.
-3. Regardez la liste. **Sans adresse** veut dire que le courriel manque dans la fiche de l'employé.
+3. Regardez la liste. **Tout le monde est déjà coché** : décochez ceux à qui vous ne voulez rien envoyer. **PDF** montre le talon avant l'envoi.
+   **Sans adresse** veut dire que le courriel manque dans la fiche de l'employé.
 4. Cliquez sur **Envoyer … talon(s)** et confirmez. **Un courriel envoyé ne peut pas être repris.**
 
 Si un envoi est marqué **Incertain**, regardez dans les messages envoyés de Gmail avant de cliquer sur **Renvoyer**.
