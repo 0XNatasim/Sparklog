@@ -11,7 +11,7 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
-## V2.4.475 — 2026-12-27
+## V2.4.478 — 2026-12-28
 
 **En clair.** **Normes du travail : plus de cotisation sur la paie CCQ.** Sparklog comptait 0,06 % sur la paie de tous les
 employés, alors que la loi exclut la paie de la construction (CCQ). Le coût d'employeur affiché dans Coûts, Rapports, DAS et
@@ -22,6 +22,20 @@ comptée sur la paie fixe hors CCQ, le bureau, la direction et les bonis. Rien �
 la base CNT, dans `computeEmployeeWeekTalon` et « Calcul ». Sources : Loi sur les normes du travail, art. 39.0.1, 1° ; formulaire LE-39.0.2 (2027-01),
 ligne 22 (`sources/`). Le « Revenu (normes du travail) » cumulé des semaines déjà comptabilisées n'est pas réécrit ; il cesse
 d'augmenter pour la paie CCQ. Fiche des règles et `docs/rules/` à jour. Tests : `labour-standards.test.js`. Aucune migration.
+
+## V2.4.476 — 2026-12-28
+
+**En clair.** **« Heures correctes, payer normalement ».** Quand une fiche a des heures avant 6 h ou après 18 h, l'alerte a maintenant ce bouton.
+Il fait disparaître l'alerte pour tous les gestionnaires, et la fiche reste à approuver comme d'habitude. La paie ne change pas : ni prime ni
+temps supplémentaire à cause de l'heure. La fiche montre qui a confirmé et quand, avec « Annuler » tant qu'elle n'est pas approuvée. Si le
+départ ou la fin change ensuite, l'alerte revient. **Corrigé :** les menus « Secteur » et « Horaire » d'une fiche ne s'enregistraient pas.
+**À faire avant la fusion : coller le fichier SQL 0196 dans Supabase.**
+
+**Technique.** Migration 0196, à appliquer **avant** le déploiement (les écrans d'alertes lisent les colonnes) : `jobs.hours_confirmed_at` /
+`hours_confirmed_by_name`, déclencheur `jobs_hours_confirmation` (écriture directe ignorée, effacé si la date, le départ ou la fin change),
+`confirm_job_hours` (gestionnaire, fiche soumise, mêmes heures que celles vues, journal d'audit) et `set_job_mark` : les gestionnaires n'ont
+aucune politique UPDATE sur `jobs`, donc `saveJobSector` / `saveJobShift` ne modifiaient aucune ligne. `hours-confirm.js`, `HoursConfirmed.jsx`,
+`detectJobAnomalies`, `seenId` (heures comprises), journal d'audit ; dans À traiter, un message d'erreur n'est plus effacé par le rechargement. Tests : `hours-confirm.test.js`, `TodoInbox.test.jsx`.
 
 ## V2.4.474 — 2026-12-27
 

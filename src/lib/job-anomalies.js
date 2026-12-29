@@ -1,5 +1,6 @@
 import { mealDecision } from "./meal-eligibility";
 import { TEN_HOUR_DAY_MINUTES, DAILY_REGULAR_MINUTES, dayFirstTripUnpaidMinutes, getKilometreBreakdown, minutesBetween } from "./payroll-calculations";
+import { hoursConfirmed } from "./hours-confirm";
 import { isOtherShift } from "./work-shifts";
 
 // « 4 jours de 10 h »: overtime, hence its proof, starts 2 h later.
@@ -90,11 +91,12 @@ export function routeChecks(job, limits = ANOMALY_LIMITS) {
 
 // « Heures en dehors du jour » (request of 2026-12-27: probably entry errors, not to be paid extra). A sheet still marked
 // « Jour » that starts before 6:00 or ends after 18:00 on a day with no overtime proof, or that crosses midnight (proof or
-// not). A sheet the manager gave another schedule is a confirmed evening / night job: never flagged.
+// not). A sheet the manager gave another schedule is a confirmed evening / night job: never flagged,
+// nor is a sheet whose hours a manager confirmed (« Heures correctes, payer normalement », 0196).
 function outOfHoursJobs(dayJobs, limits) {
   const proven = dayJobs.some((job) => job.overtime_evidence_captured);
   return dayJobs.filter((job) => {
-    if (isOtherShift(job.shift)) return false;
+    if (isOtherShift(job.shift) || hoursConfirmed(job)) return false;
     const dep = clock(job.depart);
     const fin = clock(job.fin);
     if (dep === null || fin === null) return false;
@@ -197,7 +199,10 @@ export function detectJobAnomalies(jobs, limits = ANOMALY_LIMITS, { firstTripUnp
 
     const outside = outOfHoursJobs(dayJobs, limits);
     if (outside.length) {
-      add("out_of_hours", outside, { times: outside.map((job) => `${String(job.depart).slice(0, 5)}–${String(job.fin).slice(0, 5)}`).join(", ") });
+      add("out_of_hours", outside, {
+        times: outside.map((job) => `${String(job.depart).slice(0, 5)}–${String(job.fin).slice(0, 5)}`).join(", "),
+        confirmJobs: outside.filter((job) => job.status === "submitted").map(({ id, depart, fin }) => ({ id, depart, fin })),
+      });
     }
 
     for (const job of dayJobs) {

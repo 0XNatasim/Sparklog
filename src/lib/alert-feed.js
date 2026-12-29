@@ -13,7 +13,7 @@ import { DYNACOM_CUMULATIVE_END } from "@/lib/payroll-opening";
 import { QUERY_BUDGETS } from "@/lib/query-budgets";
 import { TODO_EVENT } from "@/lib/todo-count";
 
-const JOB_COLUMNS = "id, user_id, job_date, status, shift, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured";
+const JOB_COLUMNS = "id, user_id, job_date, status, shift, hours_confirmed_at, hours_confirmed_by_name, ot, depart, arrivee, fin, started_at, ended_at, km_total, km_aller, km_retour, return_time_minutes, overtime_evidence_captured";
 
 export async function fetchAlertAnomalies(client = supabase) {
   const [submittedRes, peopleRes, settingsRes] = await Promise.all([

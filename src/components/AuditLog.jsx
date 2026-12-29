@@ -17,6 +17,8 @@ const ACTION_META = {
   pause_change: { icon: PauseCircle, tone: "text-warning" },
   job_unlock: { icon: Unlock, tone: "text-warning" },
   job_approved: { icon: CheckCircle2, tone: "text-success" },
+  job_hours_confirmed: { icon: Clock, tone: "text-success" },
+  job_hours_unconfirmed: { icon: Clock, tone: "text-warning" },
   job_created_by_owner: { icon: FilePlus2, tone: "text-primary" },
   manager_entry_confirmed: { icon: UserCheck, tone: "text-success" },
   manager_entry_deleted: { icon: Trash2, tone: "text-destructive" },
@@ -81,6 +83,8 @@ export default function AuditLog() {
       case "pause_change": return t(d.is_paused ? "audit.desc.paused" : "audit.desc.unpaused", { name: target });
       case "job_unlock": return t("audit.desc.jobUnlock", { name: target, date: d.job_date || "—" });
       case "job_approved": return t("audit.desc.jobApproved", { name: target, date: d.job_date || "—" });
+      case "job_hours_confirmed": return t("audit.desc.jobHoursConfirmed", { name: target, date: d.job_date || "—", depart: d.depart || "—", fin: d.fin || "—" });
+      case "job_hours_unconfirmed": return t("audit.desc.jobHoursUnconfirmed", { name: target, date: d.job_date || "—" });
       case "job_created_by_owner": return t("audit.desc.jobCreatedByOwner", { name: target, date: d.job_date || "—" });
       case "manager_entry_confirmed": return t("audit.desc.managerEntryConfirmed", { name: target, date: d.job_date || "—" });
       case "manager_entry_deleted": return t("audit.desc.managerEntryDeleted", { name: target, date: d.job_date || "—" });
@@ -139,6 +143,7 @@ export default function AuditLog() {
               <option value="pause_change">{t("audit.filter.pauseChange")}</option>
               <option value="job_unlock">{t("audit.filter.jobUnlock")}</option>
               <option value="job_approved">{t("audit.filter.jobApproved")}</option>
+              <option value="job_hours_confirmed">{t("audit.filter.jobHoursConfirmed")}</option>
               <option value="job_created_by_owner">{t("audit.filter.jobCreatedByOwner")}</option>
               <option value="meal_reviewed">{t("audit.filter.mealReviewed")}</option>
               <option value="parking_reviewed">{t("audit.filter.parkingReviewed")}</option>

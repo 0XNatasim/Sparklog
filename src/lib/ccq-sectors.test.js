@@ -45,15 +45,9 @@ describe("CCQ sectors", () => {
 
   it("saves the sector of one sheet and refuses an unknown code", async () => {
     const calls = [];
-    const chain = {
-      update(values) { calls.push(["update", values]); return chain; },
-      eq(col, value) { calls.push(["eq", col, value]); return chain; },
-      select() { return chain; },
-      single: async () => ({ data: { id: "j1", sector: "IND", updated_at: "t" }, error: null }),
-    };
-    const client = { from: (table) => { calls.push(["from", table]); return chain; } };
+    const client = { rpc: (name, args) => { calls.push([name, args]); return { single: async () => ({ data: { id: "j1", sector: "IND", updated_at: "t" }, error: null }) }; } };
     await expect(saveJobSector(client, "j1", "IND")).resolves.toEqual({ id: "j1", sector: "IND", updated_at: "t" });
-    expect(calls).toEqual([["from", "jobs"], ["update", { sector: "IND" }], ["eq", "id", "j1"]]);
+    expect(calls).toEqual([["set_job_mark", { p_job_id: "j1", p_sector: "IND" }]]);
     await expect(saveJobSector(client, "j1", "X")).rejects.toThrow("invalid_sector");
   });
 

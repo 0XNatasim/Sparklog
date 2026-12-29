@@ -16,8 +16,9 @@ function getStorage() {
 }
 
 // What identifies the alert for « seen »: the anomaly key, plus the other jobs for « OT déjà utilisé »,
-// so a third job on the same OT is a new alert.
+// so a third job on the same OT is a new alert, and the times for « heures en dehors du jour ».
 export function seenId(anomaly) {
+  if (anomaly?.type === "out_of_hours") return `${anomaly.key}|${anomaly.times || ""}`;
   if (anomaly?.type !== "ot_reused") return String(anomaly?.key || "");
   const others = (anomaly.others || []).map((o) => o.jobId).filter(Boolean).sort().join(",");
   return `${anomaly.key}|${others}`;
