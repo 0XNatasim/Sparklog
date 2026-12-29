@@ -28,6 +28,7 @@ import { loadHolidayDates } from "@/lib/company-holidays";
 import { usePayrollSettings } from "@/lib/payroll-settings";
 import { fixedWeeklyHours, isFixedPayWeek } from "@/lib/fixed-pay";
 import { talonSectorSplit } from "@/payroll/multi-sector";
+import { withoutR20LabourStandards } from "@/payroll/employer/labour-standards";
 import { calculIcPensionPerHour, calculSectorRows, calculWeekEarnings, hasOtherSector } from "@/lib/calcul-sectors";
 import { residentialPremium, sectorBaseLines, shiftHoursOf, shiftPremium } from "@/payroll/earnings";
 import CalculSectorRows from "@/components/CalculSectorRows";
@@ -846,7 +847,8 @@ export default function PayrollEngineTester({ messier = false }) {
             : (unionSuggestion != null && { unionDuesOverride: unionSuggestion })),
         } : {}),
       });
-      baseAdjustments = benefits.baseAdjustments;
+      // CCQ wages carry no CNT, like the talon; hours at the base rate only are outside the CCQ and keep it.
+      baseAdjustments = withoutR20LabourStandards(benefits.baseAdjustments, regular + overtime + returnNoBenefit);
       // Union dues + prélèvement + caisse are federal-only deductions (U1), computed
       // per week and annualized. Québec treats them as credits, so they never touch QC.
       unionDuesFederalAnnual = (benefits.federalDeduction || 0) * (PAY_PERIODS_PER_YEAR[frequency] || 52);

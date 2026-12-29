@@ -44,6 +44,7 @@ Par exemple, **Rapports › Exports** : cliquez sur Rapports, puis sur Exports.
 - [Faire la paie, étape par étape](#paie)
 - [Corriger des heures ou ajouter un boni](#ajuster)
 - [Imprimer les talons](#talons)
+- [Envoyer les talons par courriel](#courriel-talons)
 - [Payer par dépôt direct](#depot)
 
 ### 📅 Chaque mois et chaque année
@@ -77,7 +78,7 @@ Sparklog remplace les feuilles de temps papier. Voici le chemin d'une journée d
 1. **L'employé** entre ses travaux sur son téléphone, puis soumet sa journée.
 2. **Vous** (ou un gestionnaire) vérifiez la journée et l'approuvez.
 3. **Sparklog** calcule la paie de la semaine à partir des journées approuvées.
-4. **Vous** comptabilisez la semaine, imprimez les talons et payez.
+4. **Vous** comptabilisez la semaine, remettez les talons et payez.
 
 La semaine va du **dimanche au samedi**, comme à la CCQ.
 
@@ -429,7 +430,7 @@ Allez dans **Paie › Paie de la semaine**. La dernière semaine terminée est d
 1. **Approbations.** Sparklog nomme les employés à qui il manque une journée. **Ouvrir À traiter** vous y amène.
 2. **Calcul et comptabilisation.** Regardez les heures, le brut, les retenues et le net de chacun. Corrigez au besoin
    ([ajuster ou ajouter un boni](#ajuster)). Quand tout est bon, cliquez sur **Calculer et comptabiliser les … employé(s) prêt(s)**.
-3. **Talons.** [Imprimez-les](#talons), puis approuvez-les officiellement.
+3. **Talons.** [Imprimez-les](#talons) ou [envoyez-les par courriel](#courriel-talons).
 4. **DAS.** Le total à remettre aux gouvernements pour la semaine. Voir [DAS](#das).
 5. **Sommaire et CCQ.** Le sommaire à imprimer et le lien vers le [rapport CCQ](#ccq).
 
@@ -479,6 +480,30 @@ Dans **Paie de la semaine**, avant de comptabiliser. Réservé au propriétaire.
 - **Un ancien talon** : **Paie › Historique paie › Talons**. Une ligne par employé, une colonne par semaine.
 
 Rien ne s'ouvre ? Votre navigateur bloque la fenêtre. Autorisez les fenêtres pop-up pour Sparklog, puis réessayez.
+
+[⬆ Retour au menu](#menu)
+
+<a id="courriel-talons"></a>
+
+### Envoyer les talons par courriel
+
+Chaque employé reçoit seulement son propre talon, en PDF. Réservé au propriétaire.
+
+**Une seule fois : connecter l'adresse Gmail de l'entreprise**
+
+1. Allez dans **Paie › Historique paie › Talons** et cliquez sur **Envoyer par courriel**.
+2. Suivez les étapes à l'écran pour créer un **mot de passe d'application** chez Google (16 lettres). Ce n'est pas le mot de passe habituel du compte.
+3. Entrez l'adresse Gmail et les 16 lettres, puis cliquez sur **Connecter**.
+4. Cliquez sur **M'envoyer un test** et vérifiez que le PDF s'ouvre. Le vrai envoi reste fermé tant que le test n'est pas parti.
+
+**Chaque semaine**
+
+1. Comptabilisez la paie : seules les paies comptabilisées peuvent partir.
+2. Dans **Talons**, choisissez la semaine, puis **Envoyer par courriel**.
+3. Regardez la liste. **Sans adresse** veut dire que le courriel manque dans la fiche de l'employé.
+4. Cliquez sur **Envoyer … talon(s)** et confirmez. **Un courriel envoyé ne peut pas être repris.**
+
+Si un envoi est marqué **Incertain**, regardez dans les messages envoyés de Gmail avant de cliquer sur **Renvoyer**.
 
 [⬆ Retour au menu](#menu)
 

@@ -2,16 +2,12 @@
 // Sommaire Période/Cumulatif, the deposit advice, the stub again), from { header, transactions[], sommaire[] }:
 // an imported stub (talon-import-core), a comptabilisé week (calcul-talon) or a live aperçu (liveCalculTalon).
 // Standalone HTML (no Tailwind).
-import { EMPLOYER, EMPLOYER_CCQ_NUMBER } from "@/lib/paystub";
-import { formatHM } from "@/lib/time";
+// The cell formats and the header lines are shared with the emailed PDF.
+import { chequeDate, EMPLOYER, headerFields, sommaireCells, transactionCells } from "../../supabase/functions/_shared/stub_pdf.js";
+
+export { chequeDate };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = (v) => (v == null || v === "" ? "" : `$${Number(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-const num2 = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const num4 = (v) => (v == null || v === "" ? "" : Number(v).toFixed(4));
-// Hours as 8h45, never decimal.
-const hm = (v) => (v == null || v === "" ? "" : formatHM(Number(v)));
-const isHours = (row) => row.key === "hoursYtd" || /heures/i.test(row.description || "");
 
 export const LEGACY_TALON_STYLES = `
   * { box-sizing: border-box; }
@@ -42,23 +38,12 @@ export const LEGACY_TALON_STYLES = `
   @page { size: letter; margin: 10mm; }
 `;
 
-// French short month as on the employer's cheque date (« 10-déc-2026 », « 7-janv-2027 »).
-const MONTHS_FR = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"];
-export function chequeDate(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
-  return m ? `${Number(m[3])}-${MONTHS_FR[Number(m[2]) - 1]}-${m[1]}` : "";
-}
-
 // Header in the employer's four lines: Employé · Nom · Date · No. réf. / Occupation · Province · Période · Semaine /
 // Gains · Retenues · Paie nette · CCQ # / Gains imposables fédéral · provincial · RBQ #.
 function headerHtml(h, employer = {}) {
-  const f = (k, v) => `<div class="f"><span class="k u">${esc(k)}</span><span>${esc(v || "—")}</span></div>`;
-  const dollars = (v) => (v ? `$${v}` : "");
+  const f = ([k, v]) => `<div class="f"><span class="k u">${esc(k)}</span><span>${esc(v)}</span></div>`;
   return `<div class="hd">
-    <div class="r">${f("Employé", h.employeeNumber)}${f("Nom", h.name)}${f("Date", h.date)}${f("No. réf.", h.ref)}</div>
-    <div class="r">${f("Occupation", "Électricien")}${f("Province", "Québec")}${f("Période de paie", `${h.periodStart || "—"} au ${h.periodEnd || "—"}`)}${f("Semaine", h.week)}</div>
-    <div class="r">${f("Gains", dollars(h.gains))}${f("Retenues", dollars(h.retenues))}${f("Paie nette", dollars(h.paieNette))}${f("CCQ #", h.ccqNumber || EMPLOYER_CCQ_NUMBER)}</div>
-    <div class="r r4">${f("Gains imposables - Fédéral", dollars(h.imposableFederal))}${f("Gains imposables - Provincial", dollars(h.imposableProvincial))}${f("RBQ #", h.rbq || employer.rbq)}</div>
+    ${headerFields(h, employer).map((line) => `<div class="r${line.length === 3 ? " r4" : ""}">${line.map(f).join("")}</div>`).join("\n    ")}
   </div>`;
 }
 
@@ -66,14 +51,9 @@ function headerHtml(h, employer = {}) {
 // (1st line left, 2nd right, …), like the employer's.
 function stubHtml(data, employer) {
   const h = data.header || {};
-  const txRows = (data.transactions || []).map((r) => `<tr>
-    <td>${esc(r.description)}</td>
-    <td class="num">${r.unite == null ? "" : /km|véhicule/i.test(r.description || "") ? num2(r.unite) : hm(r.unite)}</td>
-    <td class="num">${r.taux == null ? "" : num4(r.taux)}</td>
-    <td class="num">${money(r.montant)}</td></tr>`).join("");
-  const cell = (r) => (r
-    ? `<td>${esc(r.description)}</td><td class="num">${isHours(r) ? hm(r.periode) : num2(r.periode)}</td><td class="num">${isHours(r) ? hm(r.cumulatif) : num2(r.cumulatif)}</td>`
-    : "<td></td><td></td><td></td>");
+  const cells = ([first, ...rest]) => `<td>${esc(first)}</td>${rest.map((v) => `<td class="num">${esc(v)}</td>`).join("")}`;
+  const txRows = (data.transactions || []).map((r) => `<tr>${cells(transactionCells(r))}</tr>`).join("");
+  const cell = (r) => (r ? cells(sommaireCells(r)) : "<td></td><td></td><td></td>");
   const som = data.sommaire || [];
   const somRows = [];
   for (let i = 0; i < som.length; i += 2) somRows.push(`<tr>${cell(som[i])}${cell(som[i + 1])}</tr>`);

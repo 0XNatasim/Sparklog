@@ -51,6 +51,8 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/functions\//, /supabase/i],
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,jpeg,webp,woff2}"],
+        // Only the owner's « PDF » button of the talon emails uses it: loaded on demand, not on every phone.
+        globIgnores: ["**/node_modules/**/*", "**/vendor-pdf-lib-*.js"],
         cleanupOutdatedCaches: true,
         // Push + notification-click handlers live in public/push-sw.js.
         importScripts: ["push-sw.js"],
@@ -70,6 +72,7 @@ export default defineConfig({
           if (id.includes("@supabase")) return "vendor-supabase";
           if (id.includes("@radix-ui")) return "vendor-radix";
           if (id.includes("lucide-react")) return "vendor-icons";
+          if (/[\\/]node_modules[\\/](pdf-lib|@pdf-lib)[\\/]/.test(id)) return "vendor-pdf-lib";
           return undefined;
         },
       },
