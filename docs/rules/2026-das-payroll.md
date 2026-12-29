@@ -78,7 +78,8 @@ citation + effective date here, then flip `RULE_VERSION.status` to `"validated"`
   worker deduction.
 - **FSS:** general low/high payroll thresholds + rates + sliding-scale base/factor;
   primary-manufacturing and public flat rates.
-- **Labour standards (CNT):** rate, max assessable per employee.
+- **Labour standards (CNT):** rate, max assessable per employee; pay under Loi R-20 (CCQ) is excluded
+  (Loi sur les normes du travail, art. 39.0.1, 1°).
 - **FDRCMO:** payroll threshold, rate.
 - **CNESST:** no statutory default — employer-file specific; missing rate returns
   `requires_review`.

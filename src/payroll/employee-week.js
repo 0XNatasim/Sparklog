@@ -16,6 +16,7 @@ import { payYearForWeek, resolveTaxYear } from "./rules/rule-overrides.js";
 import { printedPayLines, residentialPremium, sectorBaseLines, shiftHoursOf, shiftPremium } from "./earnings.js";
 import { talonSectorSplit, sectorBenefitsOn, industrialJourneymanRateOn } from "./multi-sector.js";
 import { engineYtdFromOpening } from "./ytd.js";
+import { withoutR20LabourStandards } from "./employer/labour-standards.js";
 import { calculatePayrollEntriesFor, CONGES_INDEMNITY_RATES } from "@/lib/payroll-calculations";
 import { weeklyPhoneAmount, weeklyStorageAmount } from "@/lib/weekly-allowances";
 import { isNonCcqRole } from "@/lib/roles";
@@ -297,7 +298,12 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const meals = roundCents(mealsAmount);
   const reimb = { km: kmReimb, phone: phoneReimb, storage: storageReimb, meals, expense, safety, total: kmReimb + phoneReimb + storageReimb + meals + expense + safety };
 
-  const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments: ccqAmounts.baseAdjustments, payWeekDate }), rateInfo), split);
+  // No CNT on the CCQ wages (return time included). A boni stays in the base: whether it is paid « en vertu de » R-20 is
+  // not settled. Office staff and the owner are not under R-20 and stay fully assessable.
+  const baseAdjustments = isNonCcqRole(profile?.role)
+    ? ccqAmounts.baseAdjustments
+    : withoutR20LabourStandards(ccqAmounts.baseAdjustments, regular + overtime + returnNoBenefit);
+  const result = withSectorReview(withRateReview(runEngine({ frequency, employer, taxProfile, earnings, opening, unionDuesFederalAnnual, baseAdjustments, payWeekDate }), rateInfo), split);
   if ([...entries.values()].some((e) => e.shift !== "JOUR")) {
     result.requiresReview = true;
     result.reviewReasons = [...(result.reviewReasons || []), SHIFT_REVIEW, ...(hourAdjustment && shifts.length ? [SHIFT_ADJUSTMENT_REVIEW] : [])];
