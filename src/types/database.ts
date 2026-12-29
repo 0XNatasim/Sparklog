@@ -3025,6 +3025,60 @@ export type Database = {
         }
         Relationships: []
       }
+      payroll_stub_emails: {
+        Row: {
+          created_at: string
+          email: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          period_end: string
+          sent_by: string | null
+          status: string
+          talon_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          period_end: string
+          sent_by?: string | null
+          status?: string
+          talon_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          period_end?: string
+          sent_by?: string | null
+          status?: string
+          talon_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_stub_emails_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_stub_emails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_ytd: {
         Row: {
           as_of_date: string | null
@@ -3529,6 +3583,41 @@ export type Database = {
           },
         ]
       }
+      stub_email_settings: {
+        Row: {
+          address: string | null
+          id: boolean
+          secret_id: string | null
+          tested_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          address?: string | null
+          id?: boolean
+          secret_id?: string | null
+          tested_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address?: string | null
+          id?: boolean
+          secret_id?: string | null
+          tested_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stub_email_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       time_off_follow_up: {
         Row: {
           note: string
@@ -3734,6 +3823,15 @@ export type Database = {
           proof_path: string
         }[]
       }
+      claim_stub_email: {
+        Args: {
+          p_actor: string
+          p_period_end: string
+          p_resend?: boolean
+          p_user_id: string
+        }
+        Returns: Json
+      }
       close_reopened_days: { Args: Record<PropertyKey, never>; Returns: number }
       confirm_job_hours: {
         Args: {
@@ -3834,6 +3932,10 @@ export type Database = {
           object_name: string
         }[]
       }
+      finish_stub_email: {
+        Args: { p_error?: string; p_id: string; p_status: string }
+        Returns: undefined
+      }
       get_infra_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_role: { Args: Record<PropertyKey, never>; Returns: string }
       import_britton_overtime: { Args: { p_rows: Json }; Returns: Json }
@@ -3869,6 +3971,7 @@ export type Database = {
         Returns: number
       }
       is_active_employee: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_deliverable_email: { Args: { p_email: string }; Returns: boolean }
       is_not_paused: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_privileged: { Args: Record<PropertyKey, never>; Returns: boolean }
       log_employee_activity: {
@@ -4236,6 +4339,10 @@ export type Database = {
         Args: { p_data: Json; p_note?: string; p_tax_year: number }
         Returns: undefined
       }
+      set_stub_email_account: {
+        Args: { p_address: string; p_password: string }
+        Returns: boolean
+      }
       set_talon_boss_approval: {
         Args: {
           p_approved: boolean
@@ -4257,6 +4364,38 @@ export type Database = {
         Returns: number
       }
       sin_is_valid: { Args: { p_sin: string }; Returns: boolean }
+      stub_email_account: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          tested_at: string
+        }[]
+      }
+      stub_email_credentials: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          password: string
+          tested_at: string
+        }[]
+      }
+      stub_email_tested: { Args: { p_address: string }; Returns: undefined }
+      stub_email_week: {
+        Args: { p_period_end: string }
+        Returns: {
+          attempted_at: string
+          changed: boolean
+          deliverable: boolean
+          email: string
+          error: string
+          full_name: string
+          last_sent_at: string
+          sent_to: string
+          status: string
+          talon: Json
+          user_id: string
+        }[]
+      }
       submit_expense_claim: {
         Args: {
           p_amount: number

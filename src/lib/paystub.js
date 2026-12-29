@@ -5,6 +5,7 @@
 // substitute for the official pay stub.
 
 import { formatHM } from "./time";
+import { EMPLOYER, EMPLOYER_CCQ_NUMBER, stubEmployerFromSettings } from "../../supabase/functions/_shared/stub_pdf.js";
 import { hourlyLinesVacation } from "./payroll-closing";
 import { fixedPremiumOf, residentialPremium, sectorBaseLines, shiftPremium, SECTOR_LINE_LABEL } from "../payroll/earnings";
 
@@ -12,18 +13,8 @@ const n = (v) => Number(v) || 0;
 export const money = (v) => `$${n(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// Fixed employer on every talon.
-export const EMPLOYER = "Messier Connexion inc.";
-// The employer's CCQ number, printed as « CCQ # » on every stub like Dynacom's (not an employee's number: those
-// are no longer collected since V2.4.192, the CCQ report goes by the SIN).
-export const EMPLOYER_CCQ_NUMBER = "9477";
-
-// payroll_employer_settings row → the employer block printed on the talon (deposit advice + « RBQ # »), migration
-// 0191. Kept in the database, not here: the repository is public.
-export function stubEmployerFromSettings(row) {
-  const lines = String(row?.stub_address || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  return { name: EMPLOYER, addressLines: lines, phone: (row?.stub_phone || "").trim(), rbq: (row?.rbq_number || "").trim() };
-}
+// The employer block is shared with the emailed PDF (supabase/functions/_shared/stub_pdf.js).
+export { EMPLOYER, EMPLOYER_CCQ_NUMBER, stubEmployerFromSettings };
 // Pay date = the Thursday FOLLOWING the pay week (which ends on a Saturday): +5 days.
 export const payDateFor = (weekEnd) => (weekEnd ? weekEnd.add(5, "day").format("YYYY-MM-DD") : "");
 
