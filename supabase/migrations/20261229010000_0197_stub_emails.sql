@@ -1,4 +1,4 @@
--- 0197: envoi des talons de paie par courriel (V2.4.478).
+-- 0197: envoi des talons de paie par courriel (V2.4.479).
 --
 -- Why: the owner wants each employee to receive their own talon as a plain PDF attachment, sent from the company's
 -- Gmail address, as the previous payroll software did. The PDF is built by the Edge Function send_pay_stubs from the
