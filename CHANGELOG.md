@@ -11,6 +11,21 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.479 — 2026-12-28
+
+**En clair.** **Envoyer les talons par courriel.** Dans Paie › Talons, choisis la semaine puis « Envoyer par courriel » : chaque employé reçoit
+seulement son talon, en PDF, depuis l'adresse Gmail de l'entreprise. La fenêtre montre qui l'a reçu, les adresses manquantes et les
+échecs, avec « Renvoyer ». Personne ne le reçoit deux fois par erreur. Seule la propriétaire y a accès, et seules les paies comptabilisées
+partent. **À faire :** coller le fichier SQL 0197 dans Supabase, déployer la fonction `send_pay_stubs`, puis, dans la fenêtre, connecter l'adresse
+avec un mot de passe d'application Google (les étapes y sont) et s'envoyer un test.
+
+**Technique.** Migration `0197` (`stub_email_settings`, `payroll_stub_emails` sans politique ni droit ; mot de passe d'application dans Supabase
+Vault ; RPC `is_privileged()` et RPC réservées à `service_role`). Nouvelle fonction Edge `send_pay_stubs` (Gmail SMTP 465, nodemailer) : elle lit le
+talon gardé dans `payroll_period_ledger`, jamais des données du navigateur, et réserve chaque envoi (`claim_stub_email`) avant de l'envoyer ; une
+réponse perdue devient « Incertain » et ne repart jamais seule. PDF : `_shared/stub_pdf.js` (pdf-lib), dont `legacy-talon-render.js` et `paystub.js`
+reprennent les formats. Écran : `StubEmailDialog.jsx`, `src/lib/stub-email.js`. pdf-lib est exclu du cache des téléphones. Tests :
+`stub-email.test.js`, `stub-email-server.test.js`, `StubEmailDialog.test.jsx`.
+
 ## V2.4.478 — 2026-12-28
 
 **En clair.** **Normes du travail : plus de cotisation sur la paie CCQ.** Sparklog comptait 0,06 % sur la paie de tous les

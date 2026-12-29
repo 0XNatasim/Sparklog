@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { BellRing, CalendarPlus, DoorOpen, ImageOff, EyeOff, FilePlus2, Megaphone, Images, RefreshCw, UserCheck, ShieldCheck, Trash2, Unlock, CheckCircle2, PauseCircle, UserCog, Utensils, SquareParking, Eye, KeyRound, FileDown, Clock, Car, ShieldAlert } from "lucide-react";
+import { BellRing, CalendarPlus, DoorOpen, ImageOff, EyeOff, Mail, FilePlus2, Megaphone, Images, RefreshCw, UserCheck, ShieldCheck, Trash2, Unlock, CheckCircle2, PauseCircle, UserCog, Utensils, SquareParking, Eye, KeyRound, FileDown, Clock, Car, ShieldAlert } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ const ACTION_META = {
   broadcast_edited: { icon: Megaphone, tone: "text-primary" },
   departure_change: { icon: DoorOpen, tone: "text-warning" },
   start_date_change: { icon: CalendarPlus, tone: "text-info" },
+  stub_email_sent: { icon: Mail, tone: "text-primary" },
+  stub_email_account: { icon: Mail, tone: "text-warning" },
   file_read_error: { icon: ImageOff, tone: "text-destructive" },
   broadcast_withdrawn: { icon: EyeOff, tone: "text-warning" },
   nas_reveal: { icon: Eye, tone: "text-warning" },
@@ -121,6 +123,8 @@ export default function AuditLog() {
       case "nas_reveal": return t("audit.desc.nasReveal", { name: target });
       case "nas_update": return t(d.cleared ? "audit.desc.nasCleared" : "audit.desc.nasUpdate", { name: target });
       case "nas_bulk_export": return t("audit.desc.nasBulkExport", { count: d.returned ?? 0, reason: d.reason || "—" });
+      case "stub_email_sent": return t("audit.desc.stubEmailSent", { name: target, date: d.period_end || "—" });
+      case "stub_email_account": return t(d.cleared ? "audit.desc.stubEmailAccountCleared" : "audit.desc.stubEmailAccount");
       default: return row.action;
     }
   }

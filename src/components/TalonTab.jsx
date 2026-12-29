@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
-import { BadgeCheck, Clock, FileText, Printer, Upload } from "lucide-react";
+import { BadgeCheck, Clock, FileText, Mail, Printer, Upload } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { mealsByUserAndWeek, PAID_MEAL_STATUSES } from "@/lib/week-meals";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { openingLookup } from "@/lib/employer-cost";
 import { computeEmployeeWeekTalon, snapshotFromRow, formatTalonRef } from "@/payroll";
 import { payYearOfWeek } from "@/lib/payroll-week";
+import StubEmailDialog from "@/components/StubEmailDialog";
 import { openTalonsPrint } from "@/lib/talon-print";
 import { weekEndingSaturdayD, weekStartSundayD, ccqWeekNumber } from "@/lib/ccq-week";
 import { isOwnerRole, isSubcontractorRole } from "@/lib/roles";
@@ -59,6 +60,7 @@ export default function TalonTab({ messier = false }) {
   const [batchWeek, setBatchWeek] = useState(""); // week key for the "generate all" export
   const [batchMsg, setBatchMsg] = useState("");
   const [importOpen, setImportOpen] = useState(false); // legacy-stub import dialog
+  const [emailWeek, setEmailWeek] = useState(null); // week whose talons are being emailed
   const [reloadKey, setReloadKey] = useState(0); // bump to reload after an import
   const [mealsByWeek, setMealsByWeek] = useState(() => new Map()); // "user|saturday" → approved suppers ($)
 
@@ -319,7 +321,7 @@ export default function TalonTab({ messier = false }) {
               <p className="mt-0.5 text-xs text-muted-foreground">{t("payroll.talon.batchHint")}</p>
               {batchMsg && <p className="mt-1 text-xs text-muted-foreground">{batchMsg}</p>}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select value={batchWeek} onChange={(e) => { setBatchWeek(e.target.value); setBatchMsg(""); }} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
                 {weeks.map((w) => (
                   <option key={w.key} value={w.key}>S{w.weekNo} · {w.start.format("DD MMM")}–{w.end.format("DD MMM YYYY")}</option>
@@ -328,6 +330,11 @@ export default function TalonTab({ messier = false }) {
               <Button size="sm" onClick={() => generateAll(batchWeek)} disabled={!batchWeek}>
                 <Printer className="mr-1.5 h-4 w-4" /> {t("payroll.talon.batchBtn")}
               </Button>
+              {isOwner && (
+                <Button size="sm" variant="outline" onClick={() => setEmailWeek(weeks.find((w) => w.key === batchWeek) || null)} disabled={!batchWeek}>
+                  <Mail className="mr-1.5 h-4 w-4" /> {t("stubEmail.open")}
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -396,6 +403,8 @@ export default function TalonTab({ messier = false }) {
           <p className="border-t px-4 py-3 text-xs text-muted-foreground">{t("payroll.talon.disclaimer")}</p>
         </CardContent>
       </Card>
+
+      {emailWeek && <StubEmailDialog week={emailWeek} employer={stubEmployer} onClose={() => setEmailWeek(null)} />}
 
       {stub && (
         <PayStubPrint
