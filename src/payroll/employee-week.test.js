@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeCcqBenefits } from "./ccq-benefits.js";
 import { computeEmployeeWeekTalon } from "./employee-week.js";
 import { buildClosing, payTotals } from "@/lib/payroll-closing";
 import { buildStubModel } from "@/lib/paystub";
@@ -160,14 +161,48 @@ describe("fixed weekly pay — printed stub", () => {
   });
 });
 
-describe("computeEmployeeWeekTalon safety equipment (V2.4.347)", () => {
-  it("is paid on the worked hours only, not on return time without social benefits", () => {
-    const withReturn = [{ id: "r1", user_id: "u1", job_date: "2026-10-13", depart: "07:00", arrivee: "07:00", fin: "15:00", km_total: 10, return_time_minutes: 75, status: "approved" }];
+describe("computeEmployeeWeekTalon safety equipment (V2.4.481)", () => {
+  const withReturn = [{ id: "r1", user_id: "u1", job_date: "2026-10-13", depart: "07:00", arrivee: "07:00", fin: "15:00", km_total: 10, return_time_minutes: 75, status: "approved" }];
+
+  it("is paid on every paid hour, return time without social benefits included (25.05 3))", () => {
     const talon = computeEmployeeWeekTalon({ profile, jobs: withReturn, weekDate: "2026-10-11" });
     expect(talon.hours.returnNbHours).toBeGreaterThan(0);
-    // 8 h of the day, of which 75 minutes of return: worked hours × 0,80 $, never (worked + return) × 0,80 $.
-    expect(talon.reimb.safety).toBe(Math.round(talon.hours.totalHours * 0.8 * 100) / 100);
-    expect(talon.reimb.safety).toBeLessThan(Math.round((talon.hours.totalHours + talon.hours.returnNbHours) * 0.8 * 100) / 100);
+    expect(talon.reimb.safety).toBe(Math.round((talon.hours.totalHours + talon.hours.returnNbHours) * 0.8 * 100) / 100);
+    const model = buildStubModel({ result: talon.result, ytd: {}, pay: talon.pay, reimb: talon.reimb, ccq: talon.ccqAmounts });
+    const line = model.gains.find((g) => g.label === "Équipement de sécurité");
+    expect(line.unit).toBe(talon.hours.totalHours + talon.hours.returnNbHours);
+    expect(line.taux).toBeCloseTo(0.8, 2);
+  });
+
+  it("does not change the taxes, the 13 % or any CCQ withholding", () => {
+    const { ccqAmounts, hours } = computeEmployeeWeekTalon({ profile, jobs: withReturn, weekDate: "2026-10-11" });
+    const worked = computeCcqBenefits({ hours: 40, hourlyWage: 50.79 });
+    const withReturnHours = computeCcqBenefits({ hours: 40, hourlyWage: 50.79, safetyEquipmentHours: 42 });
+    expect(withReturnHours).toEqual({ ...worked, safetyEquipment: 33.6 });
+    expect(ccqAmounts.safetyEquipment).toBeGreaterThan(hours.totalHours * 0.8);
+  });
+
+  it("takes the amount of the sector for that sector's return time", () => {
+    const part = { hours: 10, returnHours: 1, pensionPerHour: 4, employerPerHour: 8, taxablePerHour: 3, safetyPerHour: 0.65 };
+    const amounts = computeCcqBenefits({ hours: 40, hourlyWage: 50.79, safetyEquipmentHours: 43, sectorParts: [part] });
+    expect(amounts.safetyEquipment).toBe(32.75); // (30 + 2) × 0,80 + (10 + 1) × 0,65
+  });
+});
+
+describe("computeEmployeeWeekTalon FSS and FDRCMO base (V2.4.481)", () => {
+  it("is the wage + the 13 % + the MÉDIC taxable benefit (TP-1015.G 9.8), boni included", () => {
+    const employer = { annualPayrollEstimate: 3000000, fssCategory: "general", cnesstRate: 0.02 };
+    const { result, ccqAmounts } = computeEmployeeWeekTalon({ profile, jobs, weekDate: "2026-09-27", employer, bonus: 100 });
+    const base = result.gross.total + ccqAmounts.vacation + ccqAmounts.taxableBenefit;
+    expect(ccqAmounts.vacation).toBeGreaterThan(0);
+    expect(result.explanation.fss.base).toBeCloseTo(base, 2);
+    expect(result.explanation.workforceFund.base).toBeCloseTo(base, 2);
+    expect(result.employer.workforceFund).toBeCloseTo(base * 0.01, 2);
+  });
+
+  it("stays the wage alone on fixed pay outside the CCQ", () => {
+    const { result } = computeEmployeeWeekTalon({ profile, jobs: [], weekDate: "2026-09-27", taxProfile: { fixedWeeklyHours: 40, fixedPayStart: "2026-01-04" } });
+    expect(result.explanation.fss.base).toBe(result.gross.total);
   });
 });
 

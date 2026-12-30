@@ -233,7 +233,7 @@ Le rôle se change dans la fiche de l'employé, onglet **Accès**. Seul le propr
 Allez dans **Configuration › Paie › Conditions de paie**. C'est un seul grand tableau : une ligne par employé, une colonne par règle.
 
 - Cochez une case ou tapez un montant : **c'est enregistré tout de suite**.
-- Vous y réglez entre autres le taux par kilomètre, les primes de chef d'équipe, le remboursement du téléphone, l'entreposage,
+- Vous y réglez entre autres le taux par kilomètre, les primes (dont la prime à l'embauche), le remboursement du téléphone, l'entreposage,
   les reçus de stationnement et le compte de dépenses.
 - **Tous** et **Aucun**, au-dessus d'une colonne, changent **tous les employés affichés**. Vérifiez le filtre avant de cliquer.
 - **Voir l'explication** dit à quoi sert chaque colonne.

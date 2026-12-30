@@ -442,9 +442,9 @@ export function computeCcqBenefits({
   medicProvincialTaxRate = null,
   safetyEquipmentPerHour = CCQ_ELECTRICIAN_IC_C3.safetyEquipmentPerHour,
   // Hours the safety-equipment allowance is paid on. Defaults to `hours`, but the
-  // caller can pass more: the équipement de sécurité is a per-hour INDEMNITY (like KM),
-  // NOT a social benefit, so it is still paid on return-to-warehouse time that is
-  // otherwise carved out of the "avantages sociaux" (pension/MÉDIC/13%) base.
+  // callers pass more: the équipement de sécurité is a per-hour INDEMNITY (like KM),
+  // NOT a social benefit, due on « chaque heure où le salarié reçoit une rémunération » (25.05 3)),
+  // so it is also paid on the return time without social benefits (owner decision 2026-12-30).
   safetyEquipmentHours = null,
   // null = the sourced rate for `level` (compagnon and apprentis differ).
   employerSocialBenefitPerHour = null,
@@ -464,7 +464,8 @@ export function computeCcqBenefits({
   unionDuesOverride = null,
   // CCQ team-leader premium paid this period (dollars): added to the 13 % base.
   ccqPremiumPay = 0,
-  // Week worked in another CCQ sector (V2.4.422): [{ hours, pensionPerHour, employerPerHour, taxablePerHour, safetyPerHour }],
+  // Week worked in another CCQ sector (V2.4.422): [{ hours, returnHours, pensionPerHour, employerPerHour, taxablePerHour, safetyPerHour }],
+  // (returnHours: return time without benefits of that sector, for the safety equipment only)
   // the hourly amounts the CCQ publishes for that sector. Those hours take their sector's amounts; the rest of `hours` (the
   // IC part) keeps the formulas below. Empty = exactly the single-sector computation.
   sectorParts = [],
@@ -532,7 +533,9 @@ export function computeCcqBenefits({
   // Paid on `safetyEquipmentHours` when given (includes return time), else on `hours`.
   const safetyHours = safetyEquipmentHours == null ? h : Math.max(0, Number(safetyEquipmentHours) || 0);
   // Printed to the cent: 37,5 h × 0,65 = 24,375 → 24,38 (stub S17). Hours of another sector take its amount.
-  const safetyEquipment = round2(Math.max(0, safetyHours - partHours) * safetyEquipmentPerHour + partsSum("safetyPerHour"));
+  const partSafetyHours = safetyEquipmentHours == null ? partHours : partHours + parts.reduce((sum, p) => sum + (Number(p.returnHours) || 0), 0);
+  const partsSafety = parts.reduce((sum, p) => sum + (Number(p.hours) + (safetyEquipmentHours == null ? 0 : Number(p.returnHours) || 0)) * (Number(p.safetyPerHour) || 0), 0);
+  const safetyEquipment = round2(Math.max(0, safetyHours - partSafetyHours) * safetyEquipmentPerHour + partsSafety);
   // Employer avantages-sociaux contribution — imputed gain shown then reversed (a
   // display wash: not cash, not taxed). Used only for the gross-up presentation.
   const socialRate = employerSocialBenefitPerHour ?? employerSocialBenefitRateFor(level, date);
@@ -571,6 +574,10 @@ export function computeCcqBenefits({
       insurableRQAP: vacation,
       // RRQ pensionable DOES pick up the MÉDIC taxable benefit (it is pensionable).
       pensionable: vacation + taxableBenefit,
+      // Employer-only FSS and FDRCMO: vacation credits paid to a trust are subject to both (TP-1015.G 9.8, p. 83), and a
+      // taxable benefit is « salaire » (TP-1015.G 1.4, 6.2 and 8; FDRCMO payroll = box A of the RL-1, RLZ-1.S.G line 71).
+      fss: vacation + taxableBenefit,
+      workforceFund: vacation + taxableBenefit,
       taxableQuebec,
       // Federal source-deduction base EXCLUDES the MÉDIC taxable benefit (Québec taxes
       // it; the CRA does not withhold on it at source → T4A). So the federal base is

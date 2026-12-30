@@ -267,11 +267,11 @@ export function computeEmployeeWeekTalon({ profile, jobs, opening = {}, frequenc
   const icPublished = rateInfo.source === "snapshot" ? sectorBenefitsOn(profile, "IC", payWeekDate) : null;
   // Hours of another sector take the benefits the CCQ publishes for it (V2.4.422); unknown benefits = the IC ones (review reason).
   const sectorParts = split
-    ? split.sectors.filter((l) => l.sector !== "IC" && l.benefits).map((l) => ({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, ...l.benefits }))
+    ? split.sectors.filter((l) => l.sector !== "IC" && l.benefits).map((l) => ({ hours: l.regularHours + l.ot150Hours + l.ot200Hours, returnHours: l.returnNbHours, ...l.benefits }))
     : [];
   const ccqAmounts = computeCcqBenefits({
     hours: totalHours,
-    safetyEquipmentHours: totalHours, // worked hours only: return time without social benefits gets no safety equipment (owner decision 2026-11-28)
+    safetyEquipmentHours: totalHours + returnNbHours, // every paid hour, return time without social benefits included (25.05 3), owner decision 2026-12-30)
     hourlyWage: levyWage,
     overtime150Hours: ot150Hours, overtime200Hours: ot200Hours,
     employeePensionRate: pensionRate,

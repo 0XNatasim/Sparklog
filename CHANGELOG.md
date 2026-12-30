@@ -11,6 +11,12 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.481 — 2026-12-30
+
+**En clair.** Trois corrections de paie. **1. Coût de l'employeur :** le FSS (et le FDRCMO, s'il s'applique) se calcule maintenant sur le salaire, plus le 13 % versé à la CCQ, plus l'avantage imposable MÉDIC. Avant, seul le salaire comptait : le FSS affiché était trop bas. Rien ne change sur le net des employés. L'écran DAS recalcule aussi les mois passés : comparez le FSS avec ce qui a été remis à Revenu Québec et voyez avec votre comptable s'il manque quelque chose. **2. Équipement de sécurité :** le montant par heure est aussi payé sur le temps de retour sans avantages sociaux. Ça ajoute un petit montant non imposable aux talons. Une semaine déjà comptabilisée garde son talon. **3. Prime à l'embauche :** la prime hors CCQ ne s'appelle plus « chef d'équipe », ni sur les talons, ni dans les écrans. Son montant et son calcul ne changent pas.
+
+**Technique.** `computeCcqBenefits` ajoute `fss` et `workforceFund` (13 % + avantage imposable) à `baseAdjustments` ; `calculatePayroll` calcule le FDRCMO sur `bases.workforceFund` au lieu de `bases.total` (sources : TP-1015.G § 1.4, 6.2, 8, 9.8 ; RLZ-1.S.G ligne 71). Équipement de sécurité (convention IC 25.05 3)) : `safetyEquipmentHours = totalHours + returnNbHours` dans `employee-week.js` et `PayrollEngineTester.jsx`, `returnHours` par secteur (`sectorParts`), unité de la ligne dans `paystub.js` ; remplace la décision du 2026-11-28 (V2.4.347). Libellés : `i18n.js`, `paystub.js`, `calcul-talon.js`, `pay-rules-reference.js`, guides ; les colonnes `team_leader_premium*` gardent leur nom et la prime de chef d'équipe CCQ (22.03) reste à part. Tests : `employee-week.test.js`. Aucune migration, aucune fonction Edge à redéployer.
+
 ## V2.4.480 — 2026-12-28
 
 **En clair.** **Deux modes d'emploi.** `instruction.md` explique Sparklog à un propriétaire qui ne l'a jamais utilisé ;
