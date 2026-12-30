@@ -75,6 +75,7 @@ export function calculatePayroll(input) {
     add("rqap", baseAdjustments.insurableRQAP);
     add("fss", baseAdjustments.fss);
     add("labourStandards", baseAdjustments.labourStandards);
+    add("workforceFund", baseAdjustments.workforceFund);
   }
 
   // CNESST « salaire assurable » = the pensionable base (13 % and CCQ taxable benefit included), taken
@@ -126,7 +127,7 @@ export function calculatePayroll(input) {
   // ── Employer contributions ──
   const fss = calculateFss({ fssBaseThisPeriod: bases.fss, rules, employer });
   const labour = calculateLabourStandards({ eligibleThisPeriod: bases.labourStandards, ytd, rules });
-  const workforce = calculateWorkforceFund({ eligibleThisPeriod: bases.total, rules, employer });
+  const workforce = calculateWorkforceFund({ eligibleThisPeriod: bases.workforceFund, rules, employer });
   const cnesst = calculateCnesst({ assessableThisPeriod: cnesstBase, employer, rules, taxYear: payYear, frequency: payPeriod.frequency });
   if (cnesst.requiresReview) reviewReasons.push(employer?.cnesstRate == null ? "CNESST rate not provided." : cnesst.explanation.note);
 

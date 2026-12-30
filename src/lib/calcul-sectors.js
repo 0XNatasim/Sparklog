@@ -80,7 +80,7 @@ export function calculWeekEarnings(pay) {
   }
   const sectorParts = rows
     .filter((r) => r.sector !== "IC" && r.benefits)
-    .map((r) => ({ hours: r.regularHours + r.ot150Hours + r.ot200Hours, ...r.benefits }));
+    .map((r) => ({ hours: r.regularHours + r.ot150Hours + r.ot200Hours, returnHours: r.returnNbHours, ...r.benefits }));
   return {
     printed, regular: c2(regular), overtime: c2(overtime), returnNoBenefit: c2(returnNoBenefit),
     baseOnly: printedPayLines({ baseOnlyHours: n(pay?.baseOnlyHours), baseRate: base }).baseOnly, // base-rate-only hours stay at the IC rate

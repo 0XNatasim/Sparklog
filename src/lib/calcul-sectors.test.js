@@ -65,7 +65,7 @@ describe("avantages du secteur", () => {
   it("les heures d'un autre secteur portent les avantages publiés pour ce secteur", () => {
     const benefits = { pensionPerHour: 4.3, employerPerHour: 8.1, taxablePerHour: 3.174, safetyPerHour: 0.65 };
     const w = calculWeekEarnings({ baseRate: 50.79, sectors: [{ sector: "IC", regularHours: 32 }, { sector: "RES", rate: 47.85, regularHours: 8, ot150Hours: 1, benefits }] });
-    expect(w.sectorParts).toEqual([{ hours: 9, ...benefits }]);
+    expect(w.sectorParts).toEqual([{ hours: 9, returnHours: 0, ...benefits }]);
   });
 });
 

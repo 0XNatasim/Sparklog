@@ -30,6 +30,7 @@ export function computeGross(earnings = []) {
   const bases = {
     total: 0, cash: 0,
     federalTax: 0, quebecTax: 0, rrq: 0, ei: 0, rqap: 0, fss: 0, labourStandards: 0,
+    workforceFund: 0, // FDRCMO « masse salariale »: every earning, plus the CCQ adjustments
   };
   const unknownTypes = [];
 
@@ -45,6 +46,7 @@ export function computeGross(earnings = []) {
     if (line.type === "expenseReimbursement") continue;
 
     bases.total += cents;
+    bases.workforceFund += cents;
     if (line.type !== "taxableBenefit") bases.cash += cents; // non-cash isn't paid out
     for (const base of ["federalTax", "quebecTax", "rrq", "ei", "rqap", "fss", "labourStandards"]) {
       if (treatment[base]) bases[base] += cents;

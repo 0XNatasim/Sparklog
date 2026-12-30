@@ -23,15 +23,16 @@ Sources, filed in `sources/`:
 | 8 h/day, 40 h/week, Mon–Fri | CC 20.02 1), 2) | ✅ confirmed |
 | First OT hour of the **week** at 1.5×, then 2× | CC 21.02 a) | ✅ confirmed |
 | Meal 30 $ for an electrician | CC 20.07 3) c) i.: OT « consécutives à une journée de dix heures » | Messier rule since V2.4.110: 2 h 15 of overtime (1.5× or 2×) = ≥ 10 h 15 of work, return excluded (migration 0086); 2nd meal « après quatre autres heures » not coded |
-| Team-leader premium 8 % (4,06 $ = 8 % × 50,79) | CC 22.03 1); 22.01: OT majoration applies to 22.03 premiums | ✅ rate; per-employee option `team_leader_premium_overtime` (V2.4.102) pays it majorée on OT; off = regular hours only (Messier stubs) |
+| Team-leader premium 8 % (4,06 $ = 8 % × 50,79), CCQ premium field only | CC 22.03 1); 22.01: OT majoration applies to 22.03 premiums | ✅ rate; per-employee option `team_leader_premium_overtime` (V2.4.102) pays it majorée on OT; off = regular hours only (Messier stubs) |
 | 13 % indemnity (6 + 5,5 + 1,5), base includes OT | CC 19.05 1) | ✅ confirmed |
 | Wages 50,79 / 25,40 / 30,47 / 35,55 / 43,17 | CC annexe C, ACQ (1) | ✅ confirmed |
 | Pension 9 % compagnon / 4,5 % apprenti on wage + indemnity | CC 27.05 2) | ✅ (apprentice minimum 0,80 $/h not coded; never binding at current rates) |
 | Employer avantages sociaux 8,875 $/h compagnon, **7,955 $/h apprentis** | ACQ (8) | ✅ per level since V2.4.101 |
 | Taxable benefit 3,377 $/h | CCQ-AI, code 220, C3 | ✅ confirmed |
-| Safety equipment 0,80 $/h | CC 25.05 3), ACQ (13) | ✅ confirmed. **Worked hours only (engine 2.11.0 / V2.4.347, owner decision 2026-11-28)**: return time paid without social benefits gets no safety equipment (it used to be added to the hours) |
+| Safety equipment 0,80 $/h | CC 25.05 3), ACQ (13) | ✅ confirmed. **Every paid hour, return time without social benefits included (V2.4.481, owner decision 2026-12-30)**: 25.05 3) says « chaque heure où le salarié reçoit une rémunération ». Replaces the 2026-11-28 decision (worked hours only); a posted week keeps its stub |
 | Prélèvement CCQ 0,75 % employee, on wage + CCQ team-leader premium + 13 % | ACQ (10): employer **also** pays 0,75 % of « salaire brut »; owner decision 2026-10-13 for the premium | ✅ the old « 1,5 % » = both shares; the non-CCQ premium stays out |
 | CNT 0,06 %, max 103 000 $ (2027: 106 000 $), **never on CCQ (R-20) pay** | TP-1015.G §7; Loi sur les normes du travail art. 39.0.1 « rémunération assujettie » 1° (R-20 pay) and 7° (maximum); form LE-39.0.2 (2027-01) line 22 | ✅ rate and maximum; exclusion read in the law and the form, coded since V2.4.478 (before, the estimate counted it on CCQ pay). Still assessable: fixed pay outside the CCQ, office staff, the owner, and a boni (not settled whether it is paid under R-20: kept in the base, to confirm in [#713](https://github.com/0XNatasim/Sparklog/issues/713)) |
+| FSS and FDRCMO base = wage + 13 % + MÉDIC taxable benefit | TP-1015.G 9.8 (p. 83: vacation credits paid to a trust), 1.4 « salaire » (taxable benefits), 6.2, 8; RLZ-1.S.G line 71 (box A of the RL-1); ACQ grid FSS column | ✅ since V2.4.481 (before: the wage alone, employer cost too low). FDRCMO: only above 2 M$ of payroll, eligible training expenses not deducted |
 | CNESST insurable salary capped **per week**: 1 975,45 $ (2026), 2 032,99 $ (2027) = annual maximum ÷ 52,14 | CNESST « Base hebdomadaire » (construction, ≥ 40 % R-20 pay), `sources/cnesst-base-hebdomadaire.md`; ACQ note (16) | ✅ since V2.4.454: base = RRQ base (wages + OT + 13 % + CCQ taxable benefit, checked to the cent against the employer's CNESST report), each week capped, no annual carry-over; the rest is the « excédent » |
 | FDRCMO 1 % above 2 M$ payroll | TP-1015.G §8; Loi D-8.3 art. 3 (masse salariale of a **calendar year**), 11 (excess expenses carried forward), 12 (**CCQ training-fund contributions — 0,20 $/h, ACQ (12) — count as eligible training expenses** if the CCQ attests disbursements that year), 14–16; Sommaire 1 (RLZ-1.S) lines 71–75 and 79.1–79.5 | ✅ rate/threshold. **No proration for a first partial year**: guide RLZ-1.S.G (2025-10) §5.7 takes line 71 = the year's RL-1 box A total and never mentions a start of operations, a day count or a reduced threshold (same for the FSS total payroll, §5.5). Associated employers are combined for the FSS rate only. Exemption: CPMT training-quality certificate. Line 79.1: when the year first exceeds 2 M$, the previous year's eligible expenses carry over. The guide does not mention the CCQ training fund (D-8.3 art. 12 does). The engine does not deduct the training-expense credit (annual reconciliation on the Sommaire 1, not per pay) |
 | MÉDIC employee 0,68 $/h | CC 27.03 A) 2) schedules 0,86 $ from 2026-04-26, but annexe R lets the parties reduce it; CCQ notice « Conventions collectives : du nouveau pour le rapport mensuel de mai 2026 » (2026-04-20): CASIC decision keeps 0,68 $ salarié / 2,93 $ patronal **until 2027-04-24** | ✅ dated since V2.4.130 (`MEDIC_RATES` / `medicRatesOn` in `src/payroll/ccq-benefits.js`): 0,68 $ / 2,93 $ until 2027-04-24, then **1,06 $ / 3,31 $ from the pay week of 2027-04-25** (convention; CCQ date — FIPOE writes April 30). The insurance premium tax applies to both parts: **9 % until 2026-12-26, 9,975 % from the pay week of 2026-12-27** (CCQ rate service, « Taxe sur assurance », read 2026-12-27; owner decision of that day, V2.4.472; the CCQ notice to employers of 2026-10-28 said « à compter du 1er janvier 2027 »; `MEDIC_TAX_RATES` / `medicTaxRateOn`). Only the employee part is withheld; the employer part is already inside ACQ (8). Confirm with the CCQ before 2027-04-25 that the CASIC freeze is not extended |
@@ -186,8 +187,9 @@ Sources, filed in `sources/`:
 - All employees, for now: **trade 220, sector C (commercial)**.
 
 ## TEAM_LEADER_PREMIUM — premium application (owner decisions 2026-10-13)
-Two separate per-employee premiums ($/h, Règles de temps › Chef d'équipe):
-- **Non-CCQ premium** (`team_leader_premium`, e.g. 4,06 $/h on stub REF-A): paid on
+Two separate per-employee premiums ($/h, Configuration › Conditions de paie):
+- **Hiring premium, « prime à l'embauche »** (`team_leader_premium`, e.g. 4,06 $/h on stub REF-A): given at hiring,
+  **not** tied to a team-leader role (owner decision 2026-12-30; the column keeps its old name). Non-CCQ: paid on
   regular hours at the flat rate (« Régulier à taux horaire »); **outside** the 13 % indemnity
   and the CCQ prélèvement, as Messier's stubs print it.
 - **CCQ team-leader premium** (`team_leader_premium_ccq`, convention 22.03, V2.4.103): paid
@@ -283,7 +285,8 @@ Source: *Convention collective du secteur résidentiel 2025-2029* (CCQ PD5147, a
 - Supper: the sector of the day's **last** sheet decides (`isResidentialDay`, `reconcile_overtime_meal`). Marking the sector
   creates, re-prices or removes the claim; a reviewed claim is never changed. Every other day keeps the 30 $ rule.
 - Team-leader premium: replaces the employee's $/h premium on residential hours, never majorée; in the 13 % and the prélèvement only
-  when the employee's own premium is the CCQ one (`residentialPremium`).
+  when the employee's own premium is the CCQ one (`residentialPremium`). Open point: the code also replaces the hiring premium, which is
+  not a team-leader premium (no residential sheet exists yet).
 - Union dues of any split week (`unionDuesWageOf`): on the IC / industriel rate for FTQ-FIPOE and local 568, on the week's first
   hour for CSD and CSN compagnons, fixed amounts for SQC (CCQ page « Cotisations syndicales », read 2026-12-27). Before V2.4.465 they used the
   week's average rate.
