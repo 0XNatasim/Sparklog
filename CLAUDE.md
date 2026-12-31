@@ -187,7 +187,7 @@ d'essai `requires_review` (`RULE_VERSION.status = "draft"`, `src/payroll/rules/`
   copiée du « Cumulatif des employés » Dynacom jusqu'à la semaine 42 (Drive du propriétaire, contient les NAS : jamais
   copié ici). `planPayrollWeek` part de cette ligne ; trigger `protect_dynacom_cumulative` (0099) la protège ;
   `isDynacomOnlyWeek` / `isClosedBeforeSparklog` (`src/lib/payroll-opening.js`) ; colonne Cumulatif en semaine 42
-  (`dynacom-cumulative-talon.js`). « Heures » gonflées pour 4 employés avec une prime à l'embauche (lignes de prime) : seulement la ligne
+  (`dynacom-cumulative-talon.js`). « Heures » gonflées pour 4 employés avec une prime négociée à l'embauche (lignes de prime) : seulement la ligne
   Heures des talons et le RE (corriger en important leur talon de la semaine 42). Si Dynacom met à jour les cumuls,
   remplacer les lignes du 10-10 depuis le nouveau PDF. 5 anciens employés : `ancien.<nom>@messier-connexion.invalid`.
 
@@ -198,7 +198,7 @@ Déjà tranché et codé (référence ; détail et historique dans `docs/rules/c
 - **Méthode « Messier »** (défaut de Talons / DAS / Paie de la semaine / Coûts) : le retour sans avantages devient du
   régulier CCQ jusqu'au même plafond de semaine, jamais samedi / dimanche / férié (`src/lib/messier-method.test.js`).
   Écart de 1,44 $ encore à expliquer sur le talon de la semaine 42 qui l'a révélée. Pas utilisée par les fonctions Edge.
-- **Prime à l'embauche** (`team_leader_premium`, hors CCQ) : sans lien avec un chef d'équipe (décision du 2026-12-30), à ne pas confondre avec la prime
+- **Prime négociée à l'embauche** (`team_leader_premium`, hors CCQ) : sans lien avec un chef d'équipe (décision du 2026-12-30), à ne pas confondre avec la prime
   de chef d'équipe CCQ (`team_leader_premium_ccq`, 22.03). En temps sup. : option `team_leader_premium_overtime` (décochée = heures normales seulement).
 - **Équipement de sécurité** : sur chaque heure payée, retour sans avantages compris (V2.4.481). **FSS et FDRCMO** : salaire + 13 % + avantage imposable.
 - **Souper** : dû dès 615 min de travail sans le retour (`isMealEligible`, `reconcile_overtime_meal`) ; le 2e repas

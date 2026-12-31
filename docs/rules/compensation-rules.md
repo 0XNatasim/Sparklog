@@ -188,7 +188,7 @@ Sources, filed in `sources/`:
 
 ## TEAM_LEADER_PREMIUM — premium application (owner decisions 2026-10-13)
 Two separate per-employee premiums ($/h, Configuration › Conditions de paie):
-- **Hiring premium, « prime à l'embauche »** (`team_leader_premium`, e.g. 4,06 $/h on stub REF-A): given at hiring,
+- **Negotiated hiring premium, « prime négociée à l'embauche »** (`team_leader_premium`, e.g. 4,06 $/h on stub REF-A): negotiated at hiring,
   **not** tied to a team-leader role (owner decision 2026-12-30; the column keeps its old name). Non-CCQ: paid on
   regular hours at the flat rate (« Régulier à taux horaire »); **outside** the 13 % indemnity
   and the CCQ prélèvement, as Messier's stubs print it.
@@ -285,7 +285,7 @@ Source: *Convention collective du secteur résidentiel 2025-2029* (CCQ PD5147, a
 - Supper: the sector of the day's **last** sheet decides (`isResidentialDay`, `reconcile_overtime_meal`). Marking the sector
   creates, re-prices or removes the claim; a reviewed claim is never changed. Every other day keeps the 30 $ rule.
 - Team-leader premium: replaces the employee's $/h premium on residential hours, never majorée; in the 13 % and the prélèvement only
-  when the employee's own premium is the CCQ one (`residentialPremium`). Open point: the code also replaces the hiring premium, which is
+  when the employee's own premium is the CCQ one (`residentialPremium`). Open point: the code also replaces the negotiated hiring premium, which is
   not a team-leader premium (no residential sheet exists yet).
 - Union dues of any split week (`unionDuesWageOf`): on the IC / industriel rate for FTQ-FIPOE and local 568, on the week's first
   hour for CSD and CSN compagnons, fixed amounts for SQC (CCQ page « Cotisations syndicales », read 2026-12-27). Before V2.4.465 they used the

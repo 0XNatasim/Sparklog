@@ -101,7 +101,7 @@ describe("prime de chef d'équipe : 5 % (léger) ou 7 % (lourd) du taux, sur cha
   it("le talon imprimé, Calcul et le cumul montrent la même prime", () => {
     const t = talon(jobs(), LEADER);
     const model = buildStubModel({ result: t.result, pay: t.pay, reimb: t.reimb, ccq: t.ccqAmounts });
-    expect(model.gains.find((g) => g.label === "Prime à l'embauche")).toMatchObject({ unit: 32, taux: 4.06 });
+    expect(model.gains.find((g) => g.label === "Prime négociée à l'embauche")).toMatchObject({ unit: 32, taux: 4.06 });
     expect(model.gains.find((g) => g.label === "Prime chef d'équipe — résidentiel léger")).toMatchObject({ unit: 11, taux: 2.39, montant: 26.29 });
     const closing = buildClosing({ opening: {}, result: t.result, ccq: t.ccqAmounts, reimb: t.reimb, pay: t.pay });
     expect(closing.vacationPay).toBe(6.25); // 4 % : 129,92 → 5,20 et 26,29 → 1,05

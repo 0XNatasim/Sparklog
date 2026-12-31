@@ -470,7 +470,7 @@ Hours classification is in production. The **dollar amounts** stay an estimate u
 3. **Employee forms are recorded** — each employee's TD1 and TP-1015.3 (personal credits),
    union and local, apprenticeship period.
 4. **3–5 real pay stubs reproduce to the cent** in WebRAS and PDOC (apprentice, overtime,
-   supper/parking, hiring premium).
+   supper/parking, negotiated hiring premium).
 5. **A named payroll/CCQ specialist signs off**, then `RULE_VERSION.status` becomes
    `validated`.
 
