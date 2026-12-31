@@ -49,6 +49,8 @@ async function selectInChunks(ids, query) {
   return { data };
 }
 const money = (value) => `${(Number(value) || 0).toLocaleString("fr-CA", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} $`;
+// A week is shown by its dates (Sunday → Saturday), never by its CCQ number (V2.4.482).
+const weekDates = (week) => ({ from: dayjs(week.start).format("D MMM"), to: dayjs(week.end).format("D MMM") });
 const hm = (minutes) => formatHM((Number(minutes) || 0) / 60);
 
 // Compact list (one line per employee-week) or detailed cards: kept in this browser, compact by default.
@@ -294,8 +296,7 @@ export default function TodoInbox() {
   function approveEmployeeWeek(emp, week) {
     const hits = anomaliesForJobs(unseenAnomalies(state.anomalies, seenAnomalies), week.jobIds);
     const base = t("todo.confirm.approveWeek", {
-      name: emp.name, week: week.number,
-      from: dayjs(week.start).format("D MMM"), to: dayjs(week.end).format("D MMM"),
+      name: emp.name, ...weekDates(week),
       days: week.days.length, count: week.jobIds.length,
     });
     const question = hits.length
@@ -586,7 +587,7 @@ export default function TodoInbox() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
           <label className="-m-1 flex h-11 w-8 items-center justify-center sm:h-9">
             <input type="checkbox" checked={picked.has(week.key)} onChange={() => togglePicked(week.key)} disabled={Boolean(busy)}
-              aria-label={t("todo.pickWeek", { name: emp.name, week: week.number })} className="h-4 w-4 accent-primary" />
+              aria-label={t("todo.pickWeek", { name: emp.name, ...weekDates(week) })} className="h-4 w-4 accent-primary" />
           </label>
           <button type="button" onClick={() => toggleWeek(week.key)} aria-expanded={isOpen}
             className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9">
@@ -594,7 +595,7 @@ export default function TodoInbox() {
               {isOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
               <span className="truncate">{emp.name}</span>
             </span>
-            <span className="text-xs text-muted-foreground">{t("todo.weekLine", { week: week.number, days: sum.days })}</span>
+            <span className="text-xs text-muted-foreground">{t("todo.weekLine", { ...weekDates(week), days: sum.days })}</span>
             <span className="font-mono text-sm">{hm(sum.minutes)}</span>
             <span className="text-xs text-muted-foreground">{Math.round(sum.km)} km</span>
             {sum.alerts > 0 && (
@@ -605,7 +606,7 @@ export default function TodoInbox() {
             {sum.claims > 0 && <span className="rounded-full bg-info/15 px-2 py-0.5 text-xs font-semibold text-info">{t("todo.weekClaims", { count: sum.claims })}</span>}
           </button>
           <Button type="button" size="sm" variant="outline" className="ml-auto" disabled={Boolean(busy)} onClick={() => approveEmployeeWeek(emp, week)}
-            aria-label={`${t("todo.approveWeek", { week: week.number, days: sum.days })} · ${emp.name}`}>
+            aria-label={`${t("todo.approveWeek", { ...weekDates(week), days: sum.days })} · ${emp.name}`}>
             {busy === `week:${week.key}` ? t("common.working") : t("todo.approveShort")}
           </Button>
         </div>
@@ -731,12 +732,12 @@ export default function TodoInbox() {
                   {emp.weeks.map((week) => (
                     <div key={week.key} className="flex items-center gap-1.5">
                       <input type="checkbox" checked={picked.has(week.key)} onChange={() => togglePicked(week.key)} disabled={Boolean(busy)}
-                        aria-label={t("todo.pickWeek", { name: emp.name, week: week.number })} className="h-4 w-4 accent-primary" />
+                        aria-label={t("todo.pickWeek", { name: emp.name, ...weekDates(week) })} className="h-4 w-4 accent-primary" />
                       <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => approveEmployeeWeek(emp, week)}
                         title={week.anomalyDays ? t("todo.approveWeekAnomalyHint", { count: week.anomalyDays }) : undefined}>
                         {busy === `week:${week.key}`
                           ? t("common.working")
-                          : t("todo.approveWeek", { week: week.number, days: week.days.length })}
+                          : t("todo.approveWeek", { ...weekDates(week), days: week.days.length })}
                         {week.anomalyDays > 0 && <span className="ml-1 text-warning">⚠</span>}
                       </Button>
                     </div>
@@ -795,7 +796,7 @@ export default function TodoInbox() {
           </CardContent></Card>
           {lastWeekMissing.length > 0 && (
             <Card><CardContent className="space-y-2 p-4">
-              <h3 className="text-sm font-semibold">{t("todo.lastWeekTitle", { week: state.lastWeek.number, count: lastWeekMissing.length })}</h3>
+              <h3 className="text-sm font-semibold">{t("todo.lastWeekTitle", { ...weekDates(state.lastWeek), count: lastWeekMissing.length })}</h3>
               <div className="text-xs text-muted-foreground">{t("todo.lastWeekHint")}</div>
               {lastWeekMissing.map((row) => (
                 <div key={row.key} className="space-y-1.5 border-t pt-2">

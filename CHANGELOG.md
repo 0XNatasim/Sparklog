@@ -11,6 +11,12 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.482 — 2026-12-30
+
+**En clair.** Dans « À traiter », chaque semaine s'affiche par ses dates (« Du 13 déc. au 19 déc. ») au lieu de son numéro (« Sem. 52 »). Même chose pour les boutons d'approbation de la vue détaillée, la question de confirmation et la carte « Pas soumis · semaine précédente ». Les écrans de paie gardent le numéro de semaine CCQ.
+
+**Technique.** `weekDates()` dans `TodoInbox.jsx` ; textes `todo.weekLine`, `todo.approveWeek`, `todo.pickWeek`, `todo.lastWeekTitle`, `todo.confirm.approveWeek` (`i18n.js`, fr et en). Aucune migration, aucune fonction Edge à redéployer.
+
 ## V2.4.481 — 2026-12-30
 
 **En clair.** Trois corrections de paie. **1. Coût de l'employeur :** le FSS (et le FDRCMO, s'il s'applique) se calcule maintenant sur le salaire, plus le 13 % versé à la CCQ, plus l'avantage imposable MÉDIC. Avant, seul le salaire comptait : le FSS affiché était trop bas. Rien ne change sur le net des employés. L'écran DAS recalcule aussi les mois passés : comparez le FSS avec ce qui a été remis à Revenu Québec et voyez avec votre comptable s'il manque quelque chose. **2. Équipement de sécurité :** le montant par heure est aussi payé sur le temps de retour sans avantages sociaux. Ça ajoute un petit montant non imposable aux talons. Une semaine déjà comptabilisée garde son talon. **3. Prime à l'embauche :** la prime hors CCQ ne s'appelle plus « chef d'équipe », ni sur les talons, ni dans les écrans. Son montant et son calcul ne changent pas.
