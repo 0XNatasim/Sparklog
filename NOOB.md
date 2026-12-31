@@ -96,7 +96,7 @@ semaine 42) :
   retient aucun RRQ. À cocher aussi pour tout autre employé qui a cessé de cotiser (garder la preuve au dossier).
 - Si Dynacom met à jour les cumuls (par exemple le RRQ d'avant avril, comme pour un employé cette semaine),
   me redonner le nouveau « Cumulatif des employés » : je remplace les lignes du 10 octobre.
-- Heures cumulées : pour 4 employés avec une prime à l'embauche, Dynacom compte aussi les lignes de prime comme des heures. Ça ne
+- Heures cumulées : pour 4 employés avec une prime négociée à l'embauche, Dynacom compte aussi les lignes de prime comme des heures. Ça ne
   touche que la ligne « Heures » des talons et le relevé d'emploi, pas les montants. Pour les corriger, importer
   leur talon de la semaine 42 (l'import corrige les heures).
 - **Comptabiliser chaque semaine** dans Paie de la semaine, sinon le cumul ne suit pas.
@@ -107,7 +107,7 @@ semaine 42) :
   - un apprenti ;
   - une semaine avec du temps sup. ;
   - une semaine avec un souper ou du stationnement ;
-  - une semaine avec la prime à l'embauche.
+  - une semaine avec la prime négociée à l'embauche.
 - [ ] Refaire chaque paie dans l'app et comparer **au cent près** avec les calculateurs officiels gratuits :
   **WebRAS** (Revenu Québec) et **PDOC** (Agence du revenu du Canada).
 - Déjà dans ton Drive : tes talons des semaines 34 à 42 et le relevé du 3e trimestre de tous les employés

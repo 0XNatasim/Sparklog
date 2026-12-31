@@ -11,6 +11,12 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.483 — 2026-12-31
+
+**En clair.** La « Prime à l'embauche » s'appelle maintenant « **Prime négociée à l'embauche** » partout : fiche employé, conditions de paie, talons, coûts et règles de paie. C'est un supplément de salaire négocié à l'embauche, distinct des primes CCQ de chef d'équipe et de chef de groupe. Le montant et le calcul ne changent pas.
+
+**Technique.** Libellés seulement : `i18n.js` (fr et en), `paystub.js`, `calcul-talon.js`, `pay-rules-reference.js`, documentation. La colonne garde son nom, `team_leader_premium`. Aucune migration, aucune fonction Edge à redéployer.
+
 ## V2.4.482 — 2026-12-30
 
 **En clair.** Dans « À traiter », chaque semaine s'affiche par ses dates (« Du 13 déc. au 19 déc. ») au lieu de son numéro (« Sem. 52 »). Même chose pour les boutons d'approbation de la vue détaillée, la question de confirmation et la carte « Pas soumis · semaine précédente ». Les écrans de paie gardent le numéro de semaine CCQ.
