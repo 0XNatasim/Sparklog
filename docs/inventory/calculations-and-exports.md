@@ -20,7 +20,7 @@ The closest thing to a single source of truth today. Pure functions, unit-tested
 | `minutesBetween(depart, fin)` | Worked minutes for one interval; wraps past midnight (adds 24h if negative) | — |
 | `calculatePayrollEntries(jobs)` | Per-job split into regular / OT@1.5 / OT@2, accumulated per calendar day, jobs sorted chronologically | **480 min/day** regular cap; first **60 min** of daily OT at 1.5×, remainder at 2× |
 | `calculateDailyTotals(jobs)` | Per-day roll-up (paid, regular, return, ot50, ot100 minutes) | via `calculatePayrollEntries` |
-| `isMealEligible({jobDate, dailyWorkMinutes})` | Whether a supper claim is allowed | weekday + **≥615** daily worked minutes |
+| `isMealEligible({jobDate, dailyWorkMinutes})` | Whether a supper claim is allowed | any day (weekend since engine 2.15.0) + **≥615** daily worked minutes |
 | `roundHours(minutes)` | Minutes → rounded hours | rounding rule lives here |
 | `getKilometreBreakdown(job)` | Splits km into client vs return | handles legacy `km_aller` |
 
@@ -105,7 +105,7 @@ citation pending). Status against code:
 - 480 min/day regular cap — matches the rule. ✅
 - OT 1.5×/2× split — **fixed 2026-09-04**: code now applies the 1.5× hour *per week*
   (`payroll-calculations.js`), matching the rule, with golden-fixture tests. ✅
-- 615 min weekday supper eligibility — matches the rule. ✅
+- 615 min supper eligibility — matches the rule. ✅
 - Trade `220`, sector `C` (`ccq-export.js`, `ccq-rates.js`) — matches. ✅
 - Team-leader premium added into hourly rate, all hours (`CostingDashboard.jsx`,
   migration 0003) — matches. ✅

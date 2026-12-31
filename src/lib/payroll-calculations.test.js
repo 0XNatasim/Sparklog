@@ -241,10 +241,16 @@ describe("Saturday, Sunday and statutory holidays", () => {
   });
 });
 
-describe("isMealEligible (supper: 10 h 15 of work without return = 2 h 15 of overtime, weekday only)", () => {
+describe("isMealEligible (supper: 10 h 15 of work without return = 2 h 15 of overtime, any day)", () => {
   it("614 min of work → not eligible", () => expect(isMealEligible({ jobDate: "2026-06-01", dailyWorkMinutes: 614 })).toBe(false));
   it("615 min (10 h 15) → eligible", () => expect(isMealEligible({ jobDate: "2026-06-01", dailyWorkMinutes: 615 })).toBe(true));
-  it("never eligible on a Saturday", () => expect(isMealEligible({ jobDate: "2026-06-06", dailyWorkMinutes: 700 })).toBe(false));
+  it("same threshold on a Saturday and a Sunday", () => {
+    for (const jobDate of ["2026-06-06", "2026-06-07"]) {
+      expect(isMealEligible({ jobDate, dailyWorkMinutes: 614 })).toBe(false);
+      expect(isMealEligible({ jobDate, dailyWorkMinutes: 615 })).toBe(true);
+      expect(isMealEligible({ jobDate, dailyWorkMinutes: 900, dailyRegularMinutes: 600 })).toBe(false);
+    }
+  });
 });
 
 describe("calculateCongesIndemnity (CCQ 13% = 6% vacation + 5.5% holidays + 1.5% sick)", () => {

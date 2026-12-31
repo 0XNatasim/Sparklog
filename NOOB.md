@@ -11,6 +11,8 @@
 
 Vérifié dans la base le 2026-12-18 : toutes les migrations jusqu'à la 0187 sont appliquées (les anciens « Migration 01xx à appliquer » sont retirés).
 
+- [ ] **Repas la fin de semaine (V2.4.484)** : appliquer la migration 0198 dans Supabase (SQL Editor) **avant** de fusionner. Sans elle,
+  la base peut retirer un repas du samedi ou du dimanche quand la fiche est modifiée.
 - [ ] **Heures correctes (V2.4.476)** : appliquer la migration 0196 dans Supabase (SQL Editor) **avant** de fusionner. Sans elle, les alertes
   de « À traiter » ne chargent plus.
 - [ ] **Résidentiel (V2.4.467)** : appliquer la migration 0194 dans Supabase (SQL Editor). Sans elle, « Résid. lourd » ne

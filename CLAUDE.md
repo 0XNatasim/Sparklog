@@ -201,7 +201,7 @@ Déjà tranché et codé (référence ; détail et historique dans `docs/rules/c
 - **Prime à l'embauche** (`team_leader_premium`, hors CCQ) : sans lien avec un chef d'équipe (décision du 2026-12-30), à ne pas confondre avec la prime
   de chef d'équipe CCQ (`team_leader_premium_ccq`, 22.03). En temps sup. : option `team_leader_premium_overtime` (décochée = heures normales seulement).
 - **Équipement de sécurité** : sur chaque heure payée, retour sans avantages compris (V2.4.481). **FSS et FDRCMO** : salaire + 13 % + avantage imposable.
-- **Souper** : dû dès 615 min de travail sans le retour (`isMealEligible`, `reconcile_overtime_meal`) ; le 2e repas
+- **Souper** : 30 $ dès 615 min de travail sans le retour, tous les jours, fin de semaine comprise depuis le moteur 2.15.0 (`isMealEligible`, `reconcile_overtime_meal`) ; le 2e repas
   (20.07, « quatre autres heures ») n'est pas codé.
 - **Premier trajet non payé** (option par employé) : payé quand la 1re fiche de la journée fait **65 km ou plus** (65 compte), depuis le
   2026-10-11 (moteur 2.7.0, 0125).
