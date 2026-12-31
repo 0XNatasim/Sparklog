@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { dayFirstTripUnpaidMinutes, isMealEligible, MEAL_AFTER_DAILY_WORK_MINUTES } from "./payroll-calculations";
+import { dayFirstTripUnpaidMinutes, MEAL_AFTER_DAILY_WORK_MINUTES } from "./payroll-calculations";
 import { mealDayBreakdown, mealDecision } from "./meal-eligibility";
 
 // Current body of reconcile_overtime_meal (0086); its re-check trigger is still the 0077 one.
@@ -46,9 +46,21 @@ describe("supper: 2 h 15 of overtime (1.5× or 2×) = 10 h 15 of work, return ex
     expect(dayFirstTripUnpaidMinutes(day)).toBe(30);
   });
 
-  it("never applies on a weekend", () => {
-    expect(isMealEligible({ jobDate: "2026-10-10", dailyWorkMinutes: 900 })).toBe(false);
-    expect(isMealEligible({ jobDate: "2026-10-11", dailyWorkMinutes: 900 })).toBe(false);
+  it("applies on a weekend too, return time still not counted", () => {
+    const saturday = (fin, back) => mealDecision([{ ...job("a", "06:00", fin, { return_time_minutes: back }), job_date: "2027-01-09" }], "2027-01-09", {});
+    expect(saturday("16:15", 0).eligible).toBe(true);
+    expect(saturday("16:15", 30)).toEqual({ dailyWorkMinutes: 585, eligible: false });
+  });
+});
+
+describe("migration 0198 database contract", () => {
+  const weekend = readFileSync(new URL("../../supabase/migrations/20261231220000_0198_weekend_supper.sql", import.meta.url), "utf8");
+  const body = weekend.slice(weekend.indexOf("create or replace function"), weekend.indexOf("revoke all"));
+  it("no longer looks at the day of the week and keeps the other conditions", () => {
+    expect(body).not.toMatch(/extract\(dow/);
+    expect(body).toMatch(/daily_work_minutes >= 615;/);
+    expect(body).toMatch(/daily_work_minutes > 600;/);
+    expect(body).toContain("p.ten_hour_days");
   });
 });
 

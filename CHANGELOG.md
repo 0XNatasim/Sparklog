@@ -11,6 +11,12 @@ La date est celle du commit fusionné dans `main` quand Git la connaît. Les poi
 [issues GitHub](https://github.com/0XNatasim/Sparklog/issues), pas ce fichier. Règle (Loi 25) : jamais un nom, des
 initiales, des heures ou une paie d'une personne identifiable.
 
+## V2.4.484 — 2026-12-31
+
+**En clair.** Le repas de 30 $ est maintenant ajouté aussi le **samedi et le dimanche**, avec la même règle qu'en semaine : à partir de 10 h 15 de travail (sans le temps de retour), une fois par jour. Les jours fériés en semaine suivaient déjà cette règle. Rien ne change pour l'employé en « 4 jours de 10 h » (aucun repas) ni pour le résidentiel (17 $ sur reçu). Les talons déjà comptabilisés ne changent pas. À faire : appliquer la migration 0198 avant de publier. Le montant des samedis, dimanches et fériés (17 $ ou 30 $) reste à confirmer par le spécialiste.
+
+**Technique.** Moteur 2.15.0 : `isMealEligible` ne regarde plus le jour de la semaine. Jumeau SQL `reconcile_overtime_meal` (migration 0198, corps de la 0194 sans le test `dow`) et `payroll_rules` SUPPER v4. Fiche des règles et documentation à jour. Tests : `meal-on-paid-time.test.js`, `payroll-calculations.test.js`. Aucune fonction Edge ne calcule le repas : pas de redéploiement nécessaire.
+
 ## V2.4.482 — 2026-12-30
 
 **En clair.** Dans « À traiter », chaque semaine s'affiche par ses dates (« Du 13 déc. au 19 déc. ») au lieu de son numéro (« Sem. 52 »). Même chose pour les boutons d'approbation de la vue détaillée, la question de confirmation et la carte « Pas soumis · semaine précédente ». Les écrans de paie gardent le numéro de semaine CCQ.

@@ -75,7 +75,7 @@
  * }>} DayRounding
  */
 
-export const ENGINE_VERSION = "2.14.0";
+export const ENGINE_VERSION = "2.15.0";
 
 /**
  * @param {string | null | undefined} depart
@@ -824,11 +824,11 @@ export function dailyTotalsFromEntries(entries) {
   return days;
 }
 
-// Supper (30 $), owner decision 2026-10-13 (revised the same day): due on a weekday once
+// Supper (30 $), owner decision 2026-10-13 (revised the same day): due once
 // the day has 2 h 15 of overtime (at 1.5× or 2×, both count), i.e. at least 10 h 15 of paid
 // WORK. Return-to-warehouse time never counts (it is never overtime). `dailyWorkMinutes` is
 // the day's paid work WITHOUT return (see dayWorkMinutesWithoutReturn); the database twin is
-// reconcile_overtime_meal (migration 0086).
+// reconcile_overtime_meal (migration 0198). Saturdays and Sundays follow the same rule (owner decision 2026-12-31, engine 2.15.0).
 export const MEAL_OVERTIME_MINUTES = 135;
 export const MEAL_AFTER_DAILY_WORK_MINUTES = 480 + MEAL_OVERTIME_MINUTES;
 // « 4 jours de 10 h » (regular day above 8 h, engine 2.10.0, owner decision 2026-11-13): no supper at all.
@@ -841,7 +841,7 @@ export function isMealEligible({ jobDate, dailyWorkMinutes, dailyRegularMinutes 
   const weekday = dayOfWeek(jobDate);
   if (residential) return weekday !== null && (Number(dailyWorkMinutes) || 0) > RESIDENTIAL_MEAL_OVER_MINUTES;
   if (dailyRegularMinutes > DAILY_REGULAR_MINUTES) return false;
-  return weekday !== null && weekday !== 0 && weekday !== 6 && (Number(dailyWorkMinutes) || 0) >= dailyRegularMinutes + MEAL_OVERTIME_MINUTES;
+  return weekday !== null && (Number(dailyWorkMinutes) || 0) >= dailyRegularMinutes + MEAL_OVERTIME_MINUTES;
 }
 
 // The day's paid work without return time: each job's Départ→Fin span minus its return

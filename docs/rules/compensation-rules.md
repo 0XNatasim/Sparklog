@@ -132,7 +132,7 @@ Sources, filed in `sources/`:
   (ADR 0001) is still to be given before the rule set is `validated`.
 
 ## SUPPER — meal eligibility
-- Eligible on a weekday once the day has **2 h 15 of overtime — at 1.5× or 2×, both are work
+- Eligible on any day (Saturday, Sunday and holidays included) once the day has **2 h 15 of overtime — at 1.5× or 2×, both are work
   time** — i.e. **at least 10 h 15 (615 min) of paid work**. **Return-to-warehouse time never
   counts.** Owner decision 2026-10-13 (revised the same day; `payroll_rules` SUPPER v3,
   migration 0086), **applied from CCQ week 41 — 2026-09-27** (migration 0087: pending claims
@@ -142,7 +142,9 @@ Sources, filed in `sources/`:
   included, replaced the same day (empty range kept for the record).
 - Twins: `isMealEligible` / `dayWorkMinutesWithoutReturn` (engine, used through
   `src/lib/meal-eligibility.js`) and `reconcile_overtime_meal` (same 615-minute test).
-- Weekdays only; no weekend work.
+- Weekends: same rule and same 30 $ since engine 2.15.0 (owner decision 2026-12-31, `payroll_rules` SUPPER v4, migration 0198);
+  weekdays only before. Convention 20.07 3) b) gives a meal on Saturdays, Sundays and holidays after **more than 10 consecutive
+  hours**; the amount on those days (17 $ or 30 $) is **not specialist-confirmed**.
 
 ## HOLIDAY — statutory holidays & construction vacation
 - Employees **never work** statutory holidays or the construction vacation weeks
