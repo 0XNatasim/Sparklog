@@ -13,7 +13,7 @@ initiales, des heures ou une paie d'une personne identifiable.
 
 ## V2.4.482 — 2026-12-30
 
-**En clair.** Dans « À traiter », chaque semaine s'affiche par ses dates (« Du 20 déc. au 26 déc. ») au lieu de son numéro (« Sem. 52 »). Même chose pour les boutons d'approbation de la vue détaillée, la question de confirmation et la carte « Pas soumis · semaine précédente ». Les écrans de paie gardent le numéro de semaine CCQ.
+**En clair.** Dans « À traiter », chaque semaine s'affiche par ses dates (« Du 13 déc. au 19 déc. ») au lieu de son numéro (« Sem. 52 »). Même chose pour les boutons d'approbation de la vue détaillée, la question de confirmation et la carte « Pas soumis · semaine précédente ». Les écrans de paie gardent le numéro de semaine CCQ.
 
 **Technique.** `weekDates()` dans `TodoInbox.jsx` ; textes `todo.weekLine`, `todo.approveWeek`, `todo.pickWeek`, `todo.lastWeekTitle`, `todo.confirm.approveWeek` (`i18n.js`, fr et en). Aucune migration, aucune fonction Edge à redéployer.
 
